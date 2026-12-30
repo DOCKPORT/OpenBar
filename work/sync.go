@@ -160,14 +160,14 @@ type shownChart struct {
 }
 
 // tabItem is t as its item has it: its name and the charts its layout shows,
-// without their zoom, which fits this machine's screen, or the watchlist
-// beside them, which each machine picks.
+// without their bar size, zoom or right margin, which stay each machine's own,
+// or the watchlist beside them, which each machine picks.
 func tabItem(t tabSettings) tabSettings {
 	t.ID, t.Active, t.Deck = 0, 0, nil
 	t.Charts = slices.Clone(t.Charts[:min(len(t.Charts), layoutCells(t.Layout))])
 	for i := range t.Charts {
 		t.Charts[i].Indicators = append([]indicator{}, t.Charts[i].Indicators...)
-		t.Charts[i].Spacing, t.Charts[i].Offset = 0, nil
+		t.Charts[i].Interval, t.Charts[i].Spacing, t.Charts[i].Offset = "", 0, nil
 	}
 	return t
 }
@@ -1159,7 +1159,7 @@ func (a *application) applySynced(items map[string]syncItem) error {
 
 // applyTabs makes the tabs those of items, and reports whether they are to
 // wait instead: see keepsCharts. Charts that stay on their market keep their
-// bars and their view, the others their zoom.
+// bars and their view, the others their bar size, zoom and right margin.
 func (a *application) applyTabs(items map[string]syncItem) (wait bool) {
 	next := tabsIn(items)
 	if len(next) == 0 {
@@ -1190,8 +1190,8 @@ func (a *application) applyTabs(items map[string]syncItem) (wait bool) {
 		for j, cs := range ts.Charts {
 			if j < len(t.cells) {
 				kept := t.cells[j].saved()
-				cs.Spacing, cs.Offset = kept.Spacing, kept.Offset
-				ts.Charts[j].Spacing, ts.Charts[j].Offset = cs.Spacing, cs.Offset
+				cs.Interval, cs.Spacing, cs.Offset = kept.Interval, kept.Spacing, kept.Offset
+				ts.Charts[j].Interval, ts.Charts[j].Spacing, ts.Charts[j].Offset = cs.Interval, cs.Spacing, cs.Offset
 			}
 			fresh := newCell(cloneChart(cs), a.set.Chart)
 			if j >= len(t.cells) {

@@ -279,8 +279,9 @@ type autoRunState struct {
 
 // chartSettings are a chart's: its market, its bars, its indicators and its comparisons.
 type chartSettings struct {
-	Symbol     string
-	Interval   string
+	Symbol string
+	// Interval is the bar size shown; it is this machine's own: see tabItem.
+	Interval   string `json:",omitempty"`
 	Indicators []indicator
 	Compares   []compareSpec `json:",omitempty"`
 	// IndCollapsed folds away the rows of the indicators over the candles;
