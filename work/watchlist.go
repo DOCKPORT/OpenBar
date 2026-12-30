@@ -1153,12 +1153,20 @@ func (a *application) watchDetail(t *ui.Theme, k palette) {
 					stats        [4][2]string
 					ext          market.ExtQuote
 					extended     bool
+					flash        priceFlash
 				}
+				var flash priceFlash
 				read := func() detail {
 					var d detail
 					d.desc = a.describe(a.symbol)
 					d.status, d.ink = a.marketState(t, k)
 					d.last, d.from, _, d.ok, d.moved = a.lastPrice()
+					text := ""
+					if d.ok && d.last > 0 {
+						text = a.commaPrice(m.symbol, d.last)
+					}
+					flash.note(d.last, text, c.Now())
+					d.flash = flash
 					copy(d.stats[:], a.detailStats(d.from, d.moved))
 					d.ext, d.extended = a.extQuote(a.symbol)
 					return d
@@ -1172,11 +1180,16 @@ func (a *application) watchDetail(t *ui.Theme, k palette) {
 					}
 					return [2]uint64{uint64(a.watchRevision.Get()), revision}
 				}, func(_, _ [2]uint64) { data.Set(read()) })
+				tick := flashTicks(func() flashRun { return data.Get().flash.run() })
 				ui.Column().Style(mygostyle.Width(mygostyle.Fill)).Children(func() {
 					ui.Text(func() string { return data.Get().desc }).Style(mygostyle.FontSize(12), mygostyle.TextColor(t.TextMuted), mygostyle.SingleLine(true), mygostyle.Width(mygostyle.Fill), mygostyle.Padding(0, 14))
 					ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Padding(6, 14, 0, 14), mygostyle.Gap(6), mygostyle.Align(mygostyle.End), mygostyle.Wrap(true)).Children(func() {
 						ui.Show(func() bool { return data.Get().ok }, func() {
-							ui.Text(func() string { return a.commaPrice(m.symbol, data.Get().last) }).Style(mygostyle.FontSize(26), mygostyle.FontWeight(700), mygostyle.FontFeatures("tnum"), mygostyle.TextColor(k.text), mygostyle.SingleLine(true), mygostyle.NoShrink(true))
+							ui.Spans(func() []ui.Span {
+								tick.Get()
+								d := data.Get()
+								return d.flash.spans(a.commaPrice(m.symbol, d.last), k.text, k.up, k.down, c.Now())
+							}).PassThrough(true).Style(mygostyle.FontSize(26), mygostyle.FontWeight(700), mygostyle.FontFeatures("tnum"), mygostyle.SingleLine(true), mygostyle.NoShrink(true))
 							if quote != "" {
 								ui.Text(quote).Style(mygostyle.FontSize(12), mygostyle.TextColor(t.TextMuted), mygostyle.SingleLine(true), mygostyle.NoShrink(true), mygostyle.Margin(0, 0, 5, 0))
 							}
