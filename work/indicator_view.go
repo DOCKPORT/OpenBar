@@ -742,7 +742,7 @@ func (m *menuKeys) step(by int) {
 // window's keys as they were, so that ↓ in a menu would step the watchlist.
 // The panel takes the focus, back where it was as it closes, ↑ and ↓ go through
 // m's rows, and the watchlist's keys wait (navShortcuts).
-func (a *application) popover(anchor ui.Element, open *ui.Signal[bool], fn func(panel ui.Element, m *menuKeys)) {
+func (a *application) popover(anchor ui.Element, open *ui.Signal[bool], fn func(panel ui.Element, m *menuKeys), place ...ui.Placement) {
 	w := a.readerWindow()
 	ui.Popover(anchor, open, func(panel ui.Element) {
 		m := &menuKeys{}
@@ -766,7 +766,7 @@ func (a *application) popover(anchor ui.Element, open *ui.Signal[bool], fn func(
 			return true
 		})
 		fn(panel, m)
-	})
+	}, place...)
 }
 
 func dialogBase(open *bool, fn func(backdrop, panel ui.Element), dismiss ...func()) {

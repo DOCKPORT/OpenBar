@@ -1047,6 +1047,14 @@ func (a *application) drawingBarItems(t *ui.Theme, k palette, d *drawing, tool d
 		if id := d.ID; alertable(d) {
 			barButton(t, k, "drawing-alert", "添加警报", "价格穿过这条线时提醒", alarmIcon, false).OnClick(func() { a.openLineAlert(id) })
 		}
+		b := barButton(t, k, "drawing-templates", "画线模板", "画线模板", templateIcon, false)
+		a.drawingTemplates(t, k, b, d, func(style drawing) {
+			a.remember("")
+			*d = style
+			// Rebind the toolbar's controls to the newly applied style.
+			a.setDrawings(slices.Clone(a.set.Drawings[a.symbol]))
+			a.saveDrawingStyle(d)
+		})
 		barButton(t, k, "drawing-settings", "画线设置", "设置（双击画线也能打开）", gearIcon, false).OnClick(func() {
 			id := d.ID
 			a.openDrawing(id)
