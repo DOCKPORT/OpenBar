@@ -2801,10 +2801,12 @@ var en = map[string]string{
 	"前一天":                  "Day before",
 	"后一天":                  "Day after",
 
-	"斐波那契趋势扩展":           "Fib trend extension",
-	"斐波那契回撤、趋势扩展、通道和江恩箱": "Fib retracement, trend extension, channel and Gann box",
-	"趋势线（三点之间的虚线）":       "Trend line (dashed, through the three points)",
-	"纯黑":                 "Black",
+	"斐波那契趋势扩展": "Fib trend extension",
+	"斐波那契时间周期": "Fib time zone",
+	"斐波那契趋势时间": "Trend-based Fib time",
+	"斐波那契回撤、趋势扩展、通道、时间周期、趋势时间和江恩箱": "Fib retracement, trend extension, channel, time zone, trend-based time and Gann box",
+	"趋势线（三点之间的虚线）":                 "Trend line (dashed, through the three points)",
+	"纯黑":                           "Black",
 
 	"泛欧交易所都柏林":       "Euronext Dublin",
 	"泛欧交易所奥斯陆":       "Euronext Oslo Børs",

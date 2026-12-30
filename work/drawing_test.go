@@ -484,6 +484,8 @@ func sampleDrawings(a *application) []drawing {
 		{ID: 16, Kind: "cross", Pts: []point{pt(n-66, mid)}, Width: 1, Style: lineDashed},
 		withLevels(drawing{ID: 13, Kind: "fib_channel", Pts: []point{pt(n-80, lo), pt(n-60, mid), pt(n-75, hi)}, Width: 1}),
 		withLevels(drawing{ID: 15, Kind: "fib_ext", Pts: []point{pt(n-24, lo), pt(n-14, mid), pt(n-8, lo)}, Width: 1, ExtR: true}),
+		withLevels(drawing{ID: 17, Kind: "fib_time", Pts: []point{pt(n-90, lo), pt(n-84, mid)}, Width: 1, LabelSide: 1}),
+		withLevels(drawing{ID: 18, Kind: "fib_time_ext", Pts: []point{pt(n-30, lo), pt(n-22, hi), pt(n-18, mid)}, Width: 1, LabelSide: 1}),
 		withLevels(drawing{ID: 14, Kind: "gann_box", Pts: []point{pt(n-26, lo), pt(n-12, mid)}, Width: 1}),
 	}
 }
