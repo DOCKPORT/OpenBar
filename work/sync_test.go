@@ -355,7 +355,8 @@ func lookOf(m *application) string {
 }
 
 // Every machine shows the same charts: a market, indicators, a layout and tabs
-// changed on either are the other's, while each keeps its own bar size.
+// changed on either are the other's, while each keeps the bar sizes of the
+// charts it has.
 func TestSyncCharts(t *testing.T) {
 	noSyncDelay(t)
 	dir := t.TempDir()
@@ -374,19 +375,19 @@ func TestSyncCharts(t *testing.T) {
 	step(a, b, "s ETHUSDT@4h *0", "s ETHUSDT@1h *0", func() { a.open("ETHUSDT", "4h") })
 	step(b, a, "s ETHUSDT@1h+ema+rsi *0", "s ETHUSDT@4h+ema+rsi *0", func() { b.indicators = fixIndicators([]indicator{ema, rsi}) })
 	step(a, b, "s ETHUSDT@4h+rsi *0", "s ETHUSDT@1h+rsi *0", func() { a.indicators = fixIndicators([]indicator{rsi}) })
-	step(b, a, "2h ETHUSDT@1h+rsi SOLUSDT@15m+rsi *1", "2h ETHUSDT@4h+rsi SOLUSDT@1h+rsi *1", func() {
+	step(b, a, "2h ETHUSDT@1h+rsi SOLUSDT@15m+rsi *1", "2h ETHUSDT@4h+rsi SOLUSDT@15m+rsi *1", func() {
 		b.setLayout("2h")
 		b.setActive(1)
 		b.open("SOLUSDT", "15m")
 	})
-	step(a, b, "2h ETHUSDT@4h+rsi SOLUSDT@1h+rsi | s BTCUSDT@1h *0", "2h ETHUSDT@1h+rsi SOLUSDT@15m+rsi | s BTCUSDT@1h *0", func() {
+	step(a, b, "2h ETHUSDT@4h+rsi SOLUSDT@15m+rsi | s BTCUSDT@1h *0", "2h ETHUSDT@1h+rsi SOLUSDT@15m+rsi | s BTCUSDT@1h *0", func() {
 		a.addTab(tabSettings{Charts: []chartSettings{{Symbol: "BTCUSDT", Interval: "1h"}}})
 	})
-	step(b, a, "s BTCUSDT@1h | 2h ETHUSDT@1h+rsi SOLUSDT@15m+rsi *1", "s BTCUSDT@1h | 2h ETHUSDT@4h+rsi SOLUSDT@1h+rsi *1", func() {
+	step(b, a, "s BTCUSDT@1h | 2h ETHUSDT@1h+rsi SOLUSDT@15m+rsi *1", "s BTCUSDT@1h | 2h ETHUSDT@4h+rsi SOLUSDT@15m+rsi *1", func() {
 		b.moveTab(1, 0)
 		b.showTab(1)
 	})
-	step(a, b, "2h ETHUSDT@4h+rsi SOLUSDT@1h+rsi *1", "2h ETHUSDT@1h+rsi SOLUSDT@15m+rsi *1", func() { a.closeTab(0) })
+	step(a, b, "2h ETHUSDT@4h+rsi SOLUSDT@15m+rsi *1", "2h ETHUSDT@1h+rsi SOLUSDT@15m+rsi *1", func() { a.closeTab(0) })
 	step(b, a, "s ETHUSDT@1h+rsi *0", "s ETHUSDT@4h+rsi *0", func() { b.setLayout("") })
 	if len(a.feeds) != 1 || len(b.feeds) != 1 {
 		t.Errorf("%d and %d markets still followed for one chart", len(a.feeds), len(b.feeds))
@@ -481,10 +482,63 @@ func TestSyncLeavesTheZoom(t *testing.T) {
 	}
 }
 
-// Each machine keeps its own bar size: changing it writes nothing to the
-// folder, and what comes from the other leaves it, on the tab shown, on one
-// that is not, and for the next start too. An older version's bar size in the
-// folder is ignored as well.
+// A chart new to a machine comes on the bar size it has where it was made: a
+// tab added, a chart more in a layout, and all of them on a machine that
+// joins, the first tab's too, whose ID every machine has.
+func TestSyncStartsOnTheOthersInterval(t *testing.T) {
+	noSyncDelay(t)
+	dir := t.TempDir()
+	a, b := syncMachine(t, dir), syncMachine(t, dir)
+	want := func(when string, m *application, looks string) {
+		t.Helper()
+		if got := lookOf(m); got != looks {
+			t.Errorf("%s: %q, want %q", when, got, looks)
+		}
+	}
+	a.addTab(tabSettings{Charts: []chartSettings{{Symbol: "SOLUSDT", Interval: "1d"}}})
+	a.save()
+	b.pullSync()
+	want("a tab added", b, "s BTCUSDT@1h | s SOLUSDT@1d *0")
+	a.setLayout("2h")
+	a.setActive(1)
+	a.open("ETHUSDT", "1w")
+	a.save()
+	b.pullSync()
+	want("a chart added", b, "s BTCUSDT@1h | 2h SOLUSDT@1d ETHUSDT@1w *1")
+
+	a.showTab(0)
+	a.open("BTCUSDT", "4h")
+	a.showTab(1)
+	a.save()
+	b.pullSync()
+	want("a bar size changed", b, "s BTCUSDT@1h | 2h SOLUSDT@1d ETHUSDT@1w *1")
+	c := syncMachine(t, dir)
+	want("a machine joining", c, "s BTCUSDT@4h | 2h SOLUSDT@1d ETHUSDT@1w *1")
+	c.open(c.symbol, "5m")
+	b.pullSync()
+	a.pullSync()
+	want("its own after", c, "s BTCUSDT@4h | 2h SOLUSDT@1d ETHUSDT@5m *1")
+	want("b's own", b, "s BTCUSDT@1h | 2h SOLUSDT@1d ETHUSDT@1w *1")
+}
+
+// A machine that joins with the same charts keeps its bar sizes while a
+// replay is on them.
+func TestSyncJoiningLeavesAReplay(t *testing.T) {
+	noSyncDelay(t)
+	dir := t.TempDir()
+	a, b := syncMachine(t, dir), syncMachine(t, "")
+	a.open(a.symbol, "4h")
+	b.replay.active = true
+	share(b, dir)
+	if b.interval != "1h" || !b.replay.active {
+		t.Errorf("on %s, replay %v", b.interval, b.replay.active)
+	}
+}
+
+// Each machine keeps its own bar size: changing it leaves the folder's tabs
+// as they are, and what comes from the other leaves it, on the tab shown, on
+// one that is not, and for the next start too. An older version's bar size in
+// the folder is ignored as well.
 func TestSyncLeavesTheInterval(t *testing.T) {
 	noSyncDelay(t)
 	dir := t.TempDir()
@@ -496,7 +550,16 @@ func TestSyncLeavesTheInterval(t *testing.T) {
 	b.pullSync()
 	a.pullSync()
 
-	held := readText(t, file)
+	tabs := func() map[string]syncItem {
+		t.Helper()
+		doc, _, err := parseSync([]byte(readText(t, file)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		maps.DeleteFunc(doc.Items, func(key string, _ syncItem) bool { return !strings.HasPrefix(key, tabPrefix) })
+		return doc.Items
+	}
+	held := tabs()
 	noTabInterval := func(raw string) {
 		t.Helper()
 		var doc syncDoc
@@ -519,10 +582,10 @@ func TestSyncLeavesTheInterval(t *testing.T) {
 		}
 	}
 	a.open(a.symbol, "4h")
-	if readText(t, file) != held {
-		t.Error("changing the bar size alone wrote the folder")
+	if !sameItems(tabs(), held) {
+		t.Error("changing the bar size alone changed the folder's tabs")
 	}
-	noTabInterval(held)
+	noTabInterval(readText(t, file))
 	b.open(b.symbol, "15m")
 	b.on(b.tabs[1].cells[0], func() { b.open("SOLUSDT", "5m") })
 	b.indicators = fixIndicators([]indicator{{ID: 1, Kind: "ema"}})
