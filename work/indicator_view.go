@@ -96,15 +96,17 @@ func (a *application) addIndicator(k *indKind) {
 	a.save()
 }
 
-func (a *application) deleteIndicator(id int64) {
-	a.indicators = slices.DeleteFunc(slices.Clone(a.indicators), func(ind indicator) bool { return ind.ID == id })
-	delete(a.series, id)
-	delete(a.paneViews, id)
-	if a.indEdit == id {
-		a.indDialog, a.indEditing, a.indEdit, a.indTab = false, false, 0, 0
-	}
-	if a.stratID == id {
-		a.stratID = 0
+func (a *application) deleteIndicator(ids ...int64) {
+	a.indicators = slices.DeleteFunc(slices.Clone(a.indicators), func(ind indicator) bool { return slices.Contains(ids, ind.ID) })
+	for _, id := range ids {
+		delete(a.series, id)
+		delete(a.paneViews, id)
+		if a.indEdit == id {
+			a.indDialog, a.indEditing, a.indEdit, a.indTab = false, false, 0, 0
+		}
+		if a.stratID == id {
+			a.stratID = 0
+		}
 	}
 	a.save()
 }
