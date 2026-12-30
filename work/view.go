@@ -715,6 +715,15 @@ func (a *application) streamState(t *ui.Theme, k palette) (string, mygostyle.Col
 	return text, col
 }
 
+// marketState is streamState but for a US stock whose prices come live in the
+// regular session: 交易中, as its detail says 盘前 and 盘后 outside it (#258).
+func (a *application) marketState(t *ui.Theme, k palette) (string, mygostyle.Color) {
+	if a.stream == live && len(a.bars) > 0 && market.IsUSStock(a.symbol) && a.delay() == 0 && market.USOpen(time.Now().Add(time.Duration(a.clock)*time.Millisecond)) {
+		return lang.T("交易中"), paletteFor(t.Dark).up
+	}
+	return a.streamState(t, k)
+}
+
 // chartArea is the charts as the layout has them.
 func (a *application) chartArea(t *ui.Theme, k palette) {
 	w := a.chartWindow

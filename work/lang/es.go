@@ -3142,6 +3142,7 @@ var es = map[string]string{
 	"现在 %s": "Ahora %s",
 	"按这个品种 %s 图上的画线算，没开就按它开着的别的图；都没开时不检查。": "Sigue la línea del gráfico de %s de este símbolo o, si no está abierto, la de otro gráfico suyo; sin ninguno abierto no se comprueba.",
 
+	"交易中":        "Mercado abierto",
 	"已结束":        "Finalizado",
 	"已结束，没有夜盘报价": "Finalizado; sin cotizaciones nocturnas",
 }

@@ -198,6 +198,7 @@ var en = map[string]string{
 	"常规时段：纽约时间 9:30–16:00（你这里 %s）":                                               "RTH: 9:30–16:00 New York time (%s here)",
 	"盘前":         "Pre-market",
 	"盘后":         "After-hours",
+	"交易中":        "Market open",
 	"已结束":        "Ended",
 	"已结束，没有夜盘报价": "Ended; no overnight quotes",
 	"日线和周线不分时段，两种都一样": "Days and weeks have no sessions: both are the same",
