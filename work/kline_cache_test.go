@@ -130,6 +130,41 @@ func TestKlineCacheReusesPagesRefreshesTailAndHonorsDeletion(t *testing.T) {
 	}
 }
 
+// A market with less history than a page (#291): once its older bars have
+// come, the next visit shows them all at once, and still asks whether there
+// are any before them.
+func TestKlineCacheShowsAShortHistoryWhole(t *testing.T) {
+	dir := t.TempDir()
+	bars := fakeBars(700, 60_000)
+	rt := &klineCacheTransport{bars: bars}
+	visit := func() (shown []market.Bar) {
+		t.Helper()
+		a := testApp()
+		a.icons.dir = dir
+		a.bin.HTTP = &http.Client{Transport: rt}
+		feed := a.barFeed("BTCUSDT")
+		first, err := initialKlines(context.Background(), feed, "BTCUSDT", "1m", firstPageBars, func(got []market.Bar) { shown = got })
+		if err != nil {
+			t.Fatal(err)
+		}
+		oldest := first
+		if len(shown) > 0 {
+			oldest = shown
+		}
+		if _, err := feed.Klines(context.Background(), "BTCUSDT", "1m", oldest[0].T-1, fullPageBars); err != nil {
+			t.Fatal(err)
+		}
+		return shown
+	}
+	visit()
+	if shown := visit(); !reflect.DeepEqual(shown, bars) {
+		t.Fatalf("the second visit shows %d bars at once, want all %d", len(shown), len(bars))
+	}
+	if asked := rt.calls(); !reflect.DeepEqual(asked, []int{300, 1000, 3, 1000}) {
+		t.Fatalf("asked for %v bars", asked)
+	}
+}
+
 func firstBarTime(bars []market.Bar) int64 {
 	if len(bars) == 0 {
 		return 0
