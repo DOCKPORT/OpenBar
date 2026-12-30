@@ -387,7 +387,7 @@ func (a *application) drawStylePage(t *ui.Theme, k palette, d *drawing) {
 		a.triCheck(key("中线"), "中线", &d.Mid, d.Kind == "channel")
 	}
 	if hasLabels(d.Kind) {
-		name := map[string]string{"hline": "价格标签（价格轴上）", "hray": "价格标签（价格轴上）", "vline": "时间标签（时间轴上）", "avwap": "价格标签（价格轴上）"}[d.Kind]
+		name := map[string]string{"hline": "价格标签（价格轴上）", "hray": "价格标签（价格轴上）", "vline": "时间标签（时间轴上）", "cross": "价格和时间标签（坐标轴上）", "avwap": "价格标签（价格轴上）"}[d.Kind]
 		if name == "" {
 			name = "坐标轴标签（各点的价格和时间）"
 		}
@@ -561,7 +561,7 @@ func pointNames(d *drawing) (names []string, price, when []bool) {
 		return []string{lang.T("时间")}, []bool{false}, []bool{true}
 	case "avwap":
 		return []string{lang.T("锚点")}, []bool{false}, []bool{true}
-	case "hray", "text", "arrow_up", "arrow_down":
+	case "hray", "cross", "text", "arrow_up", "arrow_down":
 		return []string{lang.T("位置")}, []bool{true}, []bool{true}
 	case "callout":
 		return []string{lang.T("指向"), lang.T("文字框")}, []bool{true, true}, []bool{true, true}

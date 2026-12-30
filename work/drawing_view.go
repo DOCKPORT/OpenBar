@@ -51,7 +51,7 @@ type toolGroup struct {
 
 func (a *application) toolGroups() []toolGroup {
 	return []toolGroup{
-		{"line", "更多线条工具", "趋势线、射线、水平线和垂直线", []string{"trend", "ray", "hline", "hray", "vline"}, &a.set.LineTool, &a.lineMenu},
+		{"line", "更多线条工具", "趋势线、射线、水平线、垂直线和十字线", []string{"trend", "ray", "hline", "hray", "vline", "cross"}, &a.set.LineTool, &a.lineMenu},
 		{"proj", "更多预测和测量工具", "盈亏比、价格和日期区间、锚定 VWAP 和固定范围成交量分布", []string{"long", "short", "range", "date_range", "date_price_range", "avwap", "vprange"}, &a.set.ProjTool, &a.projMenu},
 		{"brush", "更多画笔工具", "画笔和路径", []string{"brush", "path"}, &a.set.BrushTool, &a.brushMenu},
 		{"shape", "更多形状工具", "矩形、旋转矩形、圆形、椭圆、三角形、曲线和双曲线", []string{"rect", "rotrect", "circle", "ellipse", "triangle", "curve", "double_curve"}, &a.set.ShapeTool, &a.shapeMenu},
@@ -736,6 +736,9 @@ func (a *application) groupButton(t *ui.Theme, k palette, g toolGroup) {
 					row.Children(func() {
 						ui.Icon(tl.icon).Style(s.Width(18), s.Height(18), s.TextColor(ink))
 						ui.Text(lang.T(tl.label)).Style(s.FontSize(13), s.TextColor(ink), s.Grow(1), s.SingleLine(true))
+						if key := a.toolKey(kind); key != "" {
+							ui.Text(key).Style(s.FontSize(12), s.TextColor(t.TextMuted), s.NoShrink(true), s.SingleLine(true))
+						}
 						fav := a.isFav(kind)
 						label, icon, scol := lang.T("加入常用工具栏"), starIcon, t.TextMuted
 						if fav {
@@ -1002,7 +1005,7 @@ func (a *application) drawingBarItems(t *ui.Theme, k palette, d *drawing, tool d
 				}
 			}
 		}
-		if d.Kind == "hline" || d.Kind == "hray" {
+		if d.Kind == "hline" || d.Kind == "hray" || d.Kind == "cross" {
 			step := math.Pow(10, -float64(a.drawingDecimals(d, d.Pts[0].P)))
 			pValue := ui.NewSignal(d.Pts[0].P)
 			ui.NumberInput(pValue, -1e15, 1e15, step, preciseInput).OnChange(func() {

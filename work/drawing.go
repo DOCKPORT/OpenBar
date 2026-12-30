@@ -107,6 +107,7 @@ var drawTools = []drawTool{
 	{"hline", "水平线", 1, svg("<path d='M1.5 8h4.6M9.9 8h4.6'/><circle cx='8' cy='8' r='1.6'/>")},
 	{"hray", "水平射线", 1, svg("<circle cx='3.5' cy='8' r='1.6'/><path d='M5.3 8h9.2'/>")},
 	{"vline", "垂直线", 1, svg("<path d='M8 1.5v4.6M8 9.9v4.6'/><circle cx='8' cy='8' r='1.6'/>")},
+	{"cross", "十字线|画线", 1, svg("<path d='M1.5 8h4.6M9.9 8h4.6M8 1.5v4.6M8 9.9v4.6'/><circle cx='8' cy='8' r='1.6'/>")},
 	{"channel", "平行通道", 3, svg("<path d='M2 9.5 9.5 2M6.5 14 14 6.5'/><path d='M4.5 11.5l7-7' stroke-dasharray='1.4 1.8'/>")},
 	{"rect", "矩形", 2, svg("<rect x='2.5' y='4' width='11' height='8' rx='1'/>")},
 	{"rotrect", "旋转矩形", 3, svg("<path d='M2.5 9.5 8.5 3.5l5 5-6 6z'/>")},
@@ -384,6 +385,8 @@ func (a *application) hits(m mapper, d *drawing, x, y float32) bool {
 		return x >= x0-tol && math.Abs(float64(y-y0)) <= float64(tol)
 	case "vline":
 		return math.Abs(float64(x-x0)) <= float64(tol)
+	case "cross":
+		return math.Abs(float64(y-y0)) <= float64(tol) || math.Abs(float64(x-x0)) <= float64(tol)
 	case "avwap":
 		return a.hitAVWAP(m, d, x, y)
 	case "text", "arrow_up", "arrow_down":
@@ -851,6 +854,10 @@ func (a *application) drawOne(p *ui.Painter, plot ui.Rect, m mapper, k palette, 
 	case "vline":
 		strokeLine(p, x0, plot.Y, x0, plot.Y+plot.H, w, col, style)
 		lineText(p, d, x0, plot.Y+plot.H, x0, plot.Y, textColor(d, col))
+		return
+	case "cross":
+		strokeLine(p, left, y0, right, y0, w, col, style)
+		strokeLine(p, x0, plot.Y, x0, plot.Y+plot.H, w, col, style)
 		return
 	case "avwap":
 		a.drawAVWAP(p, plot, m, k, d)

@@ -164,10 +164,10 @@ func fibOpacity(d *drawing) float32 {
 func midOn(d *drawing) bool { return d.Mid.on(d.Kind == "channel") }
 
 // labelsOn reports whether d shows where it is on the axes: the price of a
-// horizontal line and the time of a vertical one unless turned off, the
+// horizontal line, the time of a vertical one and both of a cross unless turned off, the
 // prices and times of the points of others when turned on.
 func labelsOn(d *drawing) bool {
-	return d.Labels.on(d.Kind == "hline" || d.Kind == "hray" || d.Kind == "vline" || d.Kind == "avwap")
+	return d.Labels.on(d.Kind == "hline" || d.Kind == "hray" || d.Kind == "vline" || d.Kind == "cross" || d.Kind == "avwap")
 }
 
 // statsOn reports whether d reads out what it measures: a trend line's
@@ -230,7 +230,7 @@ func hasBack(kind string) bool {
 }
 func hasMid(kind string) bool { return kind == "channel" || kind == "rect" }
 func hasLabels(kind string) bool {
-	return kind == "trend" || kind == "ray" || kind == "hline" || kind == "hray" || kind == "vline" || kind == "rect" || kind == "avwap" ||
+	return kind == "trend" || kind == "ray" || kind == "hline" || kind == "hray" || kind == "vline" || kind == "cross" || kind == "rect" || kind == "avwap" ||
 		kind == "fib_ext" || kind == "fib_channel" || kind == "gann_box"
 }
 func hasText(kind string) bool {

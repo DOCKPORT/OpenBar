@@ -159,7 +159,7 @@ func (a *application) apiDrawingMetrics(d *drawing) *apiDrawingMetrics {
 		if !isRange(d.Kind) {
 			out.Line = drawingLineMetrics(m, d.Pts[0], d.Pts[1])
 		}
-	case d.Kind == "hline" || d.Kind == "hray":
+	case d.Kind == "hline" || d.Kind == "hray" || d.Kind == "cross":
 		bars, _ := a.displayBars()
 		t := d.Pts[0].T
 		if len(bars) > 0 {
@@ -354,7 +354,7 @@ func describeDrawingStyleSchema(schema map[string]any) {
 		"fill":        "Background color including alpha; empty uses the primary color with the tool's default opacity.",
 		"opacity":     "Fibonacci or VWAP band opacity in [0,1]; 0 uses 0.1.",
 		"mid":         "Middle line: 0=tool default (channel on, rectangle off), 1=on, 2=off.",
-		"labels":      "Axis labels: 0=tool default (hline/hray/vline/avwap on), 1=on, 2=off.",
+		"labels":      "Axis labels: 0=tool default (hline/hray/vline/cross/avwap on), 1=on, 2=off.",
 		"stats":       "Readouts: 0=tool default (trend/ray off, other supported tools on), 1=on, 2=off.",
 		"startHead":   "Path start arrowhead: 0=default off, 1=on, 2=off.",
 		"endHead":     "Path end arrowhead: 0=default on, 1=on, 2=off.",

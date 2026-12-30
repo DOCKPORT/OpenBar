@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -781,5 +782,66 @@ func TestDrawingVisibilityGridAndFitHeight(t *testing.T) {
 	r2 := findBounds(t, tt, "3分 显示")
 	if r1.Y != r2.Y || r2.X <= r1.X {
 		t.Fatalf("1分 %v and 3分 %v are not on the same row", r1, r2)
+	}
+}
+
+// The cross line, under the lines (#280): one click for a line across at its
+// price and one down at its time, both on the axes; a press on either takes
+// it and drags the two together, and it is kept as it is.
+func TestCrossLine(t *testing.T) {
+	a := savedApp(t)
+	a.set.Magnet = false
+	tt := newTester(a, false)
+	click(t, tt, "更多线条工具")
+	if key := commands[cmdCross].def.String(); !tt.HasText(key) {
+		t.Errorf("the menu does not show %s", key)
+	}
+	click(t, tt, "十字线")
+	clickPlot(tt, a, 400, 250)
+	ds := drawings(a)
+	if len(ds) != 1 || ds[0].Kind != "cross" || len(ds[0].Pts) != 1 || a.tool != "" || a.set.LineTool != "cross" {
+		t.Fatalf("drew %+v, tool %q", ds, a.tool)
+	}
+	d := cloneDrawing(ds[0])
+	m := a.mapper()
+	x0, y0 := m.xy(d.Pts[0])
+	accent := paletteFor(false).accent
+	tt.MoveTo(testPoint(1319, 819))
+	tt.Frame()
+	ink := func(x, y, w, h float32) int {
+		wx, wy := win(a, x, y)
+		return inkIn(tt, ui.Rect{X: wx, Y: wy, W: w, H: h}, accent)
+	}
+	if across, down := ink(100, y0-1, 40, 3), ink(x0-1, 400, 3, 40); across < 40 || down < 40 {
+		t.Errorf("%d pixels across, %d down", across, down)
+	}
+	if price, when := ink(a.plotW+2, y0-9, 6, 18), ink(x0-20, a.plotH+4, 40, 4); price < 50 || when < 50 {
+		t.Errorf("on the axes: %d pixels of its price, %d of its time", price, when)
+	}
+	for _, at := range [][2]float32{{100, y0 + 3}, {x0 + 3, 450}} {
+		if hit, _ := a.hitDrawing(m, at[0], at[1]); hit == nil || hit.ID != d.ID {
+			t.Errorf("no cross at %v", at)
+		}
+	}
+	if hit, _ := a.hitDrawing(m, x0+40, y0+40); hit != nil {
+		t.Error("a press between its lines took it")
+	}
+
+	tt.Advance(time.Second)
+	dragPlot(tt, a, x0, 450, 5*a.view.spacing, 30)
+	got := drawings(a)[0].Pts[0]
+	if bars := m.idx(got.T) - m.idx(d.Pts[0].T); math.Abs(bars-5) > 1e-6 || got.P >= d.Pts[0].P {
+		t.Fatalf("dragged by its line down: %v bars, %v from %v", bars, got.P, d.Pts[0].P)
+	}
+	if place := a.drawingSummary(&drawings(a)[0]); !strings.Contains(place, " · ") {
+		t.Errorf("the object tree says %q", place)
+	}
+	a.openDrawing(d.ID)
+	tt.Frame()
+	tt.Frame()
+	click(t, tt, "价格和时间标签（坐标轴上）")
+	click(t, tt, "确认")
+	if kept := loadSettings(a.file).Drawings["BTCUSDT"]; len(kept) != 1 || kept[0].Kind != "cross" || kept[0].Pts[0] != got || kept[0].Labels != triOff {
+		t.Fatalf("kept %+v", kept)
 	}
 }
