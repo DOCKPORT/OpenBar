@@ -3357,6 +3357,10 @@ var hant = map[string]string{
 	"，%d 个没认出：%s":                       "，%d 個沒認出：%s",
 	"，跳过 %d 个：":                         "，跳過 %d 個：",
 	"；本机已有同名脚本，保留了本机版本：%s":              "；本機已有同名腳本，保留了本機版本：%s",
+
+	"%s（%s 后可重试）":            "%s（%s 後可重試）",
+	"请求太频繁被限流，交易已暂停，%s 自动重试": "請求太頻繁被限流，交易已暫停，%s 自動重試",
+	"限流，%s 重试":               "限流，%s 重試",
 }
 
 // Each simplified character, and at the same place the traditional one for it.
