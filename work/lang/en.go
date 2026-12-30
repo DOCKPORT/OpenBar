@@ -1392,6 +1392,7 @@ var en = map[string]string{
 	"标签 %d":       "Tab %d",
 	"标签页":         "Tabs",
 	"新建标签":        "New tab",
+	"克隆当前标签":      "Duplicate current tab",
 	"新标签页":        "New tab",
 	"显示标签 %s":     "Show tab %s",
 	"关闭标签 %s":     "Close tab %s",

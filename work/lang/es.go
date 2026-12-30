@@ -6,6 +6,7 @@ package lang
 // ./lang -run Spanish -v` checks them and lists those still missing.
 var es = map[string]string{
 	"新建标签":             "Nueva pestaña",
+	"克隆当前标签":           "Duplicar la pestaña actual",
 	"本地历史":             "Historial local",
 	"切换品种":             "Cambiar símbolo",
 	"对比":               "Comparar",

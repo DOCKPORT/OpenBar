@@ -720,11 +720,11 @@ func (a *application) groupButton(t *ui.Theme, k palette, g toolGroup) {
 	ui.Box().Key(g.key+"-tools").Style(s.Width(toolBtn), s.Height(toolBtn), s.NoShrink(true)).Children(func() {
 		a.toolWithStar(t, k, shown)
 		more := a.cornerMore(t, k, g.key+"-tools-more", g.more, g.tip, g.menu)
-		ui.Popover(more, a.popup(g.menu), func(panel ui.Element) {
+		a.popover(more, a.popup(g.menu), func(panel ui.Element, m *menuKeys) {
 			ui.Column().Style(s.Width(236), s.Padding(4), s.Gap(2)).Children(func() {
 				for _, kind := range g.tools {
 					tl, _ := toolOf(kind)
-					row := ui.Row().Key(g.key+"-tool-"+kind).Style(s.Width(s.Fill), s.Height(32), s.Padding(s.Pad(0, 4, 0, 10).Logical()), s.Gap(10), s.Align(s.Center), s.Radius(4), s.Cursor(s.CursorPointer)).Label(lang.T(tl.label))
+					row := m.row(ui.Row().Key(g.key+"-tool-"+kind).Style(s.Width(s.Fill), s.Height(32), s.Padding(s.Pad(0, 4, 0, 10).Logical()), s.Gap(10), s.Align(s.Center), s.Radius(4), s.Cursor(s.CursorPointer)).Label(lang.T(tl.label)))
 					ink := t.Text
 					switch {
 					case a.tool == kind:
@@ -825,10 +825,10 @@ func (a *application) magnetButton(t *ui.Theme, k palette) {
 			a.save()
 		})
 		more := a.cornerMore(t, k, "magnet-more", "磁吸选项", "弱磁铁、强磁铁和吸附到指标", &a.magnetMenu)
-		ui.Popover(more, a.popup(&a.magnetMenu), func(panel ui.Element) {
+		a.popover(more, a.popup(&a.magnetMenu), func(panel ui.Element, m *menuKeys) {
 			ui.Column().Style(s.Width(184), s.Padding(4), s.Gap(2)).Children(func() {
 				row := func(key, label string, icon *ui.SVG, on bool, pick func()) {
-					r := ui.Row().Key(key).Style(s.Width(s.Fill), s.Height(32), s.Padding(0, 10), s.Gap(10), s.Align(s.Center), s.Radius(4), s.Cursor(s.CursorPointer)).Label(lang.T(label))
+					r := m.row(ui.Row().Key(key).Style(s.Width(s.Fill), s.Height(32), s.Padding(0, 10), s.Gap(10), s.Align(s.Center), s.Radius(4), s.Cursor(s.CursorPointer)).Label(lang.T(label)))
 					ink := t.Text
 					if on {
 						r.Style(s.Background(k.chosen))
@@ -1107,7 +1107,11 @@ func (a *application) drawingShortcuts() {
 		})
 	}
 	if d := a.creating; d != nil && d.Kind == "path" {
-		keyEndPath.on(a.endPath)
+		keyEndPath.on(func() {
+			if a.chartWindow.menu == nil {
+				a.endPath()
+			}
+		})
 	}
 	if a.sel != 0 {
 		keyDelete.on(a.deleteSelected)

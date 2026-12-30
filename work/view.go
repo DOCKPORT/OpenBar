@@ -1816,11 +1816,11 @@ func (a *application) watchButton(t *ui.Theme, k palette) {
 	b.OnClick(func() {
 		open.Set(!open.Peek())
 	})
-	ui.Popover(b, open, func(panel ui.Element) {
+	a.popover(b, open, func(panel ui.Element, m *menuKeys) {
 		ui.Column().Style(mygostyle.Width(200), mygostyle.Padding(4), mygostyle.Gap(2)).Children(func() {
 			for _, o := range watchPlaces {
 				chosen := st.Watchlist == o.key
-				item := ui.Row().Key("watch-place-"+o.key).Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(32), mygostyle.Padding(0, 10), mygostyle.Gap(10), mygostyle.Align(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.F("自选列表：%s", lang.T(o.label)))
+				item := m.row(ui.Row().Key("watch-place-"+o.key).Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(32), mygostyle.Padding(0, 10), mygostyle.Gap(10), mygostyle.Align(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.F("自选列表：%s", lang.T(o.label))))
 				col := t.Text
 				switch {
 				case chosen:

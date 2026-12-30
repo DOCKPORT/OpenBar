@@ -57,7 +57,7 @@ var commands [cmdCount]command
 func init() {
 	commands = [cmdCount]command{
 		cmdSearch:     {"search", "搜索品种", ui.KeyShortcut{Mods: ui.Cmd, Key: ui.KeyK}, func(a *application) { a.openSymSearch("") }},
-		cmdNewTab:     {"new-tab", "新建标签", ui.KeyShortcut{Mods: ui.Cmd, Key: ui.KeyT}, func(a *application) { a.setPopup(&a.tabMenu, true) }},
+		cmdNewTab:     {"new-tab", "克隆当前标签", ui.KeyShortcut{Mods: ui.Cmd, Key: ui.KeyT}, (*application).cloneTab},
 		cmdAlerts:     {"alerts", "价格警报", ui.KeyShortcut{Mods: ui.Alt, Key: ui.KeyA}, func(a *application) { a.openAlerts(0) }},
 		cmdStrategy:   {"strategy", "策略回测", ui.KeyShortcut{Mods: ui.Alt, Key: ui.KeyB}, func(a *application) { a.openStrategyTester(0) }},
 		cmdOrderBook:  {"order-book", "盘口深度", ui.KeyShortcut{Mods: ui.Alt, Key: ui.KeyD}, (*application).toggleOrderBook},
@@ -158,7 +158,7 @@ func (a *application) bindKey(c cmdID, k ui.KeyShortcut) {
 func (a *application) commandShortcuts() {
 	for c := range cmdCount {
 		if c == cmdNewTab && a.chartWindow != a.mainWindow() {
-			continue // its menu hangs off the main window's tabs
+			continue // the tabs are the main window's
 		}
 		if k := a.keyOf(c); !k.IsZero() {
 			ui.Shortcut(k.Mods, k.Key, func() { commands[c].run(a) })
