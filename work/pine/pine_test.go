@@ -289,6 +289,22 @@ func TestSwitchArmReassignEndsLine(t *testing.T) {
 	}
 }
 
+// A one-line function may run several statements split by commas, and
+// returns the last one's value.
+func TestOneLineFunctionStatements(t *testing.T) {
+	_, m := run(t, `//@version=5
+indicator("x")
+var a = array.new<float>(2, 0)
+method push(float[] b, float x) => b.unshift(x), b.pop()
+twice(x) => a.set(0, x), x * 2
+a.push(close)
+plot(twice(close))
+plot(a.get(1))
+`, closes(4, 5, 6))
+	checkPlot(t, m, 0, 8, 10, 12)
+	checkPlot(t, m, 1, 0, 4, 5)
+}
+
 // Each call of a function keeps its own history: two moving averages in one
 // function, called twice, are four.
 func TestCallsKeepTheirOwnState(t *testing.T) {
