@@ -2823,7 +2823,7 @@ var es = map[string]string{
 	"这是%s脚本，OpenBar 只跑指标和策略":                                            "Este es un script %s: OpenBar ejecuta indicadores y estrategias únicamente",
 	"%s%s %s × %s × 杠杆 %s ÷ 市价估算为 %s %s（约 %s）":                          "%s%s %s × %s × apalancamiento %s ÷ precio de mercado ≈ %s %s (aproximadamente %s)",
 	"AI 新建了策略「%s」，在「指标 › 自定义」里添加":                                       "La IA creó la estrategia «%s»: añádela en Indicadores > Personalizados",
-	"保持绘图模式：关（画完一条回到光标）":                                                "Permanecer en modo dibujo: desactivado (volver al cursor después de cada dibujo)",
+	"保持绘图模式：关（画完一条回到光标，画笔除外）":                                           "Permanecer en modo dibujo: desactivado (volver al cursor después de cada dibujo, salvo el pincel)",
 	"已换成另一份配置，原来的备份在 %s":                                                "Cambió a la otra configuración; la anterior está respaldada en %s",
 	"币安永续没连上（国内要开代理）":                                                   "Los perpetuos de Binance no se conectaron (China continental necesita un proxy)",
 	"强磁铁：总是吸到最近的开高低收":                                                   "Imán fuerte: siempre se ajusta al valor más cercano de apertura, máximo, mínimo o cierre",

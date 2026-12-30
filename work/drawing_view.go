@@ -17,7 +17,8 @@ import (
 // The drawing tools, after TradingView's: a column of tools on the left of
 // the chart, and, over the chart, a bar for the selected drawing's color,
 // width, text, price, a copy, the lock, and to delete it. A tool draws one
-// drawing, by clicks or by a drag, then the cursor comes back. Drawings
+// drawing, by clicks or by a drag, then the cursor comes back; the brush
+// stays, for stroke after stroke. Drawings
 // belong to a market and keep to their moments on every bar size. What
 // changes them can be undone (Ctrl+Z) and redone (Ctrl+Y, Ctrl+Shift+Z).
 
@@ -221,11 +222,12 @@ func (a *application) add(d drawing) {
 }
 
 // finish keeps a drawing just drawn, selects it and goes back to the
-// cursor, or keeps the tool in hand with 保持绘图模式 on.
+// cursor, or keeps the tool in hand: with 保持绘图模式 on, and the brush
+// always, as writing or sketching takes many strokes.
 func (a *application) finish(d drawing) {
 	a.add(d)
 	a.creating, a.drag, a.justDrawn = nil, dragNone, d.ID
-	if !a.set.StayDrawing {
+	if !a.set.StayDrawing && d.Kind != "brush" {
 		a.tool = ""
 	}
 	a.editText = textFirst(d.Kind)
@@ -642,7 +644,7 @@ func (a *application) toolControls(t *ui.Theme, k palette) {
 			a.save()
 		})
 		a.magnetButton(t, k)
-		stayTip := "保持绘图模式：关（画完一条回到光标）"
+		stayTip := "保持绘图模式：关（画完一条回到光标，画笔除外）"
 		if a.set.StayDrawing {
 			stayTip = "保持绘图模式：开（画完接着画，Esc 退出）"
 		}
