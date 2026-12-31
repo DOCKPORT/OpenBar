@@ -203,10 +203,11 @@ const gotoFormat = "日期要写成 2026-12-02，或带上时间 2026-12-02 09:3
 
 // openGoto opens 转到日期, the date of the bar in the middle of the chart
 // in it.
-func (a *application) openGoto() { a.openDate(nil) }
+func (a *application) openGoto() { a.openDate(nil, false) }
 
 // openDate opens it to start a replay on the chart replay, nil to go there.
-func (a *application) openDate(replay *cell) {
+// A loop asks for its end too, the newest bar's date in it.
+func (a *application) openDate(replay *cell, loop bool) {
 	defer a.publishUI()
 	at := time.Now()
 	if bars, _ := a.displayBars(); len(bars) > 0 && a.plotW > 0 {
@@ -220,8 +221,12 @@ func (a *application) openDate(replay *cell) {
 	if a.intervalMs() < 86_400_000 {
 		layout = gotoLayouts[0]
 	}
-	a.gotoOpen, a.gotoErr, a.gotoFocus, a.gotoReplay = true, "", true, replay
+	a.gotoOpen, a.gotoErr, a.gotoFocus, a.gotoReplay, a.gotoLoop = true, "", true, replay, loop
 	a.gotoText = at.In(a.set.Chart.loc()).Format(layout)
+	if loop {
+		live := a.live()
+		a.gotoEnd = time.UnixMilli(live[len(live)-1].T).In(a.set.Chart.loc()).Format(layout)
+	}
 }
 
 // submitGoto goes to the date typed, in the chart's zone, or starts the
@@ -261,12 +266,24 @@ func (a *application) gotoDialog(t *ui.Theme, k palette) {
 		ui.Column().Style(mygostyle.Width(mygostyle.Fill)).Children(func() {
 			dialogHeader(t, k, title, "关闭", func() { a.gotoOpen = false; a.publishUI() })
 			ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Padding(0, 20, 18, 20), mygostyle.Gap(8)).Children(func() {
+				caption := func(text string) {
+					if a.gotoLoop {
+						ui.Text(lang.T(text)).Style(mygostyle.FontSize(12), mygostyle.TextColor(t.TextMuted))
+					}
+				}
+				caption("开始日期")
 				gotoTextValue := ui.NewSignal(a.gotoText)
 				in := ui.TextInput(gotoTextValue).OnChange(func() { a.gotoText = gotoTextValue.Peek() })
 				in.Key("goto-input").Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(34), mygostyle.FontSize(14), mygostyle.FontFeatures("tnum"), mygostyle.Background(k.field)).Label(lang.T("日期"))
 				if a.gotoFocus {
 					in.Focus()
 					a.gotoFocus = false
+				}
+				caption("结束日期")
+				if a.gotoLoop {
+					end := ui.NewSignal(a.gotoEnd)
+					ui.TextInput(end).OnChange(func() { a.gotoEnd = end.Peek() }).OnSubmit(a.submitGoto).
+						Key("goto-end").Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(34), mygostyle.FontSize(14), mygostyle.FontFeatures("tnum"), mygostyle.Background(k.field)).Label(lang.T("结束日期"))
 				}
 				message := modelValue(a, func() string { return a.gotoErr })
 				ui.DynamicOn(message.Get, func(err string) {

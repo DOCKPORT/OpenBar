@@ -48,3 +48,118 @@ func TestReplayStartModes(t *testing.T) {
 		t.Fatalf("bar: picking %v, mode %q", r.picking, a.set.ReplayMode)
 	}
 }
+
+// A loop's ends are picked each of the four ways, in either order; played to
+// its last bar it starts over, a trade open or not, and switched off it goes
+// on past.
+func TestReplayLoop(t *testing.T) {
+	a := savedApp(t)
+	for i := range a.bars {
+		a.bars[i].T = 1_767_225_600_000 + int64(i)*3_600_000 // from 2026-01-01
+	}
+	tt := newTester(a, false)
+	n := len(a.bars)
+	r := &a.replay
+	pickMode := func(mode string) {
+		t.Helper()
+		click(t, tt, "回放起点")
+		click(t, tt, mode)
+	}
+	clickBar := func(i int) {
+		t.Helper()
+		tt.MoveTo(testPoint(barX(a, i), chartTop(a)+200))
+		tt.Frame()
+		tt.ClickAt(testPoint(barX(a, i), chartTop(a)+200))
+		tt.Frame()
+		tt.Frame()
+	}
+	// around plays the loop through once, from bar i to bar j and back.
+	around := func(way string, i, j int) {
+		t.Helper()
+		if !r.active || r.picking || r.cut != i {
+			t.Fatalf("%s: active %v, picking %v, at %d, want %d", way, r.active, r.picking, r.cut, i)
+		}
+		for at := i + 1; at <= j; at++ {
+			if a.replayStep(1); r.cut != at {
+				t.Fatalf("%s: stepped to %d, want %d", way, r.cut, at)
+			}
+		}
+		if a.replayStep(1); r.cut != i || len(a.bars) != i+1 {
+			t.Fatalf("%s: past the end %d went to %d with %d bars, want %d", way, j, r.cut, len(a.bars), i)
+		}
+		tt.Frame()
+		tt.Frame()
+	}
+
+	click(t, tt, "回放")
+	click(t, tt, "区间循环")
+	clickBar(n - 40)
+	tt.MoveTo(testPoint(barX(a, n-50), chartTop(a)+200))
+	tt.Frame()
+	shot(t, tt, "loop-picking")
+	clickBar(n - 50) // the start, clicked second
+	around("bar", n-50, n-40)
+	a.replayStep(1)
+	a.replayStep(1)
+	tt.Frame()
+	tt.Frame()
+	click(t, tt, "买入")
+	for range 8 {
+		a.replayStep(1)
+	}
+	tt.Frame()
+	tt.Frame()
+	shot(t, tt, "loop-bar")
+	if len(r.sim.Positions) != 1 {
+		t.Fatalf("%d positions", len(r.sim.Positions))
+	}
+	a.replayStep(1) // back before the trade, and on bar by bar still
+	around("trade", n-50, n-40)
+
+	pickMode("选择日期")
+	stamp := func(i int) string {
+		return time.UnixMilli(r.full[i].T).In(a.set.Chart.loc()).Format(gotoLayouts[0])
+	}
+	a.gotoText, a.gotoEnd = stamp(120), stamp(100)
+	a.publishUI()
+	tt.Frame()
+	shot(t, tt, "loop-date")
+	a.submitGoto()
+	around("date", 100, 120)
+
+	pickMode("最早可用日期")
+	if !r.picking || r.pickFrom != r.full[0].T {
+		t.Fatalf("first: picking %v from %d", r.picking, r.pickFrom)
+	}
+	clickBar(90)
+	around("first", 0, 90)
+
+	pickMode("随机 K 线")
+	from, to := firstBarAt(r.full, r.loopFrom), firstBarAt(r.full, r.loopTo)-1
+	if from >= to || to > n-2 {
+		t.Fatalf("random: %d to %d of %d", from, to, n)
+	}
+	around("random", from, to)
+
+	for !r.loopEnds() {
+		a.replayStep(1)
+	}
+	tt.Frame()
+	tt.Frame()
+	click(t, tt, "播放")
+	tt.Advance(1100 * time.Millisecond)
+	tt.Frame()
+	if !r.playing || r.cut != from {
+		t.Fatalf("played past the end: playing %v, at %d, want %d", r.playing, r.cut, from)
+	}
+	click(t, tt, "暂停")
+	for !r.loopEnds() {
+		a.replayStep(1)
+	}
+	tt.Frame()
+	tt.Frame()
+	click(t, tt, "区间循环")
+	if a.replayStep(1); r.cut != to+1 {
+		t.Fatalf("the loop off, stepped to %d, want %d", r.cut, to+1)
+	}
+}
