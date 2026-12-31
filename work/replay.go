@@ -46,7 +46,9 @@ type replayState struct {
 	cut     int          // the newest bar shown, in full
 	next    time.Time    // when playing steps next
 	menu    bool         // the menu of speeds is open
-	sim     paperAccount // paper trading in the replay, at the prices it shows
+	// modeMenu is that the menu of the ways to pick the start is open.
+	modeMenu bool
+	sim      paperAccount // paper trading in the replay, at the prices it shows
 	// step is the bar size it steps by, "" for the chart's; sub are those
 	// bars from the cut's on, once they came, subCut the newest shown.
 	// stepping while they are asked for; stepGen tells the answer for the
@@ -257,9 +259,10 @@ func (a *application) startPicking() {
 	}
 	a.clearRuler()
 	a.tool, a.creating, a.textMenu, a.brushMenu, a.fibMenu, a.shapeMenu = "", nil, false, false, false, false
+	was := r.picking
 	r.picking, r.playing, r.menu, r.pickAt = true, false, false, 0
 	a.cell.tracking = false // a finger marks the cut now
-	if r.active {           // the bars past the cut come back to pick from, those in sight staying
+	if r.active && !was {   // the bars past the cut come back to pick from, those in sight staying
 		a.bars = slices.Clone(r.full)
 		a.view.offset -= float32(len(r.full) - 1 - r.cut)
 	}
@@ -1033,7 +1036,7 @@ func (a *application) replayButton(t *ui.Theme, k palette) {
 		case r.active:
 			a.exitReplay()
 		default:
-			a.startPicking()
+			a.beginReplay(a.set.ReplayMode)
 		}
 	})
 }
@@ -1089,7 +1092,7 @@ func scissors(p *ui.Painter, x, y float32, c mygostyle.Color) {
 // bar to be built again as it changes.
 type replayTransport struct {
 	active, playing, picking, marked, stepping, atStart, atEnd bool
-	step                                                       string
+	step, mode                                                 string
 	speed                                                      float64
 	cl, lead                                                   *cell
 }
@@ -1099,7 +1102,7 @@ func (a *application) replayTransport(cl *cell) replayTransport {
 	if r.lead != nil { // its bar's buttons are of the replay it follows
 		r = &r.lead.replay
 	}
-	return replayTransport{r.active, r.playing, r.picking, r.pickAt != 0, r.stepping || r.restoring(), r.active && r.atStart(), r.active && r.atEnd(), r.step, a.replayRate(), cl, cl.replay.lead}
+	return replayTransport{r.active, r.playing, r.picking, r.pickAt != 0, r.stepping || r.restoring(), r.active && r.atStart(), r.active && r.atEnd(), r.step, a.set.ReplayMode, a.replayRate(), cl, cl.replay.lead}
 }
 
 // phoneReplayBar docks the active chart's replay under a phone's charts:
@@ -1153,7 +1156,7 @@ func (a *application) phoneReplayControls(t *ui.Theme, k palette) {
 		}
 		if r.picking {
 			row(func() {
-				cutIcon(scissorIcon)
+				a.replayModeButton(t, k, scissorIcon, 18).Style(mygostyle.Width(44), mygostyle.Height(44))
 				text(lang.T("点一下 K 线选起点"))
 				ui.Button(lang.T("取消")).Key("replay-cancel").Label(lang.T("取消选择回放起点")).Style(mygostyle.Height(40), mygostyle.NoShrink(true)).OnClick(func() {
 					a.on(owner, a.cancelPicking)
@@ -1166,7 +1169,7 @@ func (a *application) phoneReplayControls(t *ui.Theme, k palette) {
 		}
 		busy := r.stepping || r.restoring()
 		steps := func() {
-			button("replay-cut", "切到此处", scissorIcon, false, a.startPicking)
+			a.replayModeButton(t, k, scissorIcon, 16).Label(lang.T("切到此处")).Style(mygostyle.Grow(1), mygostyle.MinWidth(40), mygostyle.Height(44))
 			button("replay-back", "退一步", backIcon, r.atStart() || busy, func() {
 				r.playing = false
 				a.replayStep(-1)
@@ -1220,6 +1223,7 @@ func (a *application) replayBar(t *ui.Theme, k palette, width float32) {
 					said = "点一下 K 线选起点"
 				}
 				ui.Text(lang.T(said)).Style(mygostyle.FontSize(13), mygostyle.SingleLine(true), mygostyle.Margin(mygostyle.Pad(0, 8, 0, 0).Logical()))
+				a.replayModeButton(t, k, chevronIcon, 10)
 				ui.Button(lang.T("取消")).Key("replay-cancel").Label(lang.T("取消选择回放起点")).OnClick(func() {
 					a.on(owner, a.cancelPicking)
 				})
@@ -1230,9 +1234,15 @@ func (a *application) replayBar(t *ui.Theme, k palette, width float32) {
 				}
 				return
 			}
-			compact := width < 760
-			tight := width < 540
-			a.replayTextButton(t, k, "replay-cut", "切到此处", "重新选一根K线开始回放", scissorIcon, compact, a.startPicking)
+			compact := width < 840
+			tight := width < 600
+			mode := replayModes[max(slices.IndexFunc(replayModes, func(m replayMode) bool { return m.key == a.set.ReplayMode }), 0)]
+			if tight { // no room for both: the menu, the way last picked among it
+				a.replayModeButton(t, k, mode.icon, 15).Style(mygostyle.Width(26))
+			} else {
+				a.replayTextButton(t, k, "replay-cut", mode.button, mode.tip, mode.icon, compact, func() { a.beginReplay(mode.key) })
+				a.replayModeButton(t, k, chevronIcon, 10)
+			}
 			replayDivider(k, compact)
 			busy := r.stepping || r.restoring()
 			a.replayIconButton(t, k, "replay-back", "退一步", withKey(lang.T("退一步"), keyReplayBack.String()), backIcon, r.atStart() || busy, tight).OnClick(func() {

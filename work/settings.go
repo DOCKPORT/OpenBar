@@ -86,7 +86,7 @@ type settings struct {
 	// watchlist's sort and flag filter ("" all, "any" or a flag's key),
 	// drawings hidden, the text, brush and Fibonacci tools the column shows,
 	// the order book open, the notes and the alerts of every market, the
-	// replay's speed.
+	// replay's speed and the way its start is picked, "" a bar clicked.
 	WatchSort    sortBy  `json:",omitzero"`
 	FlagFilter   string  `json:",omitempty"`
 	HideDrawings bool    `json:",omitempty"`
@@ -101,6 +101,7 @@ type settings struct {
 	NotesAll     bool    `json:",omitempty"`
 	AlertsEvery  bool    `json:",omitempty"`
 	ReplaySpeed  float64 `json:",omitempty"`
+	ReplayMode   string  `json:",omitempty"`
 	// WatchCols are the watchlist's columns of numbers as set from its
 	// header, nil as they start: see watchcols.go.
 	WatchCols []watchColPref `json:",omitempty"`

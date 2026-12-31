@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"fmt"
 	"sort"
-	"strings"
 	"time"
 
 	mygostyle "github.com/egoist/mygo/style"
@@ -200,9 +199,14 @@ func (a *application) centerOn(i int) {
 // The layouts 转到日期 reads, with a time for bars under a day.
 var gotoLayouts = []string{"2006-01-02 15:04", "2006-01-02", "2006/01/02 15:04", "2006/01/02", "20060102"}
 
+const gotoFormat = "日期要写成 2026-12-02，或带上时间 2026-12-02 09:30"
+
 // openGoto opens 转到日期, the date of the bar in the middle of the chart
 // in it.
-func (a *application) openGoto() {
+func (a *application) openGoto() { a.openDate(nil) }
+
+// openDate opens it to start a replay on the chart replay, nil to go there.
+func (a *application) openDate(replay *cell) {
 	defer a.publishUI()
 	at := time.Now()
 	if bars, _ := a.displayBars(); len(bars) > 0 && a.plotW > 0 {
@@ -216,40 +220,46 @@ func (a *application) openGoto() {
 	if a.intervalMs() < 86_400_000 {
 		layout = gotoLayouts[0]
 	}
-	a.gotoOpen, a.gotoErr, a.gotoFocus = true, "", true
+	a.gotoOpen, a.gotoErr, a.gotoFocus, a.gotoReplay = true, "", true, replay
 	a.gotoText = at.In(a.set.Chart.loc()).Format(layout)
 }
 
-// submitGoto goes to the date typed, in the chart's zone, or says how to
-// write one.
+// submitGoto goes to the date typed, in the chart's zone, or starts the
+// replay there, or says how to write one.
 func (a *application) submitGoto() {
 	defer a.publishUI()
-	s := strings.Join(strings.Fields(a.gotoText), " ")
-	for _, l := range gotoLayouts {
-		if t, err := time.ParseInLocation(l, s, a.set.Chart.loc()); err == nil {
-			a.gotoOpen, a.gotoErr = false, ""
-			a.gotoAt = t.UnixMilli()
-			if len(a.bars) > 0 && !a.loading && a.plotW > 0 {
-				a.seekDate()
-				a.syncChart()
-				a.cell.repaintData()
-			}
-			return
-		}
+	if a.gotoReplay != nil {
+		a.on(a.gotoReplay, a.submitReplayDate)
+		return
 	}
-	a.gotoErr = lang.T("日期要写成 2026-12-02，或带上时间 2026-12-02 09:30")
+	at, ok := a.readGoto(a.gotoText)
+	if !ok {
+		a.gotoErr = lang.T(gotoFormat)
+		return
+	}
+	a.gotoOpen, a.gotoErr = false, ""
+	a.gotoAt = at
+	if len(a.bars) > 0 && !a.loading && a.plotW > 0 {
+		a.seekDate()
+		a.syncChart()
+		a.cell.repaintData()
+	}
 }
 
 func (a *application) gotoDialog(t *ui.Theme, k palette) {
 	if !a.gotoOpen {
 		return
 	}
+	title, action := "转到日期", "转到"
+	if a.gotoReplay != nil {
+		title, action = "选择回放日期", "开始回放"
+	}
 	dialogBase(&a.gotoOpen, func(backdrop, panel ui.Element) {
 		backdrop.Style(mygostyle.Background(mygostyle.RGBA(0, 0, 0, 0.45)))
 
-		panel.Style(mygostyle.Width(340), mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Shadow(mygostyle.BoxShadow{Y: 12, Blur: 40, Color: mygostyle.RGBA(0, 0, 0, 0.35)})).Label(lang.T("转到日期"))
+		panel.Style(mygostyle.Width(340), mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Shadow(mygostyle.BoxShadow{Y: 12, Blur: 40, Color: mygostyle.RGBA(0, 0, 0, 0.35)})).Label(lang.T(title))
 		ui.Column().Style(mygostyle.Width(mygostyle.Fill)).Children(func() {
-			dialogHeader(t, k, "转到日期", "关闭", func() { a.gotoOpen = false; a.publishUI() })
+			dialogHeader(t, k, title, "关闭", func() { a.gotoOpen = false; a.publishUI() })
 			ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Padding(0, 20, 18, 20), mygostyle.Gap(8)).Children(func() {
 				gotoTextValue := ui.NewSignal(a.gotoText)
 				in := ui.TextInput(gotoTextValue).OnChange(func() { a.gotoText = gotoTextValue.Peek() })
@@ -275,7 +285,7 @@ func (a *application) gotoDialog(t *ui.Theme, k palette) {
 					submit := func() {
 						a.submitGoto()
 					}
-					ui.PrimaryButton(lang.T("转到")).Key("goto-go").Label(lang.T("转到")).OnClick(submit)
+					ui.PrimaryButton(lang.T(action)).Key("goto-go").Label(lang.T(action)).OnClick(submit)
 					in.OnSubmit(submit)
 				})
 			})

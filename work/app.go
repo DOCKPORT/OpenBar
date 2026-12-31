@@ -339,6 +339,7 @@ type application struct {
 	gotoText        string
 	gotoErr         string
 	gotoFocus       bool
+	gotoReplay      *cell // the chart the date starts a replay on, nil to go to it
 	plus            plusState
 	alertPrev       map[string]float64
 	indAlertPrev    map[int64]float64
