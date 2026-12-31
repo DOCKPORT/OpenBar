@@ -239,7 +239,7 @@ type application struct {
 	indIdx     int
 	indReveal  bool
 	indFocus   bool
-	indPage    string // the dialog's page: indPageFav, a category…; "" until it opens
+	indPage    string // the dialog's page: indPageFav, a category…; "" until it first opens
 	indDialog  bool
 	indEditing bool
 	indEdit    int64
