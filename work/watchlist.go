@@ -29,7 +29,8 @@ var sections = []watchSection{{"crypto", "加密货币"}, {"perp", "永续合约
 
 // indexSections are the sections of the indices named on TradingView's TVC:
 // their markets'.
-var indexSections = map[string]string{"TVC:NI225": "jp", "TVC:SPX": "us", "TVC:IXIC": "us", "TVC:DJI": "us", "TVC:DXY": "fx", "TVC:UKX": "uk"}
+var indexSections = map[string]string{"TVC:NI225": "jp", "TVC:SPX": "us", "TVC:IXIC": "us", "TVC:DJI": "us", "TVC:DXY": "fx", "TVC:UKX": "uk",
+	"TVC:NDX": "us", "TVC:SX5E": "eu", "TVC:CAC40": "eu", "TVC:IBEX35": "eu"}
 
 // venueSections are the data sources that are no asset class of their own: a
 // market of theirs goes into a section of the source, which shows while one of

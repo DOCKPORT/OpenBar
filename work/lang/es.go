@@ -538,6 +538,7 @@ var es = map[string]string{
 	"总是隐藏":           "Ocultar siempre",
 	"总额":             "Total",
 	"指数":             "Índice",
+	"指数|分类":          "Índices",
 	"数值|表头":          "Valor",
 	"数据过期":           "Desactualizado",
 	"方框":             "Cajas",
