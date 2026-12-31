@@ -401,3 +401,33 @@ func TestAnchoredVWAPUI(t *testing.T) {
 		shot(t, tt2, "avwap-light-en")
 	}
 }
+
+// The ±σ bands are dashed: zoomed out to sub-pixel bar spacing their dashes
+// must still paint.
+func TestAnchoredVWAPBandsDrawnZoomedOut(t *testing.T) {
+	a := testApp()
+	a.set.Magnet = false
+	d := builtinDrawing("avwap")
+	d.ID = 1
+	b := a.bars
+	d.Pts = []point{{T: b[0].T, P: (b[0].H + b[0].L + b[0].C) / 3}}
+	d.BandMult = 2
+	d.Color = hexColor(mygostyle.Hex("#ff00ff"))
+	a.set.Drawings = map[string][]drawing{"BTCUSDT": {d}}
+	a.view.spacing = 0.2 // a bar is under half a pixel wide
+	tt := newTester(a, true)
+	defer tt.Close()
+	tt.Frame()
+	tt.Frame()
+	area := ui.Rect{X: chartLeft(a), Y: chartTop(a), W: a.plotW, H: a.plotH}
+	img := tt.Image()
+	curve := countPixels(img, area, func(c color.RGBA) bool { return near8(c, mygostyle.Hex("#ff00ff"), 30) })
+	if curve < 5 {
+		t.Errorf("zoomed out: %d pixels of the solid VWAP curve", curve)
+	}
+	// The dashed bands take the line color at alpha 0.75 over the dark background.
+	band := countPixels(img, area, func(c color.RGBA) bool { return near8(c, mygostyle.RGBA(196, 6, 200, 1), 35) })
+	if band < 5 {
+		t.Errorf("zoomed out: %d pixels of the dashed ±2σ bands", band)
+	}
+}

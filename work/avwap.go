@@ -229,56 +229,20 @@ func (a *application) hitAVWAP(m mapper, d *drawing, x, y float32) bool {
 	return false
 }
 
-// strokeCurve strokes a polyline across indices i0..i1 in style, carrying the
-// dash/dot phase seamlessly across vertices so curves look even.
+// strokeCurve strokes a polyline across indices i0..i1 in style. A dashed or
+// dotted curve goes through liner's own dash state, which carries the phase
+// across vertices and keeps drawing across segments shorter than a pixel.
 func strokeCurve(p *ui.Painter, x, y func(int) float32, i0, i1 int, w float32, c s.Color, style int) {
 	if i1 <= i0 {
 		return
 	}
 	l := liner{p: p, w: w, c: c}
-	if style == lineSolid {
-		l.moveTo(x(i0), y(i0))
-		for i := i0 + 1; i <= i1; i++ {
-			l.lineTo(x(i), y(i))
-		}
-		l.flush()
-		return
+	if style != lineSolid {
+		l.on, l.off = dashOf(style, w)
 	}
-	on, off := dashOf(style, w)
-	period := on + off
-	var phase float32
-	ax, ay := x(i0), y(i0)
+	l.moveTo(x(i0), y(i0))
 	for i := i0 + 1; i <= i1; i++ {
-		bx, by := x(i), y(i)
-		dx, dy := bx-ax, by-ay
-		seg := float32(math.Hypot(float64(dx), float64(dy)))
-		if seg > 0 && !math.IsInf(float64(seg), 0) {
-			var pos float32
-			for pos < seg {
-				if phase < on {
-					step := min(on-phase, seg-pos)
-					if step <= 0 {
-						break
-					}
-					t0, t1 := pos/seg, (pos+step)/seg
-					l.moveTo(ax+dx*t0, ay+dy*t0)
-					l.lineTo(ax+dx*t1, ay+dy*t1)
-					pos += step
-					phase += step
-				} else {
-					step := min(period-phase, seg-pos)
-					if step <= 0 {
-						break
-					}
-					pos += step
-					phase += step
-				}
-				if phase >= period-1e-4 {
-					phase = 0
-				}
-			}
-		}
-		ax, ay = bx, by
+		l.lineTo(x(i), y(i))
 	}
 	l.flush()
 }
