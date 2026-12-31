@@ -423,7 +423,7 @@ func (a *application) workspaceRows(t *ui.Theme, k palette, m *menuKeys) {
 		}).Key("ws-auto").Tooltip(lang.T("图表一有改动，就存进当前打开的布局"))
 	})
 	ui.Box().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Columns(mygostyle.Repeat(2, mygostyle.Fr(1))), mygostyle.Gap(2)).Children(func() {
-		m.row(menuItem(k, "ws-save", saveIcon, lang.T("保存当前布局"))).Tooltip(a.tip(lang.T("把现在的布局和每个图表存下来"), cmdSaveLayout)).OnClick(a.saveLayoutKey)
+		m.row(menuItem(k, "ws-save", saveIcon, lang.T("保存当前布局"))).OnClick(a.saveLayoutKey)
 		m.row(menuItem(k, "ws-create", plusIcon, lang.T("新建布局…"))).OnClick(func() {
 			a.nameWorkspace(wsNew, a.freeWorkspaceName(lang.F("我的布局 %d", len(a.set.Workspaces)+1)))
 		})

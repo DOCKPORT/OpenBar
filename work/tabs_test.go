@@ -1184,10 +1184,12 @@ func TestMenuTakesTheKeys(t *testing.T) {
 	// Rows that come as the menu shows take their place among the others.
 	click(t, tt, "选择布局")
 	click(t, tt, "点开选空白或沿用当前标签")
-	press(tt, 0, ui.KeyUp)
-	press(tt, 0, ui.KeyUp)
+	press(tt, 0, ui.KeyUp) // 新建布局…
+	press(tt, 0, ui.KeyUp) // 保存当前布局
+	press(tt, 0, ui.KeyUp) // the tab's row
+	press(tt, 0, ui.KeyUp) // 快速创建, above it
 	if !tt.Focused("快速创建") {
-		t.Fatal("↑ from the menu's last row, the tab's, does not go to the one over it")
+		t.Fatal("↑ from the tab's row does not go to 快速创建 above it")
 	}
 	press(tt, 0, ui.KeyEscape)
 
