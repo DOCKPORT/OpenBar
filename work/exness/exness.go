@@ -298,10 +298,15 @@ func (c *Client) candles(ctx context.Context, ap, path string) ([]byte, error) {
 		}
 		g.gap = gap
 	}
-	select {
-	case <-time.After(time.Until(g.next)):
-	case <-ctx.Done():
-		return nil, ctx.Err()
+	if d := time.Until(g.next); d > 0 {
+		select {
+		case <-time.After(d):
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+		if err := c.held(ap, http.MethodGet, path); err != nil {
+			return nil, err
+		}
 	}
 	g.next = time.Now().Add(g.gap)
 	return c.send(ctx, ap, http.MethodGet, path, nil, "")
