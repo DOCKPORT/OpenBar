@@ -307,6 +307,7 @@ var hant = map[string]string{
 	"OpenBar 还不画 %s，会被跳过":              "OpenBar 還不畫 %s，會被跳過",
 	"OpenBar 里不能改":                     "OpenBar 裡不能改",
 	"PageUp/PageDown 切换日期 · 滚轮增减天数":    "PageUp/PageDown 切換日期 · 滾輪增減天數",
+	"Pine Script 里没有 ;，这可能是别的平台的脚本（如 AmiBroker 的 AFL、MQL）": "Pine Script 裡沒有 ;，這可能是別的平台的腳本（如 AmiBroker 的 AFL、MQL）",
 	"Pine 代码":  "Pine 程式碼",
 	"RSI 周期":   "RSI 週期",
 	"RSI 源":    "RSI 來源",

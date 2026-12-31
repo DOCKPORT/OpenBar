@@ -72,6 +72,7 @@ func TestErrors(t *testing.T) {
 		{"indicator(\"x\")\ntype p\n    float a\nx = p.new()\nplot(x.b)", "5:p 没有字段 b"},
 		{"indicator(\"x\")\ntype p\n    foo a", "3:不认识类型 foo"},
 		{"indicator(\"x\")\nbreak", "2:循环"},
+		{"// AFL\n_SECTION_BEGIN( \"x\" );", "2:别的平台的脚本"},
 	} {
 		_, err := Compile(c.src)
 		if err == nil {

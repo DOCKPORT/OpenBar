@@ -3152,4 +3152,6 @@ var es = map[string]string{
 	"交易中":        "Mercado abierto",
 	"已结束":        "Finalizado",
 	"已结束，没有夜盘报价": "Finalizado; sin cotizaciones nocturnas",
+
+	"Pine Script 里没有 ;，这可能是别的平台的脚本（如 AmiBroker 的 AFL、MQL）": "Pine Script no usa ;. Puede ser un script de otra plataforma, como AFL de AmiBroker o MQL",
 }
