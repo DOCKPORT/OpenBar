@@ -918,7 +918,7 @@ var indPageIcons = map[string]*ui.SVG{
 	"订单流":       svg("<path d='M2.5 4h7M2.5 7h10M2.5 10h5.5M2.5 13h11'/>"),
 }
 
-// indPageOf is the page the dialog opens on: the starred kinds when there
+// indPageOf is the page the dialog first opens on: the starred kinds when there
 // are some, else every kind.
 func (a *application) indPageOf() string {
 	if len(a.set.FavKinds) > 0 {
@@ -990,7 +990,7 @@ const (
 func (a *application) indicatorsDialog(t *ui.Theme, k palette) {
 	c := ui.Current()
 	if !a.indList {
-		a.indSeen, a.indIdx, a.indReveal, a.indPage = "", 0, false, ""
+		a.indSeen, a.indIdx, a.indReveal = "", 0, false // indPage stays, for the next time
 		return
 	}
 	if a.indPage == "" {
