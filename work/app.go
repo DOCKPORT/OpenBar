@@ -2282,8 +2282,8 @@ func (a *application) syncClock() {
 
 // watch keeps sym on the watchlist shown, new at the bottom of its market's
 // section, or in a list of the user's own of its first, as the import adds
-// them, and opens the section it is in and scrolls to it, to show where it
-// went.
+// them, and opens the section it is in. The list stays where it is scrolled:
+// who adds several in a row keeps their place.
 func (a *application) watch(sym string) {
 	sec := sectionOf(sym)
 	d := a.deck()
@@ -2306,7 +2306,6 @@ func (a *application) watch(sym string) {
 	if a.watched(sym) {
 		return
 	}
-	a.reveal = sym
 	a.setListed(a.set.ActiveDeck, []string{sym}, true)
 }
 
