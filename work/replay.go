@@ -2,8 +2,10 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
+	"net/http"
 	"slices"
 	"sort"
 	"strconv"
@@ -12,6 +14,7 @@ import (
 	mygostyle "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
+	"candle/exness"
 	"candle/lang"
 	"candle/market"
 )
@@ -68,6 +71,10 @@ type replayState struct {
 	// pending, while the bars of a timeframe switched to are on their way,
 	// is where the replay had got to, to cut them there once they come.
 	pending *replayPending
+	// tries is how many times those bars were asked for again after a 429,
+	// throttled that they wait to be, or were too often to go on by itself.
+	tries     int
+	throttled bool
 	// lead is the chart whose replay this one follows,
 	// nil for a replay of its own (syncReplays); blind, following, that its
 	// bars do not reach back to the lead's time, so it shows none.
@@ -535,7 +542,7 @@ func (a *application) resumeReplay() {
 func (a *application) restoreReplay() {
 	r := &a.replay
 	p := r.pending
-	if !r.restoring() || len(r.full) == 0 {
+	if !r.restoring() || r.throttled || len(r.full) == 0 {
 		return
 	}
 	if r.ahead != nil && p.at > r.ahead[0].T {
@@ -604,7 +611,7 @@ func (a *application) restoreReplay() {
 		a.replayUnreached(nil)
 		return
 	}
-	r.pending = nil
+	r.pending, r.tries = nil, 0
 	r.cut, r.blind = i, false
 	r.sub, r.subCut = nil, 0
 	a.bars = slices.Clone(r.full[:i+1])
@@ -627,8 +634,12 @@ func (a *application) restoreReplay() {
 
 // replayUnreached ends a replay whose time the bars of a timeframe switched
 // to do not reach, for err or for there being none, and says so. A chart
-// following shows none of its bars rather than those after that time.
+// following shows none of its bars rather than those after that time. Bars a
+// throttle held back are asked for again instead.
 func (a *application) replayUnreached(err error) {
+	if errors.Is(err, context.Canceled) || a.replayThrottled(err) {
+		return
+	}
 	r := &a.replay
 	r.pending = nil
 	if r.lead != nil {
@@ -648,6 +659,80 @@ func (a *application) replayUnreached(err error) {
 		a.notify(lang.T("这个周期取不到回放到的那段 K 线，已退出回放"), "")
 	}
 	a.exitReplay()
+}
+
+// throttleTries is how many times bars a 429 held back are asked for again,
+// and throttlePause how much longer each wait is than the one before, where
+// the market does not ask for more (overridable in tests).
+const throttleTries = 3
+
+var throttlePause = 2 * time.Second
+
+// throttledUntil is when bars a 429 held back may be asked for again, false
+// for any other error.
+func throttledUntil(err error) (time.Time, bool) {
+	var e *exness.Error
+	if !errors.As(err, &e) || e.Status != http.StatusTooManyRequests {
+		return time.Time{}, false
+	}
+	return e.RetryAt, true
+}
+
+// awaitThrottle waits to ask for the nth time again, false once ctx ends.
+func awaitThrottle(ctx context.Context, until time.Time, n int) bool {
+	select {
+	case <-ctx.Done():
+		return false
+	case <-time.After(max(time.Until(until), time.Duration(n)*throttlePause)):
+		return true
+	}
+}
+
+// replayThrottled keeps the replay at the time it had got to while a throttle
+// holds its bars back, asking for them again after it. After throttleTries it
+// leaves that to the chart's 重试, or, following, to the lead's next step. It
+// is false for any other error.
+func (a *application) replayThrottled(err error) bool {
+	r := &a.replay
+	until, ok := throttledUntil(err)
+	switch {
+	case !ok || r.tries == throttleTries && r.lead != nil:
+		return false
+	case r.tries == throttleTries:
+		r.throttled, a.err = true, shorten(errText(err), 160)
+		a.notifyReplayThrottled(err, true)
+		return true
+	}
+	r.throttled = true
+	r.tries++
+	if r.tries == 1 {
+		a.notifyReplayThrottled(err, false)
+	}
+	c, ctx, gen, sym, n := a.cell, a.ctx, a.gen, a.symbol, r.tries
+	a.spawn(func() {
+		if !awaitThrottle(ctx, until, n) {
+			return
+		}
+		a.postStream(sym, c, func() {
+			if gen == c.gen {
+				c.replay.throttled = false
+				a.on(c, a.restoreReplay)
+			}
+		})
+	})
+	return true
+}
+
+// notifyReplayThrottled says, of a replay whose bars err held back for a
+// throttle, that it waits it out, or gave up.
+func (a *application) notifyReplayThrottled(err error, gaveUp bool) {
+	switch _, ok := throttledUntil(err); {
+	case !ok || !a.replay.restoring():
+	case gaveUp:
+		a.notify(lang.T("行情仍被限流，回放保留在原来的时间，稍后点「重试」继续"), "")
+	default:
+		a.notify(lang.T("行情请求被限流，回放保留在原来的时间，稍后自动重试"), "")
+	}
 }
 
 // replayOlder asks for the page before the bars of a timeframe switched to,

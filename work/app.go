@@ -841,8 +841,8 @@ func (a *application) open(sym, iv string) {
 	if sym != a.symbol || len(a.bars) == 0 {
 		offset = a.margin()
 	}
-	var replay replayState // a replay is of the market it cut, kept to another bar size of it
-	if sym == a.symbol && iv != a.interval && a.replay.active && a.replay.lead == nil {
+	var replay replayState // a replay is of the market it cut, kept to another bar size of it and to 重试
+	if sym == a.symbol && (iv != a.interval || a.replay.restoring()) && a.replay.active && a.replay.lead == nil {
 		replay = a.carriedReplay(iv)
 	}
 	a.awayZoom = a.ownZoom()
@@ -986,6 +986,28 @@ func (a *application) feed(ctx context.Context, f *sharedFeed, feed market.Feed,
 	if ctx.Err() != nil {
 		return
 	}
+	for n := 1; !previewed && len(bars) == 0 && n <= throttleTries; n++ {
+		until, ok := throttledUntil(err)
+		if !ok {
+			break
+		}
+		refused, why := err, shorten(errText(err), 160)
+		a.postStream(sym, nil, func() {
+			a.each(f, func() {
+				a.loading, a.err = false, why
+				if n == 1 {
+					a.notifyReplayThrottled(refused, false)
+				}
+			})
+		})
+		if !awaitThrottle(ctx, until, n) {
+			return
+		}
+		bars, err = initialKlines(ctx, feed, sym, iv, firstPageBars, nil)
+		if ctx.Err() != nil {
+			return
+		}
+	}
 	// more has the older bars asked for again after a page that came in part:
 	// its fewer bars are not the market's first.
 	more := func(err error) {
@@ -996,7 +1018,10 @@ func (a *application) feed(ctx context.Context, f *sharedFeed, feed market.Feed,
 	initialBars, initialErr := bars, err
 	a.postStream(sym, nil, func() {
 		if previewed && initialErr != nil && len(initialBars) == 0 {
-			a.each(f, func() { a.stream = reconnecting })
+			a.each(f, func() {
+				a.stream = reconnecting
+				a.notifyReplayThrottled(initialErr, false)
+			})
 			return
 		}
 		if initialErr != nil && len(initialBars) == 0 && a.feeds[f.key] == f {
@@ -1009,10 +1034,11 @@ func (a *application) feed(ctx context.Context, f *sharedFeed, feed market.Feed,
 		}
 		page := &feedPage{bars: slices.Clone(initialBars)}
 		a.each(f, func() {
-			a.loading = false
+			a.loading, a.err = false, ""
 			if initialErr != nil {
 				a.err = shorten(errText(initialErr), 160)
 				if len(initialBars) == 0 {
+					a.notifyReplayThrottled(initialErr, true)
 					return
 				}
 			}

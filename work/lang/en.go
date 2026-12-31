@@ -1764,9 +1764,11 @@ var en = map[string]string{
 	"回放速度":              "Replay speed",
 	"回放速度：每秒几根K线":       "Replay speed: bars a second",
 	"已回放到最新 K 线":        "Replayed up to the newest bar",
-	"这个周期取不到回放到的那段 K 线，已退出回放": "This timeframe has no bars back to the replay's time: the replay ended",
-	"取不到回放到的那段 K 线，已退出回放：%s":  "The bars at the replay's time did not come, so the replay ended: %s",
-	"取不到后面的 K 线，回放先停在这里：%s":   "The next bars did not come, so the replay waits here: %s",
+	"这个周期取不到回放到的那段 K 线，已退出回放":     "This timeframe has no bars back to the replay's time: the replay ended",
+	"取不到回放到的那段 K 线，已退出回放：%s":      "The bars at the replay's time did not come, so the replay ended: %s",
+	"行情请求被限流，回放保留在原来的时间，稍后自动重试":   "The bars are rate limited: the replay keeps its time and tries again shortly",
+	"行情仍被限流，回放保留在原来的时间，稍后点「重试」继续": "The bars are still rate limited: the replay keeps its time. Press Retry later to go on",
+	"取不到后面的 K 线，回放先停在这里：%s":       "The next bars did not come, so the replay waits here: %s",
 
 	// Types and methods of a Pine script's own.
 	"type 下面要列出字段":                               "List the type's fields below it",
