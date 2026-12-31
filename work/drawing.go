@@ -79,6 +79,7 @@ type drawing struct {
 	Diagonals   tri     `json:",omitzero"`
 	Trend       tri     `json:",omitzero"`
 	BandMult    float64 `json:",omitzero"` // an anchored VWAP's ±Nσ band multiplier (0 for none)
+	Source      string  `json:",omitzero"` // an anchored VWAP's price source: "" or "hlc3", close, open, high, low, hl2, ohlc4
 
 	HideOn []string `json:",omitzero"` // the intervals it is hidden on
 }

@@ -75,6 +75,10 @@ var (
 	levelTexts = []option{{"0", "数值"}, {"1", "百分比"}, {"2", "不显示"}}
 	labelSides = []option{{"0", "左边"}, {"1", "右边"}}
 	avwapBands = []option{{"0", "关闭|标准差"}, {"1", "1σ"}, {"1.5", "1.5σ"}, {"2", "2σ"}, {"2.5", "2.5σ"}, {"3", "3σ"}}
+	// avwapSources are the anchored VWAP's price sources: close named, the
+	// others by their short names.
+	avwapSources = []option{{"close", "收盘价"}, {"open", "开盘价"}, {"high", "最高价"}, {"low", "最低价"},
+		{"hl2", "HL2"}, {"hlc3", "HLC3"}, {"ohlc4", "OHLC4"}}
 )
 
 // fibLevel is a level of a Fibonacci retracement: how far back from the
@@ -316,7 +320,7 @@ func builtinDrawing(kind string) drawing {
 	case "gann_box":
 		d.Width, d.Levels = 1, gannLevels()
 	case "avwap":
-		d.Color, d.BandMult, d.Back, d.Opacity = hx("#2962ff"), 1, triOn, 0.1
+		d.Color, d.BandMult, d.Back, d.Opacity, d.Source = hx("#2962ff"), 1, triOn, 0.1, "hlc3"
 	case "text":
 		d.Text = lang.T("文字")
 	case "long", "short":

@@ -115,7 +115,7 @@ func (a *application) apiDrawingMetrics(d *drawing) *apiDrawingMetrics {
 		out.Position = p
 	case d.Kind == "avwap":
 		bars, _ := a.displayBars()
-		_, points := computeAnchoredVWAP(bars, d.Pts[0].T)
+		_, points := computeAnchoredVWAPSource(bars, d.Pts[0].T, avwapSourceKey(d))
 		if len(points) == 0 {
 			return nil
 		}
@@ -293,6 +293,8 @@ func drawingStyleApplicable(kind, field string) bool {
 		return kind == "fib" || kind == "fib_ext" || isFibTime(kind)
 	case "bandMult":
 		return kind == "avwap"
+	case "source":
+		return kind == "avwap"
 	}
 	return false
 }
@@ -375,6 +377,7 @@ func describeDrawingStyleSchema(schema map[string]any) {
 		"diagonals":   "Gann diagonals: 0=default on, 1=on, 2=off.",
 		"trend":       "Fibonacci anchor trend line: 0=default on, 1=on, 2=off.",
 		"bandMult":    "Anchored VWAP standard-deviation multiplier: 0=disabled, otherwise bands are VWAP +/- bandMult*stdev.",
+		"source":      "Anchored VWAP price source per bar: close, open, high, low, hl2, hlc3 (default), or ohlc4.",
 		"hideOn":      "Exact chart interval keys on which the drawing is hidden, such as 1m, 1h, 1d, 1w, 1M; custom interval keys are supported. Empty shows on every interval unless otherwise hidden.",
 	}
 	props, _ := schema["properties"].(map[string]any)

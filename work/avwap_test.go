@@ -177,8 +177,8 @@ func TestAnchoredVWAPUI(t *testing.T) {
 	if a.sel != d.ID || a.tool != "" {
 		t.Fatalf("after placement: sel=%d id=%d tool=%q", a.sel, d.ID, a.tool)
 	}
-	if d.BandMult != 1 || !backOn(&d) || !labelsOn(&d) {
-		t.Fatalf("defaults: BandMult=%v back=%v labels=%v", d.BandMult, backOn(&d), labelsOn(&d))
+	if d.BandMult != 1 || d.Source != "hlc3" || !backOn(&d) || !labelsOn(&d) {
+		t.Fatalf("defaults: BandMult=%v Source=%q back=%v labels=%v", d.BandMult, d.Source, backOn(&d), labelsOn(&d))
 	}
 	if d.Pts[0].T != m.bars[anchorBar].T {
 		t.Fatalf("anchor T = %d, want %d", d.Pts[0].T, m.bars[anchorBar].T)
@@ -399,5 +399,44 @@ func TestAnchoredVWAPUI(t *testing.T) {
 		tt2.Frame()
 		tt2.Frame()
 		shot(t, tt2, "avwap-light-en")
+	}
+}
+
+// The anchored VWAP works each bar's price from the source chosen: HLC3
+// unless set, and each source gives its own VWAP here.
+func TestAnchoredVWAPSource(t *testing.T) {
+	bars := []market.Bar{
+		{T: 1000, O: 10, H: 20, L: 4, C: 8, V: 1},
+		{T: 2000, O: 12, H: 24, L: 6, C: 18, V: 1},
+	}
+	for _, c := range []struct {
+		key    string
+		vwap   float64
+		anchor float64
+	}{
+		{"close", 13, 18},
+		{"open", 11, 12},
+		{"high", 22, 24},
+		{"low", 5, 6},
+		{"hl2", 13.5, 15},
+		{"hlc3", 40.0 / 3, 16},
+		{"ohlc4", 12.75, 15},
+	} {
+		_, pts := computeAnchoredVWAPSource(bars, 1000, c.key)
+		if len(pts) != 2 || !almostEqual(pts[1].VWAP, c.vwap, 1e-12) {
+			t.Errorf("source %s: %+v, want VWAP %v", c.key, pts, c.vwap)
+		}
+		i, price := avwapStart(bars, 2000, c.key)
+		if i != 1 || !almostEqual(price, c.anchor, 1e-12) {
+			t.Errorf("source %s: anchor %d at %v, want %v", c.key, i, price, c.anchor)
+		}
+	}
+	for _, src := range []string{"", "hlc3", "bogus"} {
+		if got := avwapSourceKey(&drawing{Source: src}); got != "hlc3" {
+			t.Errorf("avwapSourceKey(%q) = %q, want hlc3", src, got)
+		}
+	}
+	if got := avwapSourceKey(&drawing{Source: "close"}); got != "close" {
+		t.Errorf("avwapSourceKey(close) = %q", got)
 	}
 }
