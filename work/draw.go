@@ -896,8 +896,8 @@ func (a *application) drawChartBase(p *ui.Painter, r ui.Rect, k palette, hx, hy 
 		// last price, taller with the time left until its bar closes by Binance's
 		// clock, and the highest and lowest prices in sight.
 		var taken [][2]float32
-		showValue := st.LastPrice == "" || st.LastPrice == "value"
-		showLine := st.LastPrice == "" || st.LastPrice == "line"
+		showValue := !a.barsHidden && (st.LastPrice == "" || st.LastPrice == "value")
+		showLine := !a.barsHidden && (st.LastPrice == "" || st.LastPrice == "line")
 		ly := min(max(mid(y(last.C)), plot.Y+10), plot.Y+plot.H-24)
 		now := p.Now().UnixMilli() + a.clock
 		iv, _ := intervalOf(a.interval)
@@ -939,7 +939,7 @@ func (a *application) drawChartBase(p *ui.Painter, r ui.Rect, k palette, hx, hy 
 			}
 		}
 		var extremes []float64
-		if st.HighLow {
+		if st.HighLow && !a.barsHidden {
 			for _, e := range []float64{bars[hiI].H, bars[loI].L} {
 				if yy := mid(y(e)); yy >= plot.Y && yy <= plot.Y+plot.H {
 					extremes = append(extremes, e)
@@ -1058,7 +1058,7 @@ func (a *application) drawChartBase(p *ui.Painter, r ui.Rect, k palette, hx, hy 
 			overlays := canvas{p: p, r: plot, x: xAt, y: y, from: from, to: to, bw: bw, px: px, sp: v.spacing, mid: mid, k: k, main: true,
 				hx: r.X + hx, hy: r.Y + hy, over: over}
 			a.drawOverlays(overlays, true)
-			if !a.drawIntraday(p, plot, bars, v, from, to, y, k) {
+			if !a.barsHidden && !a.drawIntraday(p, plot, bars, v, from, to, y, k) {
 				a.drawBars(p, plot, k, bars, v, from, to, y, basePrice, bw, px, mid, snap)
 			}
 			a.drawOverlays(overlays, false)
@@ -1080,7 +1080,7 @@ func (a *application) drawChartBase(p *ui.Painter, r ui.Rect, k palette, hx, hy 
 			for _, v := range alerts {
 				dash(p, plot.X, mid(y(v)), plot.X+plot.W, mid(y(v)), px, k.amber, "")
 			}
-			if st.HighLowMarks {
+			if st.HighLowMarks && !a.barsHidden {
 				for _, m := range []struct {
 					i     int
 					price float64
@@ -1106,7 +1106,9 @@ func (a *application) drawChartBase(p *ui.Painter, r ui.Rect, k palette, hx, hy 
 		for _, v := range alerts {
 			alertTag(p, plot.X+plot.W, mid(y(v)), span(priceText(v), axisSize+0.5, alertInk, 0), k)
 		}
-		a.drawExtended(p, plot, axisX, y, mid, px, size, priceText)
+		if !a.barsHidden {
+			a.drawExtended(p, plot, axisX, y, mid, px, size, priceText)
+		}
 		if showValue {
 			p.Fill(ui.Rect{X: plot.X + plot.W, Y: ly - 10, W: axisW, H: lh}, lastCol, 2)
 			label(p, axisX, ly, span(priceText(last.C), axisSize+0.5, onColor(lastCol), 600), alignStart)

@@ -161,9 +161,9 @@ func (a *application) legends(t *ui.Theme, k palette, index *ui.Signal[int], hei
 		cl.legendRows = cl.legendRows[:0]
 		row := func(e ui.Element) { cl.legendRows = append(cl.legendRows, e) }
 		legend.Children(func() {
-			if len(title) > 0 && !a.phone { // a phone's header names the market
+			if len(title)+len(values) > 0 && !a.phone { // a phone's header names the market
 				row(ui.Row().Style(mygostyle.AlignSelf(mygostyle.Start), mygostyle.Gap(6), mygostyle.Margin(mygostyle.Pad(0, 0, 2, 4).Logical()), mygostyle.Align(mygostyle.Center)).PassThrough(true).Children(func() {
-					if a.set.Chart.Logo {
+					if a.set.Chart.Logo && len(title) > 0 {
 						a.symIcon(a.symbol, 20).PassThrough(true)
 					}
 					ui.Spans(func() (title []ui.Span) {
@@ -171,6 +171,8 @@ func (a *application) legends(t *ui.Theme, k palette, index *ui.Signal[int], hei
 						a.on(cl, func() { title, _ = a.legendSpans(k, cl.hoveredBar.Peek()) })
 						return
 					}).Style(mygostyle.SingleLine(true), mygostyle.NoShrink(true)).PassThrough(true)
+					label, icon := a.barsEye()
+					a.legendRowButton(t, k, "bars-eye", label, icon).OnClick(func() { a.on(cl, a.toggleBars) })
 				}))
 			}
 			if len(values) > 0 {
@@ -213,6 +215,20 @@ func (a *application) legends(t *ui.Theme, k palette, index *ui.Signal[int], hei
 	if len(panes) > 1 {
 		a.paneDrops(k, panes, dragging)
 	}
+}
+
+// barsEye is what the button hiding the chart's bars, or showing them again,
+// says and shows: in the legend and in the object tree.
+func (a *application) barsEye() (string, *ui.SVG) {
+	if a.barsHidden {
+		return "显示K线", eyeOffIcon
+	}
+	return "隐藏K线", eyeIcon
+}
+
+func (a *application) toggleBars() {
+	a.barsHidden = !a.barsHidden
+	a.save()
 }
 
 // paneDrag is an indicator's pane dragged by its legend row, to go above

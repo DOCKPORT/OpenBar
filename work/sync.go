@@ -1235,7 +1235,7 @@ func (a *application) applyTabs(items map[string]syncItem) (wait bool) {
 			a.on(c, func() {
 				a.stopCompares()
 				c.indicators, c.compares = fresh.indicators, fresh.compares
-				c.indCollapsed, c.compareAutoPct = fresh.indCollapsed, fresh.compareAutoPct
+				c.indCollapsed, c.barsHidden, c.compareAutoPct = fresh.indCollapsed, fresh.barsHidden, fresh.compareAutoPct
 				clear(a.series)
 				clear(a.paneViews)
 				if moved {

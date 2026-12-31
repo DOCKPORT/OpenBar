@@ -238,6 +238,8 @@ var (
 	keySettings   = fixedKey{name: "设置…", keys: []ui.KeyShortcut{chord(ui.Cmd, ui.KeyComma)}}
 	keyNextSymbol = fixedKey{name: "下一个品种", keys: []ui.KeyShortcut{chord(0, ui.KeySpace), chord(0, ui.KeyDown)}}
 	keyPrevSymbol = fixedKey{name: "上一个品种", keys: []ui.KeyShortcut{chord(ui.Shift, ui.KeySpace), chord(0, ui.KeyUp)}}
+	keyPickNext   = fixedKey{name: "向下扩展选区", keys: []ui.KeyShortcut{chord(ui.Shift, ui.KeyDown)}}
+	keyPickPrev   = fixedKey{name: "向上扩展选区", keys: []ui.KeyShortcut{chord(ui.Shift, ui.KeyUp)}}
 	keyTypeSearch = fixedKey{name: "输入代码打开品种搜索", keys: keyRange(0, ui.KeyA, ui.KeyZ), span: true}
 	keyTypeIv     = fixedKey{name: "输入数字切换周期", keys: keyRange(0, ui.Key1, ui.Key9), span: true}
 	keyUnwatch    = fixedKey{name: "将当前品种移出自选", keys: []ui.KeyShortcut{chord(0, ui.KeyDelete), chord(0, ui.KeyBackspace)}}
@@ -274,7 +276,7 @@ func init() {
 	}
 	fixedKeys = []fixedGroup{
 		{"窗口", window},
-		{"自选列表", []fixedKey{keyNextSymbol, keyPrevSymbol, keyTypeSearch, keyTypeIv, keyUnwatch}},
+		{"自选列表", []fixedKey{keyNextSymbol, keyPrevSymbol, keyPickNext, keyPickPrev, keyTypeSearch, keyTypeIv, keyUnwatch}},
 		{"画线", []fixedKey{keyDrawEsc, keyEndPath, keyDelete, keyUndo, keyRedo, keyCopy, keyPaste}},
 		{"回放", []fixedKey{keyReplayStep, keyReplayBack, keyPickCancel}},
 		{"分时图", []fixedKey{keyDayBefore, keyDayAfter}},
