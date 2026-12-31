@@ -914,7 +914,7 @@ func init() {
 	builtinVars["ta.iii"] = func(*compiler) cx {
 		return numX(func(m *Machine) float64 {
 			b := m.bars[m.i]
-			return quotient(2*b.C-b.H-b.L, (b.H-b.L)*b.V)
+			return quotient(2*b.C-b.H-b.L, b.H-b.L) * b.V
 		})
 	}
 	builtinVars["ta.wvad"] = func(*compiler) cx {

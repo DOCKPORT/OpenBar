@@ -222,7 +222,7 @@ plot(ta.mode(some, 3))
 		{T: 10_800_000, O: 10, H: 10, L: 10, C: 10, V: 0},
 	}
 	_, m = run(t, "//@version=6\nindicator(\"x\")\nplot(ta.iii)\nplot(ta.wvad)\nplot(ta.pvt)\nplot(ta.wad)\n", bars)
-	checkPlot(t, m, 0, 2.0/400, 0, -2.0/800, na)
+	checkPlot(t, m, 0, 50, 0, -100, na)
 	checkPlot(t, m, 1, 25, 0, -150, na)
 	checkPlot(t, m, 2, 0, 2.0/11*50, 2.0/11*50-3.0/13*200, 2.0/11*50-3.0/13*200)
 	checkPlot(t, m, 3, 0, 13-11, 2+10-13, -1)
