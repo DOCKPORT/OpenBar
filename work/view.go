@@ -334,6 +334,7 @@ func (a *application) dialogs(sk skin) {
 		{func() bool { return a.mkt.Open }, a.marketMapDialog},
 		{func() bool { return a.notesOpen }, a.notesDialog},
 		{func() bool { return a.sharing.Open }, a.shareDialog},
+		{func() bool { return a.histDown.Open }, a.historyDownloadDialog},
 		{func() bool { return a.urlImport.Open }, a.scriptImportDialog},
 		{func() bool { return a.news.Open }, a.newsDialog},
 		{func() bool { return a.cal.Open }, a.calendarDialog},

@@ -364,6 +364,8 @@ type application struct {
 	news    newsState
 	cal     calendarState
 
+	histDown historyDownload // 下载历史 K 线: see history_download.go
+
 	// Scripts taken from a link: see script_import.go.
 	urlImport scriptImport
 	scripts   *scriptFetcher

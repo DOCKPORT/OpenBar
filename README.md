@@ -224,6 +224,8 @@ If candles are hours off from MT5's, set the broker's server time with `--server
 
 ### Local history
 
+**Tools › Download candle history…** in the top bar downloads the candles between two dates: 1-minute ones go straight into the `history` folder below (`Biquote:XAUUSD` as `Biquote-XAUUSD`; search `HIST` to find it), and any timeframe can be exported as CSV. How far back it goes is up to the data source.
+
 To replay further back than the free sources go, put minutes you have in a `history` folder beside `settings.json` (its place is under [local storage paths](#supported-markets--data-feeds)), a folder for each market and a file for each month (UTC):
 
 ```
@@ -238,7 +240,7 @@ A line is a minute: when it opened (Unix ms), open, high, low, close, volume, ol
 1793629800000,25811.25,25816.5,25809,25814.75,412
 ```
 
-Search `NQ` or `HIST` and pick `HIST:NQ`. Days run from 18:00 in New York, as the CME's do, for every market in the folder. OpenBar only reads these files; make sure your source lets you use its data this way.
+Search `NQ` or `HIST` and pick `HIST:NQ`. Days run from 18:00 in New York, as the CME's do, for every market in the folder. Apart from the download above, which adds its minutes to the month's `.csv`, OpenBar only reads these files; make sure your source lets you use its data this way.
 
 ### Build from Source
 
