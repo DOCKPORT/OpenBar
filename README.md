@@ -224,6 +224,8 @@ If candles are hours off from MT5's, set the broker's server time with `--server
 
 ### Local history
 
+**Tools › Download candle history…** in the top bar downloads the candles between two dates: 1-minute ones go straight into the `history` folder below (`Biquote:XAUUSD` as `Biquote-XAUUSD`; search `HIST` to find it), and any timeframe can be exported as CSV. How far back it goes is up to the data source.
+
 To replay further back than the free sources go, put minutes you have in a `history` folder beside `settings.json` (its place is under [local storage paths](#supported-markets--data-feeds)), a folder for each market and a file for each month (UTC):
 
 ```
@@ -238,7 +240,7 @@ A line is a minute: when it opened (Unix ms), open, high, low, close, volume, ol
 1793629800000,25811.25,25816.5,25809,25814.75,412
 ```
 
-Search `NQ` or `HIST` and pick `HIST:NQ`. Days run from 18:00 in New York, as the CME's do, for every market in the folder. OpenBar only reads these files; make sure your source lets you use its data this way.
+Search `NQ` or `HIST` and pick `HIST:NQ`. Days run from 18:00 in New York, as the CME's do, for every market in the folder. Apart from the download above, which adds its minutes to the month's `.csv`, OpenBar only reads these files; make sure your source lets you use its data this way.
 
 ### Build from Source
 
@@ -277,6 +279,7 @@ go build -trimpath -ldflags="-s -w" -o ../outputs/openbar .
 | **Watchlist layout** | Drag left edge / Top-bar watchlist button | Resize width / Dock right, bottom multi-column, or hide; click left ribbon to flag & filter |
 | **Drawings** | Top-bar Draw button / Double-click drawing / <kbd>Esc</kbd> or right-click | Toggle left rail / Open style dialog / Exit tool & deselect; <kbd>⌘Z</kbd>/<kbd>⇧⌘Z</kbd>, <kbd>⌘C</kbd>/<kbd>⌘V</kbd>, <kbd>Delete</kbd> |
 | **Line tools** | <kbd>Alt+T</kbd> / <kbd>Alt+H</kbd> / <kbd>Alt+V</kbd> / <kbd>Alt+C</kbd> (macOS <kbd>⌥</kbd>) | Take up the trend, horizontal, vertical or cross line, as in TradingView; rebind them in Settings. The market heatmap is <kbd>Alt+M</kbd> |
+| **Select several drawings** | <kbd>Alt</kbd> or <kbd>⌘</kbd> (<kbd>Ctrl</kbd> on Windows / Linux)+click a drawing / drag from an empty spot | Add or remove a drawing / box-select; the selected ones move, restyle, lock, hide and delete together, each a single undo step |
 | **Measure & tree** | <kbd>Shift</kbd>+click or drag / <kbd>Alt+O</kbd> | Transient measure ruler / Open Object Tree (indicators, drawings, alerts) |
 | **Alerts & replay** | <kbd>Alt+A</kbd> / Price-axis hover `⊕` / Top-bar Replay | Create & manage price alerts / Pick bar to start Replay with paper trading (<kbd>Shift+→</kbd> / <kbd>Shift+←</kbd> steps forward / back) |
 | **Strategy & screener** | <kbd>Alt+B</kbd> / <kbd>Alt+S</kbd> | Open Strategy Tester (equity curve, drawdown, trade list) / Open Watchlist Technical Screener |

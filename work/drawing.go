@@ -808,6 +808,13 @@ func (a *application) drawDrawingInteraction(p *ui.Painter, plot ui.Rect, m mapp
 		}
 		return false
 	}
+	if a.drag == dragBox {
+		if a.dragPane == m.pane {
+			a.drawBox(p, plot, k)
+		}
+		return false
+	}
+	a.drawGroup(p, plot, m, k)
 	var hov *drawing
 	lit := -1 // the grip under the pointer, or being dragged
 	switch {

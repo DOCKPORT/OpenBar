@@ -292,7 +292,8 @@ func (a *application) treeDrawings(t *ui.Theme, k palette, changed func()) {
 			})
 			if !hidden {
 				clicked.OnClick(func() {
-					a.treeOpen, a.sel, a.tool, a.creating = false, id, "", nil
+					a.selectDrawings(id)
+					a.treeOpen, a.tool, a.creating = false, "", nil
 					a.cell.repaintData()
 					a.publishUI()
 				})
