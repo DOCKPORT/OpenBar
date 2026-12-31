@@ -207,7 +207,7 @@ func TestMoveWatch(t *testing.T) {
 		a := mixedApp()
 		rows := a.watchRows()
 		from := slices.IndexFunc(rows, func(r watchRow) bool { return r.sym == c.sym })
-		a.moveWatch(rows, from, c.to)
+		a.moveWatch(rows, []string{rows[from].sym}, c.to)
 		if !slices.Equal(a.set.Watch, c.want) {
 			t.Errorf("%s before row %d: %v", c.sym, c.to, a.set.Watch)
 		}

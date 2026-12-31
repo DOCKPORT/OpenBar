@@ -101,6 +101,10 @@ type application struct {
 	naming      naming                   // a list's or a section's name being typed
 	openTickers func() ([]byte, error)   // a file of markets to add to the watchlist, nil for none
 	reveal      string                   // the market the watchlist scrolls to, stepped to by the keys
+	// The watchlist's markets selected together, and the ends of the range
+	// Shift selects: where it starts and where it is now.
+	picked            []string
+	pickFrom, pickEnd string
 	// The symbol search over the charts: open, shown last frame, and whether
 	// it is adding a comparison overlay instead of switching the main symbol.
 	symSearch, symShown, symSearchCompare bool
@@ -2301,32 +2305,13 @@ func (a *application) watch(sym string) {
 	if a.watched(sym) {
 		return
 	}
-	if d != nil {
-		groups := cloneGroups(d.Groups)
-		groups[0].Symbols = append(groups[0].Symbols, sym)
-		d.Groups = groups
-	} else {
-		a.set.Watch = append(slices.Clone(a.set.Watch), sym)
-	}
 	a.reveal = sym
-	a.save()
-	a.watchQuotes()
+	a.setListed(a.set.ActiveDeck, []string{sym}, true)
 }
 
 // unwatch takes sym off the watchlist shown, from every section of it.
 func (a *application) unwatch(sym string) {
-	drop := func(s string) bool { return s == sym }
-	if d := a.deck(); d != nil {
-		groups := cloneGroups(d.Groups)
-		for i := range groups {
-			groups[i].Symbols = slices.DeleteFunc(groups[i].Symbols, drop)
-		}
-		d.Groups = groups
-	} else {
-		a.set.Watch = slices.DeleteFunc(slices.Clone(a.set.Watch), drop)
-	}
-	a.save()
-	a.watchQuotes()
+	a.setListed(a.set.ActiveDeck, []string{sym}, false)
 }
 
 // openSymSearch opens the symbol search over the charts, typed seed in it.

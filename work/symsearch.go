@@ -652,6 +652,13 @@ func (a *application) navShortcuts() {
 		}
 		keyNextSymbol.on(func() { step(1) })
 		keyPrevSymbol.on(func() { step(-1) })
+		extend := func(by int) {
+			if a.chartWindow.menu == nil {
+				a.extendPick(by)
+			}
+		}
+		keyPickNext.on(func() { extend(1) })
+		keyPickPrev.on(func() { extend(-1) })
 		typed := func(mods ui.Modifiers, key ui.Key, s string) {
 			ui.Shortcut(mods, key, func() {
 				if a.chartWindow.menu == nil {

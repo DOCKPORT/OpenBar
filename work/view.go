@@ -1967,6 +1967,9 @@ func (a *application) quoteRow(t *ui.Theme, k palette, sym string, nums []shownC
 	row := ui.Row().Key("row-"+sym).Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(quoteRowH), mygostyle.NoShrink(true), mygostyle.Padding(mygostyle.Pad(0, watchRemovePad, 0, 16).Logical()), mygostyle.Gap(6), mygostyle.Align(mygostyle.Center), mygostyle.Cursor(mygostyle.CursorPointer)).Label(label)
 	hovered := ui.NewSignal(false)
 	row.OnHover(hovered.Set).OnClick(func() {
+		if a.pick(sym, ui.Current().Modifiers()) {
+			return
+		}
 		if sym != a.symbol {
 			a.openSynced(sym, a.interval)
 		}
@@ -1976,12 +1979,18 @@ func (a *application) quoteRow(t *ui.Theme, k palette, sym string, nums []shownC
 	})
 	row.Style(mygostyle.Background(func() mygostyle.Color {
 		a.watchRevision.Get()
+		if slices.Contains(a.picked, sym) {
+			return k.chosen
+		}
 		if sym == a.symbol {
 			return k.sel
 		}
 		return mygostyle.Color{}
 	}), mygostyle.Dynamic(func() mygostyle.Attr {
 		a.watchRevision.Get()
+		if slices.Contains(a.picked, sym) {
+			return mygostyle.Hover(mygostyle.Background(k.chosen))
+		}
 		if sym == a.symbol {
 			return mygostyle.Hover(mygostyle.Background(k.sel))
 		}
