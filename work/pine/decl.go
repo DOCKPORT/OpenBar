@@ -812,9 +812,11 @@ func init() {
 	// bar_index and the times have their history of their own: bar_index[5]
 	// in an if is the bar's, though the if did not run on it.
 	for name, of := range map[string]func(m *Machine, i int) float64{
-		"bar_index":  func(_ *Machine, i int) float64 { return float64(i) },
-		"time":       func(m *Machine, i int) float64 { return float64(m.bars[i].T) },
-		"time_close": func(m *Machine, i int) float64 { return float64(m.bars[i].T + m.env.IntervalMs) },
+		"bar_index": func(_ *Machine, i int) float64 { return float64(i) },
+		"time":      func(m *Machine, i int) float64 { return float64(m.bars[i].T) },
+		"time_close": func(m *Machine, i int) float64 {
+			return float64(m.closeOf(m.bars[i].T, m.env.Period, m.env.IntervalMs))
+		},
 	} {
 		builtinVars[name] = func(*compiler) cx {
 			v := numX(func(m *Machine) float64 { return of(m, m.i) })
