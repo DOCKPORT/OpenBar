@@ -715,10 +715,13 @@ func (a *application) streamState(t *ui.Theme, k palette) (string, mygostyle.Col
 	return text, col
 }
 
-// marketState is streamState but for a US stock whose prices come live in the
-// regular session: 交易中, as its detail says 盘前 and 盘后 outside it (#258).
+// marketState is streamState but for a market open whose prices come live, 交易中:
+// a US stock in the regular session, as its detail says 盘前 and 盘后 outside it
+// (#258), and a coin or a perpetual, which never close (#303).
 func (a *application) marketState(t *ui.Theme, k palette) (string, mygostyle.Color) {
-	if a.stream == live && len(a.bars) > 0 && market.IsUSStock(a.symbol) && a.delay() == 0 && market.USOpen(time.Now().Add(time.Duration(a.clock)*time.Millisecond)) {
+	sec := sectionOf(a.symbol)
+	open := sec == "crypto" || sec == "perp" || market.IsUSStock(a.symbol) && market.USOpen(time.Now().Add(time.Duration(a.clock)*time.Millisecond))
+	if open && a.stream == live && len(a.bars) > 0 && a.delay() == 0 {
 		return lang.T("交易中"), paletteFor(t.Dark).up
 	}
 	return a.streamState(t, k)
