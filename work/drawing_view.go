@@ -55,7 +55,7 @@ func (a *application) toolGroups() []toolGroup {
 		{"brush", "更多画笔工具", "画笔和路径", []string{"brush", "path"}, &a.set.BrushTool, &a.brushMenu},
 		{"shape", "更多形状工具", "矩形、旋转矩形、圆形、椭圆、三角形、曲线和双曲线", []string{"rect", "rotrect", "circle", "ellipse", "triangle", "curve", "double_curve"}, &a.set.ShapeTool, &a.shapeMenu},
 		{"fib", "更多斐波那契工具", "斐波那契回撤、趋势扩展、通道、时间周期、趋势时间和江恩箱", []string{"fib", "fib_ext", "fib_channel", "fib_time", "fib_time_ext", "gann_box"}, &a.set.FibTool, &a.fibMenu},
-		{"text", "更多文字工具", "文字、标注和箭头", []string{"text", "callout", "arrow_up", "arrow_down"}, &a.set.TextTool, &a.textMenu},
+		{"text", "更多文字工具", "文字、标注、价格标签和箭头", []string{"text", "callout", "price_label", "arrow_up", "arrow_down"}, &a.set.TextTool, &a.textMenu},
 	}
 }
 
@@ -975,6 +975,12 @@ func (a *application) drawingBarItems(t *ui.Theme, k palette, d *drawing, tool d
 				d.Size, _ = strconv.ParseFloat(v, 64)
 				a.saveDrawingStyle(d)
 			}).Style(s.Width(76), s.MinWidth(76)).Tooltip(lang.T(tip)) // Select keeps 140 at least otherwise
+		case "price_label":
+			a.dropdown("文字大小", drawTextSizes, strconv.Itoa(int(textSize(d))), func(v string) {
+				a.remember("")
+				d.Size, _ = strconv.ParseFloat(v, 64)
+				a.saveDrawingStyle(d)
+			}).Style(s.Width(76), s.MinWidth(76)).Tooltip(lang.T("文字大小"))
 		case "range", "date_range", "date_price_range":
 		case "long", "short":
 			// Readers outlive the bar until it rebuilds: deleting the drawing

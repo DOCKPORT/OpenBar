@@ -264,10 +264,16 @@ func (a *application) drawStylePage(t *ui.Theme, k palette, d *drawing) {
 			a.dropdown("箭头大小", arrowSizes, strconv.Itoa(int(arrowSize(d))), func(v string) { d.Size, _ = strconv.ParseFloat(v, 64) }).Style(mygostyle.Width(96), mygostyle.MinWidth(96))
 		})
 		return
-	case d.Kind == "callout":
+	case d.Kind == "callout" || d.Kind == "price_label":
 		row("边框", func() {
 			a.well(key("颜色"), func() (mygostyle.Color, hexColor) { return drawColor(d, k), d.Color }, func(h hexColor) { d.Color = h }).Label(lang.T("边框颜色")).Tooltip(lang.T("颜色"))
 		})
+		if d.Kind == "price_label" { // a callout's are on its text's page
+			row("文字", func() {
+				a.well(key("文字颜色"), func() (mygostyle.Color, hexColor) { return textColor(d, k.text), d.TextColor }, func(h hexColor) { d.TextColor = h }).Label(lang.T("文字颜色")).Tooltip(lang.T("颜色"))
+				a.dropdown("文字字号", drawTextSizes, strconv.Itoa(int(textSize(d))), func(v string) { d.Size, _ = strconv.ParseFloat(v, 64) }).Style(mygostyle.Width(80), mygostyle.MinWidth(80)).Tooltip(lang.T("字号"))
+			})
+		}
 	case isRange(d.Kind):
 		price, date := rangeAxes(d.Kind)
 		row("颜色", func() {
@@ -579,7 +585,7 @@ func pointNames(d *drawing) (names []string, price, when []bool) {
 		return []string{lang.T("时间")}, []bool{false}, []bool{true}
 	case "avwap":
 		return []string{lang.T("锚点")}, []bool{false}, []bool{true}
-	case "hray", "cross", "text", "arrow_up", "arrow_down":
+	case "hray", "cross", "text", "arrow_up", "arrow_down", "price_label":
 		return []string{lang.T("位置")}, []bool{true}, []bool{true}
 	case "callout":
 		return []string{lang.T("指向"), lang.T("文字框")}, []bool{true, true}, []bool{true, true}
