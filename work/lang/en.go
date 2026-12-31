@@ -610,6 +610,8 @@ var en = map[string]string{
 	"指标":                "Indicators",
 	"添加指标":              "Add indicators",
 	"隐藏指标":              "Hide indicator",
+	"隐藏K线":              "Hide candles",
+	"显示K线":              "Show candles",
 	"显示指标":              "Show indicator",
 	"指标设置":              "Indicator settings",
 	"开关：在图例下展开":         "Switches: show under the legend",

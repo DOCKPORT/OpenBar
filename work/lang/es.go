@@ -104,6 +104,8 @@ var es = map[string]string{
 	"关闭设置":             "Cerrar ajustes",
 	"外观":               "Apariencia",
 	"K线":               "Velas",
+	"隐藏K线":             "Ocultar velas",
+	"显示K线":             "Mostrar velas",
 	"图表":               "Gráfico",
 	"坐标":               "Escalas",
 	"数据源":              "Fuente de datos",
