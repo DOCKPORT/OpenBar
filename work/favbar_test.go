@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"image"
 	"os"
 	"path/filepath"
@@ -51,6 +52,29 @@ func TestStarATool(t *testing.T) {
 	click(t, tt, "从常用工具栏移除 平行通道")
 	if want := []string{"trend", "fib"}; !slices.Equal(a.set.FavTools, want) {
 		t.Fatalf("favorites %v, want %v", a.set.FavTools, want)
+	}
+}
+
+// The star showing the bar stays at the column's foot, right above the button
+// folding the column, however low the window and far the tools scroll.
+func TestFavBarButtonAtTheFoot(t *testing.T) {
+	for _, h := range []float32{820, 480} {
+		a := testApp()
+		tt := ui.NewTesterWith(a.render, 1320, h, ui.TesterOptions{Dark: true})
+		tt.Frame()
+		tt.Frame()
+		shot(t, tt, fmt.Sprintf("favbar-foot-%v", h))
+		star, fold := findBounds(t, tt, "常用工具栏"), findBounds(t, tt, "画图工具栏：收起")
+		if gap := fold.Y - (star.Y + star.H); gap < 0 || gap > 8 {
+			t.Fatalf("%v high: the star ends %v above the fold button", h, gap)
+		}
+		if trash := findBounds(t, tt, "删除画线或指标"); h == 820 && trash.Y+trash.H > star.Y {
+			t.Fatalf("the star at %v is not under the bin at %v", star, trash)
+		}
+		click(t, tt, "常用工具栏")
+		if a.set.FavBar {
+			t.Fatalf("%v high: a click does not hide the bar", h)
+		}
 	}
 }
 

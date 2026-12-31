@@ -634,17 +634,17 @@ func (a *application) toolsToggle(t *ui.Theme, k palette) ui.Element {
 // toolsColumn is the column of drawing tools on the left of the chart.
 func (a *application) toolsColumn(t *ui.Theme, k palette) {
 	type railState struct {
-		tool, favorites                                   string
-		last                                              [6]string
-		creating, magnet, stay, hidden, locked, fav, tree bool
-		strong, snapInd                                   bool
+		tool, favorites                              string
+		last                                         [6]string
+		creating, magnet, stay, hidden, locked, tree bool
+		strong, snapInd                              bool
 	}
 	state := modelValue(a, func() railState {
 		return railState{
 			tool: a.tool, favorites: strings.Join(a.set.FavTools, "|"),
 			last:     [6]string{a.set.LineTool, a.set.ProjTool, a.set.BrushTool, a.set.FibTool, a.set.TextTool, a.set.ShapeTool},
 			creating: a.activeCell().creating != nil, magnet: a.set.Magnet, stay: a.set.StayDrawing,
-			hidden: a.set.HideDrawings, locked: a.set.LockDrawings, fav: a.set.FavBar, tree: a.treeOpen,
+			hidden: a.set.HideDrawings, locked: a.set.LockDrawings, tree: a.treeOpen,
 			strong: a.set.StrongMagnet, snapInd: a.set.SnapIndicators,
 		}
 	})
@@ -652,7 +652,25 @@ func (a *application) toolsColumn(t *ui.Theme, k palette) {
 		ui.ScrollView().Key("tools").Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(func() {
 			ui.DynamicOn(state.Get, func(railState) { a.toolControls(t, k) })
 		})
+		ui.Row().Style(s.Width(s.Fill), s.Padding(4, 0), s.Justify(s.Center)).Children(func() {
+			ui.DynamicOn(modelValue(a, func() bool { return a.set.FavBar }).Get, func(bool) { a.favBarButton(t, k) })
+		})
 		a.toolsToggle(t, k).Style(s.Width(s.Fill))
+	})
+}
+
+// favBarButton shows the bar of favorites or hides it. It stays at the
+// column's foot, out of the tools that scroll in a low window.
+func (a *application) favBarButton(t *ui.Theme, k palette) {
+	favTip := "常用工具栏：显示（工具上点 ☆ 加入）"
+	if a.set.FavBar {
+		favTip = "常用工具栏：隐藏"
+	}
+	fb := toolButton(t, k, "tool-favbar", "常用工具栏", starIcon, a.set.FavBar).Tooltip(lang.T(favTip) + "\n" + lang.T("右键可固定到顶栏"))
+	fb.ContextMenu(a.menu(a.favPlaceMenu))
+	fb.OnClick(func() {
+		a.set.FavBar = !a.set.FavBar
+		a.save()
 	})
 }
 
@@ -681,16 +699,6 @@ func (a *application) toolControls(t *ui.Theme, k palette) {
 		ruler, _ := starToolOf("measure")
 		a.toolWithStar(t, k, ruler).Tooltip(lang.T("测量（光标下按住 Shift 拖动也行）"))
 		toolSeparator(k)
-		favTip := "常用工具栏：显示（工具上点 ☆ 加入）"
-		if a.set.FavBar {
-			favTip = "常用工具栏：隐藏"
-		}
-		fb := toolButton(t, k, "tool-favbar", "常用工具栏", starIcon, a.set.FavBar).Tooltip(lang.T(favTip) + "\n" + lang.T("右键可固定到顶栏"))
-		fb.ContextMenu(a.menu(a.favPlaceMenu))
-		fb.OnClick(func() {
-			a.set.FavBar = !a.set.FavBar
-			a.save()
-		})
 		a.magnetButton(t, k)
 		stayTip := "保持绘图模式：关（画完一条回到光标，画笔除外）"
 		if a.set.StayDrawing {
