@@ -1980,6 +1980,16 @@ var en = map[string]string{
 	"价差 %s · %s bps": "Spread %s · %s bps",
 
 	// Options gamma exposure (GEX) from Deribit.
+	"隐含波动率":      "Implied volatility",
+	"波动率微笑":      "Volatility smile",
+	"没有有效的波动率报价": "No valid volatility quotes",
+	"远期 %s":      "Forward %s",
+	"横轴：log(K/F)，纵轴：隐含波动率": "X: log(K/F), Y: implied volatility",
+	"期限结构": "Term structure",
+	"横轴：剩余天数，纵轴：ATM IV": "X: days to expiry, Y: ATM IV",
+	"到期日": "Expiry (UTC)",
+	"使用价外期权标记 IV；ATM 为对数价差内插，25Δ RR 为看涨减看跌（波动率百分点、Black 远期 Delta）。缺失数据不外推。": "OTM mark IV; ATM interpolated in log-moneyness; 25Δ RR is call minus put (volatility points, Black forward delta). No extrapolation.",
+
 	"期权 Gamma（GEX）": "Options gamma (GEX)",
 	"关闭期权 Gamma":    "Close options gamma",
 	"刷新期权数据":        "Refresh options data",

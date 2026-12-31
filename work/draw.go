@@ -109,6 +109,19 @@ func (k palette) withInk(st *style, bg mygostyle.Color) palette {
 	return k
 }
 
+// barLines are the colors of the bars chart's rising and falling bars: the
+// candles' bodies', whatever st.Ink says of labels and text. One lost on the
+// background takes its border's or, where both borders are one color, grey,
+// so that rising and falling still differ.
+func (k palette) barLines(st *style) (up, down mygostyle.Color) {
+	edgeUp, edgeDown := st.BorderUp.or(k.bodyUp), st.BorderDown.or(k.bodyDown)
+	if edgeUp == edgeDown {
+		edgeUp, edgeDown = k.muted, k.muted
+	}
+	bg := st.Background.or(k.bg)
+	return readable(k.bodyUp, edgeUp, bg, k.text), readable(k.bodyDown, edgeDown, bg, k.text)
+}
+
 func readable(c, border, bg, text mygostyle.Color) mygostyle.Color {
 	near := func(c mygostyle.Color) bool { d := luma(c) - luma(bg); return d < 0.12 && d > -0.12 }
 	switch {
@@ -1383,6 +1396,7 @@ func (a *application) drawBars(p *ui.Painter, plot ui.Rect, k palette, bars []ma
 			}
 		}
 	case "bars":
+		up, down := k.barLines(st)
 		tick := max(px, float32(math.Floor(float64(v.spacing*0.36/px)))*px)
 		for i := from; i <= to; {
 			xc := mid(plot.X + v.x(i, plot.W, n))
@@ -1393,7 +1407,10 @@ func (a *application) drawBars(p *ui.Painter, plot ui.Rect, k palette, bars []ma
 					b.H, b.L, b.C = max(b.H, bars[j].H), min(b.L, bars[j].L), bars[j].C
 				}
 			}
-			c := a.barInkColor(bars, j, k)
+			c := down
+			if a.barRising(bars, j) {
+				c = up
+			}
 			if barCol != nil {
 				if bc, ok := barCol(j); ok {
 					c = bc

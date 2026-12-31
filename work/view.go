@@ -715,10 +715,13 @@ func (a *application) streamState(t *ui.Theme, k palette) (string, mygostyle.Col
 	return text, col
 }
 
-// marketState is streamState but for a US stock whose prices come live in the
-// regular session: 交易中, as its detail says 盘前 and 盘后 outside it (#258).
+// marketState is streamState but for a market open whose prices come live, 交易中:
+// a US stock in the regular session, as its detail says 盘前 and 盘后 outside it
+// (#258), and a coin or a perpetual, which never close (#303).
 func (a *application) marketState(t *ui.Theme, k palette) (string, mygostyle.Color) {
-	if a.stream == live && len(a.bars) > 0 && market.IsUSStock(a.symbol) && a.delay() == 0 && market.USOpen(time.Now().Add(time.Duration(a.clock)*time.Millisecond)) {
+	sec := sectionOf(a.symbol)
+	open := sec == "crypto" || sec == "perp" || market.IsUSStock(a.symbol) && market.USOpen(time.Now().Add(time.Duration(a.clock)*time.Millisecond))
+	if open && a.stream == live && len(a.bars) > 0 && a.delay() == 0 {
 		return lang.T("交易中"), paletteFor(t.Dark).up
 	}
 	return a.streamState(t, k)
@@ -2015,8 +2018,11 @@ func (a *application) quoteRow(t *ui.Theme, k palette, sym string, nums []shownC
 		type values struct {
 			price, move, pct string
 			ink              mygostyle.Color
+			flash            priceFlash
 		}
 		day := modelValue(a, func() dayOpen { return a.dayOpens[sym] })
+		c := ui.Current()
+		var flash priceFlash
 		quote := ui.NewMemo(func() values {
 			day.Get()
 			a.watchRevision.Get()
@@ -2024,12 +2030,16 @@ func (a *application) quoteRow(t *ui.Theme, k palette, sym string, nums []shownC
 			price, move, pct, col := "—", "", "", t.TextMuted
 			if hasQ {
 				price = a.commaPrice(sym, q.Last)
+				flash.note(q.Last, price, c.Now())
 				if chg, ok := a.change(sym, q); ok { // from when the day began
 					move, pct, col = a.signedPrice(sym, q.Last-q.Last/(1+chg)), lang.Signed(fmt.Sprintf("%+.2f%%", chg*100)), k.move(chg)
 				}
+			} else {
+				flash.note(0, "", c.Now())
 			}
-			return values{price, move, pct, col}
+			return values{price, move, pct, col, flash}
 		})
+		tick := flashTicks(func() flashRun { return quote.Get().flash.run() })
 		size := func(of func(string) (float64, bool)) func() string {
 			return ui.NewMemo(func() string {
 				a.watchRevision.Get()
@@ -2045,7 +2055,11 @@ func (a *application) quoteRow(t *ui.Theme, k palette, sym string, nums []shownC
 			}
 			switch n.key {
 			case "last":
-				cell(func() string { return quote.Get().price }, 14, func() mygostyle.Color { return k.text }).Style(mygostyle.FontWeight(500))
+				ui.Spans(func() []ui.Span {
+					tick.Get()
+					v := quote.Get()
+					return v.flash.spans(v.price, k.text, k.up, k.down, c.Now())
+				}).PassThrough(true).Style(mygostyle.FontSize(14), mygostyle.FontWeight(500), mygostyle.FontFeatures("tnum"), mygostyle.Width(n.w), mygostyle.NoShrink(true), mygostyle.TextAlign(mygostyle.End), mygostyle.SingleLine(true))
 			case "chg":
 				cell(func() string { return quote.Get().move }, 13, func() mygostyle.Color { return quote.Get().ink })
 			case "pct":
