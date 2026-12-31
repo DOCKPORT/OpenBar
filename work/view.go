@@ -1471,7 +1471,7 @@ func (a *application) chartTime() time.Time {
 // price axis the wheel, and a drag up or down, scale the prices, which then
 // stay put, the chart dragging them up and down too, until an axis double
 // click fits them again. A plain double click in a pane toggles its temporary
-// maximization, or, as the settings may say, opens a day's minutes on a chart
+// maximization, or the chart's in a layout of several (doubleClickMaximizes), or, as the settings may say, opens a day's minutes on a chart
 // of days and resets the view elsewhere. On a chart of days a click opens its
 // minutes when the settings say so. An indicator's pane is the same
 // (paneInput), its prices scaled on their own; the time is the same for all
@@ -1511,6 +1511,8 @@ func (a *application) chartInput(ev ui.PointerEvent) bool {
 					a.resetView()
 				}
 			case ev.Y >= a.boxH-timeH:
+			case inMain && a.doubleClickMaximizes():
+				a.maximize(slices.Index(a.cells, a.cell))
 			case inMain:
 				a.togglePane(0)
 			default:
