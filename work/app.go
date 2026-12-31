@@ -258,7 +258,8 @@ type application struct {
 	// A template or a workspace being named, to keep.
 	tplNaming, tplFocus bool
 	tplName             string
-	wsNaming, wsFocus   bool
+	wsNaming            wsAction
+	wsFocus             bool
 	wsName              string
 
 	// A drawing's settings: the dialog, the drawing and its market's
@@ -728,6 +729,7 @@ func (a *application) save() {
 	}
 	defer a.publishUI()
 	a.refreshWatch()
+	a.autosave()
 	if err := saveSettings(a.file, a.current()); err != nil {
 		a.saveErr = err.Error()
 		if !a.saveRetry {

@@ -618,7 +618,7 @@ func (a *application) symbolSearch(t *ui.Theme, k palette) {
 // being typed, from a menu or from a drawing being drawn, moved or edited.
 func (a *application) navShortcuts() {
 	state := modelValue(a, func() [2]bool {
-		return [2]bool{a.modalOpen(), a.naming.what != "" || a.tplNaming || a.wsNaming || a.sel != 0 || a.creating != nil || a.drag != dragNone}
+		return [2]bool{a.modalOpen(), a.naming.what != "" || a.tplNaming || a.wsNaming != wsNone || a.sel != 0 || a.creating != nil || a.drag != dragNone}
 	})
 	ui.DynamicOn(state.Get, func(block [2]bool) {
 		if block[0] {
@@ -691,5 +691,5 @@ func (a *application) modalOpen() bool {
 // typing is whether text is being typed outside a dialog: in the search,
 // or a name for a list, a section, a template or a workspace.
 func (a *application) typing() bool {
-	return a.symSearch && a.qb.focused || a.naming.what != "" || a.tplNaming || a.wsNaming
+	return a.symSearch && a.qb.focused || a.naming.what != "" || a.tplNaming || a.wsNaming != wsNone
 }

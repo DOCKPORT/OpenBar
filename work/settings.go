@@ -139,7 +139,10 @@ type settings struct {
 	// charts: see workspace.go.
 	Templates  []indTemplate `json:",omitempty"`
 	Workspaces []workspace   `json:",omitempty"`
-	Workspace  string        `json:",omitempty"` // the one opened or saved last
+	// Workspace is the one the charts at hand are, "" for none: as Layout, the
+	// embedded window's. NoAutosave leaves it as saved until saved again.
+	Workspace  string `json:",omitempty"`
+	NoAutosave bool   `json:",omitempty"`
 	// FavIntervals are the bar sizes starred in the menu, the ones the top
 	// bar keeps a click away, in its order; CustomIntervals those of the
 	// user's own, typed over the chart, which the menu has too.
@@ -327,6 +330,9 @@ type tabSettings struct {
 	// a file from before each tab had its own. It is this machine's own: see
 	// tabItem.
 	Deck *string `json:",omitempty"`
+	// Workspace is the saved layout the tab shows, "" for none: one tab or
+	// window at a time has it. It is this machine's own: see tabItem.
+	Workspace string `json:",omitempty"`
 }
 
 // savedSettings are what the file holds: the settings, and the active

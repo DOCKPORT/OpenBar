@@ -595,6 +595,7 @@ func TestNewTabFromASavedLayout(t *testing.T) {
 func TestTabAddFromSavedLayout(t *testing.T) {
 	a := layoutApp("2h", [2]string{"ETHUSDT", "5m"})
 	a.saveWorkspace("我的布局 1")
+	a.set.NoAutosave = true
 	a.setLayout("")
 	a.on(a.activeCell(), func() { a.open("BTCUSDT", "1h") })
 	tt := newTester(a, true)
