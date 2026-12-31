@@ -126,6 +126,8 @@ type settings struct {
 	// DrawDefaults are how the tools draw, by kind: the look a drawing of
 	// the kind was last given, not its points.
 	DrawDefaults map[string]drawing `json:",omitempty"`
+	// Named styles are local to each drawing tool, independent of its last used style.
+	DrawTemplates map[string]map[string]drawing `json:",omitempty"`
 
 	DrawBarX, DrawBarY float64
 

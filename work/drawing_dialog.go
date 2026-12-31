@@ -96,6 +96,8 @@ func (a *application) closeDrawing(keep bool) {
 		for _, before := range a.drawOpened {
 			if before.ID == d.ID && !reflect.DeepEqual(styleOf(before), styleOf(*d)) {
 				a.rememberDrawingStyle(d)
+				// A new style may replace several toolbar controls at once.
+				a.setDrawings(slices.Clone(a.set.Drawings[a.symbol]))
 				break
 			}
 		}
@@ -174,14 +176,28 @@ func (a *application) drawingDialog(t *ui.Theme, k palette) {
 					})
 				})
 			})
-			a.drawDialogButtons(k, d, func() { reset.Set(reset.Peek() + 1) })
+			a.drawDialogButtons(t, k, d, func() { reset.Set(reset.Peek() + 1) })
 		})
 	}, func() { a.closeDrawing(false) })
 }
 
-func (a *application) drawDialogButtons(k palette, d *drawing, reset func()) {
+func (a *application) drawDialogButtons(t *ui.Theme, k palette, d *drawing, reset func()) {
 	ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(64), mygostyle.NoShrink(true), mygostyle.Padding(0, 20), mygostyle.Gap(10), mygostyle.Align(mygostyle.Center), mygostyle.BorderColor(k.line), mygostyle.BorderWidth(1, 0, 0, 0)).Children(func() {
-		ui.Button(lang.T("恢复默认")).Key("drawing-reset").Tooltip(lang.T("换回默认的样式，位置不变")).OnClick(func() {
+		b := ui.Button(lang.T("模板")).Key("drawing-template")
+		var place []ui.Placement
+		if ui.Current().Size().Get().Width >= 1120 {
+			place = []ui.Placement{{Side: ui.SideLeft, Align: mygostyle.End, Offset: 28}}
+		}
+		a.drawingTemplates(t, k, b, d, func(style drawing) {
+			*d = style
+			reset()
+			a.previewDrawing()
+		}, place...)
+		resetLabel := lang.T("恢复默认")
+		if narrow() {
+			resetLabel = lang.T("重置")
+		}
+		ui.Button(resetLabel).Key("drawing-reset").Tooltip(lang.T("换回默认的样式，位置不变")).OnClick(func() {
 			fresh := builtinDrawing(d.Kind) // the style kept is this one's, as last confirmed
 			fresh.ID, fresh.Pts, fresh.Locked, fresh.Text = d.ID, d.Pts, d.Locked, d.Text
 			*d = fresh
