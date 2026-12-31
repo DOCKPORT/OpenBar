@@ -961,22 +961,22 @@ ta.bb(series, length, mult) =>
 ta.bbw(series, length, mult) =>
     basis = ta.sma(series, length)
     dev = mult * ta.stdev(series, length)
-    ((basis + dev) - (basis - dev)) / basis
+    ((basis + dev) - (basis - dev)) / basis * 100
 ta.kc(series, length, mult, useTrueRange = true) =>
     basis = ta.ema(series, length)
-    span = useTrueRange ? ta.tr(true) : high - low
+    span = useTrueRange ? ta.tr : high - low
     rangeEma = ta.ema(span, length)
     [basis, basis + rangeEma * mult, basis - rangeEma * mult]
 ta.kcw(series, length, mult, useTrueRange = true) =>
     basis = ta.ema(series, length)
-    span = useTrueRange ? ta.tr(true) : high - low
+    span = useTrueRange ? ta.tr : high - low
     rangeEma = ta.ema(span, length)
     (rangeEma * mult * 2) / basis
 ta.mfi(series, length) =>
     ch = ta.change(series)
     upper = math.sum(volume * (ch <= 0.0 ? 0.0 : series), length)
     lower = math.sum(volume * (ch >= 0.0 ? 0.0 : series), length)
-    100.0 - (100.0 / (1.0 + upper / lower))
+    lower == 0.0 ? 100.0 : 100.0 - (100.0 / (1.0 + upper / lower))
 ta.wpr(length) =>
     hi = ta.highest(length)
     lo = ta.lowest(length)

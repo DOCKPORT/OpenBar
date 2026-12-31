@@ -154,3 +154,34 @@ plot(tm)
 	checkPlot(t, m, 0, na, na, na, 1)
 	checkPlot(t, m, 1, na, na, na, 2*3_600_000)
 }
+
+// The ta functions whose definition is easily taken for another, against what
+// TradingView's gives by hand.
+func TestTaDefinitions(t *testing.T) {
+	for _, c := range []struct {
+		name, expr string
+		bars       []market.Bar
+		want       []float64
+	}{
+		{"the length values before the newest", "ta.percentrank(close, 3)", closes(1, 3, 2, 2, 5, 0), []float64{na, na, na, 200.0 / 3, 100, 0}},
+		{"length 3 is smoothed over 1", "ta.hma(close, 3)", closes(1, 2, 6), []float64{na, na, 2*6 - (1+2*2+3*6)/6.0}},
+		{"in percent", "ta.bbw(close, 2, 2)", closes(9, 11), []float64{na, 40}},
+		{"the first bar has no true range", "upper", closes(10, 12, 11), []float64{na, na, 11 + 2.5}},
+		{"nor in the width", "ta.kcw(close, 2, 1)", closes(10, 12, 11), []float64{na, na, 5.0 / 11}},
+		{"nothing flows out", "ta.mfi(close, 2)", closes(1, 2, 3, 3), []float64{na, 100 - 100/(1+50.0/10), 100, 100}},
+		{"a touch is no cross", "ta.cross(close, 2) ? 1 : 0", closes(1, 3, 2, 3, 2, 2, 1), []float64{0, 1, 0, 0, 0, 0, 1}},
+		{"each bar above the one before", "ta.rising(close, 3) ? 1 : 0", closes(1, 4, 3, 5, 6, 7), []float64{0, 0, 0, 0, 0, 1}},
+		{"each bar below the one before", "ta.falling(close, 2) ? 1 : 0", closes(5, 2, 3, 1, 0), []float64{0, 0, 0, 0, 1}},
+		{"na is no step", "ta.rising(close[2], 2) ? 1 : 0", closes(1, 2, 3, 4, 5), []float64{0, 0, 0, 0, 1}},
+	} {
+		t.Run(c.expr, func(t *testing.T) {
+			_, m := run(t, "//@version=6\nindicator(\"x\")\n[basis, upper, lower] = ta.kc(close, 2, 1)\nplot("+c.expr+")\n", c.bars)
+			for i, w := range c.want {
+				if !near(m.Plots[0][i], w) {
+					t.Fatalf("%s: %v, want %v", c.name, m.Plots[0], c.want)
+				}
+			}
+		})
+	}
+	checkIncremental(t, "cross", "//@version=6\nindicator(\"x\")\nplot(ta.cross(close, ta.sma(close, 5)) ? 1 : 0)\nplot(ta.percentrank(close, 20))\nplot(ta.rising(close, 2) ? 1 : 0)\n")
+}

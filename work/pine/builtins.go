@@ -493,19 +493,32 @@ func init() {
 				return s[rank-1]
 			}), nil
 		}},
-		"ta.percentrank": rolling("", func(w []float64) float64 {
-			cur := w[len(w)-1]
-			if math.IsNaN(cur) {
-				return nan
+		// How many of the length values before the newest are no higher, in percent.
+		"ta.percentrank": {params: []string{"source", "length"}, compile: func(c *compiler, a []cx, x *callX) (cx, error) {
+			if err := need(x, a, []string{"source", "length"}, "source", "length"); err != nil {
+				return cx{}, err
 			}
-			k := 0
-			for _, v := range w[:len(w)-1] {
-				if v <= cur {
-					k++
+			ln := a[1]
+			with := numX(func(m *Machine) float64 { return ln.f(m) + 1 }) // the newest too
+			if ln.konst {
+				with = konstX(ln.kv + 1)
+			}
+			window := c.window(a[0], with)
+			return numX(func(m *Machine) float64 {
+				w := window(m)
+				if len(w) < 2 || math.IsNaN(w[len(w)-1]) {
+					return nan
 				}
-			}
-			return 100 * float64(k) / float64(len(w)-1)
-		}),
+				before, cur := w[:len(w)-1], w[len(w)-1]
+				k := 0
+				for _, v := range before {
+					if v <= cur {
+						k++
+					}
+				}
+				return 100 * float64(k) / float64(len(before))
+			}), nil
+		}},
 		"ta.vwma": {params: []string{"source", "length"}, compile: func(c *compiler, a []cx, x *callX) (cx, error) {
 			if err := need(x, a, []string{"source", "length"}, "source", "length"); err != nil {
 				return cx{}, err
@@ -529,7 +542,7 @@ func init() {
 			half := c.wma(a[0], numX(func(m *Machine) float64 { return math.Floor(ln.f(m) / 2) }))
 			full := c.wma(a[0], ln)
 			diff := numX(func(m *Machine) float64 { return 2*half.f(m) - full.f(m) })
-			return c.wma(diff, numX(func(m *Machine) float64 { return math.Round(math.Sqrt(ln.f(m))) })), nil
+			return c.wma(diff, numX(func(m *Machine) float64 { return math.Floor(math.Sqrt(ln.f(m))) })), nil
 		}},
 		"ta.alma": {params: []string{"series", "length", "offset", "sigma", "floor"}, compile: func(c *compiler, a []cx, x *callX) (cx, error) {
 			if err := need(x, a, []string{"series", "length", "offset", "sigma"}, "series", "length", "offset", "sigma"); err != nil {
@@ -691,7 +704,7 @@ func init() {
 			return c.allTime(a[0], math.Min), nil
 		}},
 		"ta.cross": {params: []string{"source1", "source2"}, compile: func(c *compiler, a []cx, x *callX) (cx, error) {
-			return c.cross(a, x, func(p, q float64) bool { return p > 0 && q <= 0 || p < 0 && q >= 0 })
+			return c.crossed(a, x)
 		}},
 		"ta.crossover": {params: []string{"source1", "source2"}, compile: func(c *compiler, a []cx, x *callX) (cx, error) {
 			return c.cross(a, x, func(p, q float64) bool { return p > 0 && q <= 0 })
@@ -1206,19 +1219,45 @@ func (c *compiler) cross(a []cx, x *callX, f func(now, before float64) bool) (cx
 	}), nil
 }
 
+// crossed is ta.cross: source1 is on the other side of source2 than when they
+// last differed. A touch that turns back is no cross.
+func (c *compiler) crossed(a []cx, x *callX) (cx, error) {
+	if err := need(x, a, []string{"source1", "source2"}, "source1", "source2"); err != nil {
+		return cx{}, err
+	}
+	side := c.previousSlot() // 1 above, -1 below, na before they first differ
+	return numX(func(m *Machine) float64 {
+		before := nan
+		if m.i > 0 {
+			before = m.history(side, 1)
+		}
+		now := before
+		switch d := a[0].f(m) - a[1].f(m); {
+		case d > 0:
+			now = 1
+		case d < 0:
+			now = -1
+		}
+		m.regs[side] = now
+		return boolF(now*before < 0)
+	}), nil
+}
+
+// trend is ta.rising (sign 1) or ta.falling (-1): each of the last length bars
+// is above, or below, the one before it.
 func (c *compiler) trend(a []cx, x *callX, sign float64) (cx, error) {
 	if err := need(x, a, []string{"source", "length"}, "source", "length"); err != nil {
 		return cx{}, err
 	}
 	rec, b := c.record(a[0])
 	return numX(func(m *Machine) float64 {
-		v := rec(m)
+		rec(m)
 		n := length(a[1].f(m))
-		if m.i < n || math.IsNaN(v) {
+		if n < 1 || m.i < n {
 			return 0
 		}
-		for k := 1; k <= n; k++ {
-			if (v-past(m, b, k))*sign <= 0 {
+		for k := range n {
+			if step := (past(m, b, k) - past(m, b, k+1)) * sign; !(step > 0) {
 				return 0
 			}
 		}
