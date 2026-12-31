@@ -73,8 +73,10 @@ type cell struct {
 	creating       *drawing
 	stage          int
 	sel            int64
-	handle         int   // the grip being dragged, -1 for the whole drawing
-	justDrawn      int64 // the drawing the last click finished, till the next press
+	group          []int64 // the drawings selected together, sel one of them (drawing_group.go)
+	onClick        []int64 // what a press with Alt or Cmd selects if let go in place, nil for a plain one
+	handle         int     // the grip being dragged, -1 for the whole drawing
+	justDrawn      int64   // the drawing the last click finished, till the next press
 	pressX, pressY float32
 	dragged        bool
 	orig           []point

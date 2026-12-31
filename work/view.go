@@ -334,6 +334,7 @@ func (a *application) dialogs(sk skin) {
 		{func() bool { return a.mkt.Open }, a.marketMapDialog},
 		{func() bool { return a.notesOpen }, a.notesDialog},
 		{func() bool { return a.sharing.Open }, a.shareDialog},
+		{func() bool { return a.histDown.Open }, a.historyDownloadDialog},
 		{func() bool { return a.urlImport.Open }, a.scriptImportDialog},
 		{func() bool { return a.news.Open }, a.newsDialog},
 		{func() bool { return a.cal.Open }, a.calendarDialog},
@@ -846,7 +847,7 @@ func (a *application) chart(t *ui.Theme, k palette) {
 	})
 	var countdownAxis ui.Element
 	var timer barCountdown
-	var hx, hy float32
+	hx, hy := float32(-1), float32(-1) // none until the pointer moves: a chart made anew under it is entered first
 	var over, dot bool
 	// The bar read out is an index into the bars: other bars under a still pointer move it.
 	ui.Watch(cl.dataRevision.Get, func(_, _ uint64) {
@@ -935,7 +936,7 @@ func (a *application) chart(t *ui.Theme, k palette) {
 	ui.OnCleanup(hand.endHold)
 	menuOpen := ui.NewSignal(false)
 	box.Style(mygostyle.Cursor(cursorShape)).OnHover(func(in bool) {
-		over = in && !(a.mobile && (hand.pinching() || hand.byPen)) || cl.tracking
+		over = in && hx >= 0 && !(a.mobile && (hand.pinching() || hand.byPen)) || cl.tracking
 		if in {
 			cl.legendRow = ""
 		}
@@ -966,7 +967,8 @@ func (a *application) chart(t *ui.Theme, k palette) {
 				a.menuDrawing = 0
 				if ev.Button != 0 && a.tool == "" && a.creating == nil {
 					if d, _ := a.drawingAt(ev.X, ev.Y); d != nil {
-						a.menuDrawing, a.sel = d.ID, d.ID // selected, as TradingView's
+						a.menuDrawing = d.ID
+						a.selectPressed(d.ID) // selected, as TradingView's
 					}
 				}
 			}
@@ -1018,7 +1020,8 @@ func (a *application) chart(t *ui.Theme, k palette) {
 				price = a.roundPrice(a.symbol, a.shown.at(hy, a.axis))
 			}
 			if d, _ := a.drawingAt(hx, hy); d != nil {
-				a.menuDrawing, a.sel = d.ID, d.ID
+				a.menuDrawing = d.ID
+				a.selectPressed(d.ID)
 			}
 			a.chartMenu(m, price, hx, hy)
 		})
@@ -1114,11 +1117,13 @@ func (a *application) chart(t *ui.Theme, k palette) {
 			type selection struct {
 				id                       int64
 				creating, hidden, locked bool
+				group                    string
 			}
 			sel := modelValue(a, func() selection {
 				var d *drawing
-				a.on(cl, func() { d = a.drawingByID(cl.sel) })
-				return selection{cl.sel, cl.creating != nil, a.set.HideDrawings, d != nil && d.Locked}
+				var group string
+				a.on(cl, func() { d, group = a.drawingByID(cl.sel), a.groupKey() })
+				return selection{cl.sel, cl.creating != nil, a.set.HideDrawings, d != nil && d.Locked, group}
 			})
 			ui.DynamicOn(sel.Get, func(selection) { a.on(cl, func() { a.drawingBar(t, k) }) })
 			if a.phone {
@@ -1195,18 +1200,23 @@ func overlay() ui.Element {
 	return ui.Column().Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Top(0), mygostyle.Left(0), mygostyle.Right(axisW), mygostyle.Bottom(timeH), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Gap(10))
 }
 
+// latestButton goes back to the newest bar, while that is out of sight.
 func (a *application) latestButton(k palette) {
-	b := ui.Row().Key("latest").Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Right(axisW+14), mygostyle.Bottom(timeH+14), mygostyle.Height(28), mygostyle.Padding(0, 12, 0, 12), mygostyle.Gap(6), mygostyle.Align(mygostyle.Center), mygostyle.Radius(14), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("回到最新"))
+	tip := modelValue(a, func() string { return a.tip(lang.T("回到最新"), cmdLatest) })
+	b := ui.ButtonBase().Key("latest").Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Right(axisW+14), mygostyle.Bottom(timeH+14), mygostyle.Width(28), mygostyle.Height(28), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("回到最新")).Tooltip(tip.Get)
 	b.Style(mygostyle.Background(k.label), mygostyle.Hover(mygostyle.Background(k.accent))).Children(func() {
-		ui.Text(lang.T("回到最新")).Style(mygostyle.FontSize(12), mygostyle.TextColor(k.onLabel))
-		ui.Icon(latestIcon).Style(mygostyle.Width(12), mygostyle.Height(12), mygostyle.TextColor(k.onLabel))
+		ui.Icon(latestIcon).Style(mygostyle.Width(16), mygostyle.Height(16), mygostyle.TextColor(k.onLabel))
 	})
-	b.OnClick(func() {
-		a.view.offset = a.home()
-		a.syncTime()
-		a.cell.repaintData()
-		a.publishUI()
-	})
+	b.OnClick(a.showLatest)
+}
+
+// showLatest goes back to the newest bar, the zoom and the prices as they are.
+func (a *application) showLatest() {
+	a.glide = glide{}
+	a.view.offset = a.home()
+	a.syncTime()
+	a.cell.repaintData()
+	a.publishUI()
 }
 
 // scaleButtons, in the corner under the price axis, are TradingView's A and
@@ -1466,7 +1476,7 @@ func (a *application) chartTime() time.Time {
 // price axis the wheel, and a drag up or down, scale the prices, which then
 // stay put, the chart dragging them up and down too, until an axis double
 // click fits them again. A plain double click in a pane toggles its temporary
-// maximization, or, as the settings may say, opens a day's minutes on a chart
+// maximization, or the chart's in a layout of several (doubleClickMaximizes), or, as the settings may say, opens a day's minutes on a chart
 // of days and resets the view elsewhere. On a chart of days a click opens its
 // minutes when the settings say so. An indicator's pane is the same
 // (paneInput), its prices scaled on their own; the time is the same for all
@@ -1506,6 +1516,8 @@ func (a *application) chartInput(ev ui.PointerEvent) bool {
 					a.resetView()
 				}
 			case ev.Y >= a.boxH-timeH:
+			case inMain && a.doubleClickMaximizes():
+				a.maximize(slices.Index(a.cells, a.cell))
 			case inMain:
 				a.togglePane(0)
 			default:
