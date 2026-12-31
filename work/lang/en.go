@@ -880,7 +880,6 @@ var en = map[string]string{
 	"画在 K 线下方单独一栏": "Drawn in a pane of its own under the bars",
 	"能运行 · %s":     "Runs · %s",
 	"%d 个参数":       "%d inputs",
-	"（还有 %d 条提示）":  " (%d more notes)",
 	"再点一次删除":       "Click again to delete",
 	"没删掉：%s":       "Not deleted: %s",
 	"在文件夹中显示":      "Show in folder",

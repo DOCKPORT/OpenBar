@@ -345,6 +345,46 @@ func TestEditorMakesAScript(t *testing.T) {
 	}
 }
 
+// A click on the error under the editor, or on any of the warnings, puts the
+// caret at its place, its line in view and filled until the text changes (#315).
+func TestEditorGoesToTheProblemClicked(t *testing.T) {
+	a, _ := customApp(t)
+	tt := newTester(a, true)
+	a.openEditor("", "")
+	filler := strings.Repeat("// 填充\n", 100)
+	at := func(label string, line, col int) {
+		t.Helper()
+		click(t, tt, label)
+		st := a.ed.st
+		first, last := st.VisibleLines()
+		if p := st.CursorPos(); p.Line != line || p.Col != col || line < first || line > last || !st.Focused() {
+			t.Fatalf("%s: caret at %+v, lines %d to %d in view, focused %v", label, p, first, last, st.Focused())
+		}
+		if b := st.LineBackgrounds; len(b) != 1 || b[0].First != line || b[0].Last != line {
+			t.Fatalf("%s: lines filled %+v", label, b)
+		}
+	}
+	a.ed.st.Buffer.Set("//@version=6\nindicator(\"t\")\n" + filler + "plot(ta.nosuch(close))\n")
+	tt.Frame()
+	tt.Frame()
+	at(a.ed.err, 102, 5)
+	shot(t, tt, "editor-error")
+
+	a.ed.st.Buffer.Set("//@version=6\nindicator(\"t\")\nlabel.set_x2(label(na), 1)\n" + filler + "label.set_y2(label(na), 1)\nplot(close)\n")
+	tt.Frame()
+	tt.Frame()
+	if len(a.ed.st.LineBackgrounds) != 0 {
+		t.Fatal("the line is still filled after an edit")
+	}
+	if len(a.ed.problems) != 2 {
+		t.Fatalf("warnings %v", a.ed.problems)
+	}
+	for i, line := range []int{103, 2} {
+		at(errorText(a.ed.script.Source(), a.ed.problems[1-i]), line, 0)
+		shot(t, tt, "editor-warning-"+itoa(i))
+	}
+}
+
 // The editor opened from the indicator list tells a warning with its line,
 // and 取消 or 保存并关闭 go back to the list.
 func TestEditorFromListWarnsWithLineAndGoesBack(t *testing.T) {

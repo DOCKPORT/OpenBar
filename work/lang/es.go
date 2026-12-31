@@ -1627,7 +1627,6 @@ var es = map[string]string{
 	"重新扫描自选列表":                "Volver a escanear la lista",
 	"随机指标":                    "Estocástico (KDJ)",
 	"预设止损":                    "Stop loss predefinido",
-	"（还有 %d 条提示）":             " (%d notas más)",
 	"%s · 晚 %d 分钟":            "%s · %d min tarde",
 	"Exness 账户 ID":            "ID de cuenta Exness",
 	"Oanda 商品":                "Materias primas Oanda",
