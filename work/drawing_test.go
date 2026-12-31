@@ -472,7 +472,7 @@ func TestTrashMenu(t *testing.T) {
 	}
 
 	draw()
-	choose("删除画线（2）")
+	choose("删除画线（2 可删除，1 已锁定）")
 	left("drawings", []int64{2}, 2)
 	a.undoDrawings()
 	left("undone", []int64{1, 2, 3}, 2)
@@ -481,7 +481,7 @@ func TestTrashMenu(t *testing.T) {
 
 	a.indicators = fixIndicators([]indicator{{ID: 1, Kind: "ema"}})
 	draw()
-	choose("删除画线（2）和指标（1）")
+	choose("删除画线（2 可删除，1 已锁定）和指标（1）")
 	left("both", []int64{2}, 0)
 	choose("总是删除锁定的画线")
 	left("the switch alone", []int64{2}, 0)

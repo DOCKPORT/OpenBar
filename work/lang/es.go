@@ -3155,4 +3155,8 @@ var es = map[string]string{
 	"已结束，没有夜盘报价": "Finalizado; sin cotizaciones nocturnas",
 
 	"Pine Script 里没有 ;，这可能是别的平台的脚本（如 AmiBroker 的 AFL、MQL）": "Pine Script no usa ;. Puede ser un script de otra plataforma, como AFL de AmiBroker o MQL",
+
+	"删除画线（%d 可删除，%d 已锁定）":        "Eliminar dibujos (%d eliminables, %d bloqueados)",
+	"删除画线（%d 可删除，%d 已锁定）和指标（%d）": "Eliminar dibujos (%d eliminables, %d bloqueados) e indicadores (%d)",
+	"勾选下方选项可删除锁定画线":              "Marca la opción de abajo para eliminar los dibujos bloqueados",
 }
