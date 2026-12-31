@@ -1122,6 +1122,8 @@ var en = map[string]string{
 	"12 小时":              "12-hour",
 	"浅色":                 "Light",
 	"深色":                 "Dark",
+	"切换到浅色主题":            "Switch to light theme",
+	"切换到深色主题":            "Switch to dark theme",
 	"虚线":                 "Dashed",
 	"点线":                 "Dotted",
 	"实线":                 "Solid",

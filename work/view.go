@@ -399,6 +399,7 @@ func (a *application) toolbar(t *ui.Theme, k palette) {
 			ui.DynamicOn(modelValue(a, func() updateStage { return a.upd.stage }).Get, func(updateStage) { a.updateBadge(t, k) })
 			a.snapshotButton(t, k)
 			ui.DynamicOn(modelValue(a, func() string { return a.set.Chart.Watchlist }).Get, func(string) { a.watchButton(t, k) })
+			a.themeButton(t, k)
 			a.gearButton(t, k)
 			type streamStatus struct {
 				state  int

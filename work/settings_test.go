@@ -108,6 +108,72 @@ func TestSettingsCancelAndConfirm(t *testing.T) {
 	}
 }
 
+// The top bar can change the actual light/dark appearance without opening
+// settings. It follows the current appearance until an explicit choice is
+// made and persists that choice through the same theme setting.
+func TestQuickThemeToggle(t *testing.T) {
+	a := savedApp(t)
+	var applied []string
+	applyTheme = func(key string) { applied = append(applied, key) }
+	t.Cleanup(func() { applyTheme = func(string) {} })
+	tt := newTester(a, true)
+	t.Cleanup(tt.Close)
+	for _, width := range []float32{1320, 1080, 960} {
+		tt.Resize(width, 820)
+		tt.Frame()
+		tt.Frame()
+		b := findBounds(t, tt, "切换到浅色主题")
+		gear := findBounds(t, tt, "图表设置")
+		if b.W != 32 || b.H != 32 || b.X+b.W != gear.X || gear.X+gear.W > width {
+			t.Fatalf("theme button %+v is not beside Settings %+v at width %v", b, gear, width)
+		}
+	}
+	click(t, tt, "切换到浅色主题")
+	if a.dialog || a.set.Chart.Theme != "light" || loadSettings(a.file).Chart.Theme != "light" || !slices.Equal(applied, []string{"light"}) {
+		t.Fatalf("toggle did not apply and save light: %q, applied %v", a.set.Chart.Theme, applied)
+	}
+	// The native theme source updates the window; the Tester models that
+	// update separately, because applyTheme is stubbed in UI tests.
+	tt.SetDark(false)
+	click(t, tt, "切换到深色主题")
+	if a.dialog || a.set.Chart.Theme != "dark" || loadSettings(a.file).Chart.Theme != "dark" || !slices.Equal(applied, []string{"light", "dark"}) {
+		t.Fatalf("toggle did not apply and save dark: %q, applied %v", a.set.Chart.Theme, applied)
+	}
+	tt.SetDark(true)
+	openSettings(t, tt, "外观")
+	click(t, tt, "深色")
+	click(t, tt, "跟随系统")
+	click(t, tt, "取消")
+	if a.set.Chart.Theme != "dark" || loadSettings(a.file).Chart.Theme != "dark" || !slices.Equal(applied, []string{"light", "dark", "", "dark"}) {
+		t.Fatalf("settings did not see or restore the toggled theme: %q, applied %v", a.set.Chart.Theme, applied)
+	}
+}
+
+func TestQuickThemeToggleSystemLightAndBlack(t *testing.T) {
+	for _, tc := range []struct {
+		name, theme string
+		dark        bool
+		label, want string
+	}{
+		{"system light", "", false, "切换到深色主题", "dark"},
+		{"pure black", "black", true, "切换到浅色主题", "light"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a := savedApp(t)
+			a.set.Chart.Theme = tc.theme
+			var applied string
+			applyTheme = func(key string) { applied = key }
+			t.Cleanup(func() { applyTheme = func(string) {} })
+			tt := newTester(a, tc.dark)
+			t.Cleanup(tt.Close)
+			click(t, tt, tc.label)
+			if a.set.Chart.Theme != tc.want || applied != tc.want || loadSettings(a.file).Chart.Theme != tc.want {
+				t.Fatalf("theme %q, applied %q, want %q", a.set.Chart.Theme, applied, tc.want)
+			}
+		})
+	}
+}
+
 // 纯黑 (#208) is the dark theme with the chart and the window on black, its
 // text and lines still to be seen there; a background of the user's own
 // stays.
