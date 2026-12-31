@@ -70,6 +70,43 @@ func TestDrawFromTheBar(t *testing.T) {
 	}
 }
 
+// A tool dragged onto another takes its place, floating or in the top bar,
+// and is not taken up; a click still takes it up, and a star added after
+// keeps the order.
+func TestFavToolsReorder(t *testing.T) {
+	a := testApp()
+	a.file = filepath.Join(t.TempDir(), "settings.json")
+	a.set.FavTools = []string{"trend", "hline", "rect", "fib"}
+	tt := newTester(a, true)
+	drag := func(from, to string, want ...string) {
+		t.Helper()
+		f, _ := tt.Find(from)
+		g, _ := tt.Find(to)
+		tt.Drag(testPoint(center(f)), testPoint(center(g)))
+		tt.Frame()
+		if a.tool != "" || !slices.Equal(a.set.FavTools, want) || !slices.Equal(loadSettings(a.file).FavTools, want) {
+			t.Fatalf("tool %q, favorites %v, want %v", a.tool, a.set.FavTools, want)
+		}
+	}
+	drag("常用 趋势线", "常用 矩形", "hline", "rect", "trend", "fib")
+	shot(t, tt, "favbar-reordered")
+	moved, _ := tt.Find("常用 趋势线")
+	if before, _ := tt.Find("常用 矩形"); moved.X <= before.X {
+		t.Fatal("the bar shows the old order")
+	}
+	click(t, tt, "常用 趋势线")
+	if a.tool != "trend" {
+		t.Fatalf("a click took up %q", a.tool)
+	}
+	click(t, tt, "常用 趋势线")
+	a.toggleFav("channel")
+	a.set.FavTop = true
+	a.publishUI()
+	tt.Frame()
+	tt.Frame()
+	drag("常用 斐波那契回撤", "常用 水平线", "fib", "hline", "channel", "rect", "trend")
+}
+
 // The bar goes where its grip is dragged, no further than the chart's
 // edges, and stays there; the switch in the column hides it.
 func TestMoveTheBar(t *testing.T) {
