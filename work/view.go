@@ -967,7 +967,8 @@ func (a *application) chart(t *ui.Theme, k palette) {
 				a.menuDrawing = 0
 				if ev.Button != 0 && a.tool == "" && a.creating == nil {
 					if d, _ := a.drawingAt(ev.X, ev.Y); d != nil {
-						a.menuDrawing, a.sel = d.ID, d.ID // selected, as TradingView's
+						a.menuDrawing = d.ID
+						a.selectPressed(d.ID) // selected, as TradingView's
 					}
 				}
 			}
@@ -1019,7 +1020,8 @@ func (a *application) chart(t *ui.Theme, k palette) {
 				price = a.roundPrice(a.symbol, a.shown.at(hy, a.axis))
 			}
 			if d, _ := a.drawingAt(hx, hy); d != nil {
-				a.menuDrawing, a.sel = d.ID, d.ID
+				a.menuDrawing = d.ID
+				a.selectPressed(d.ID)
 			}
 			a.chartMenu(m, price, hx, hy)
 		})
@@ -1115,11 +1117,13 @@ func (a *application) chart(t *ui.Theme, k palette) {
 			type selection struct {
 				id                       int64
 				creating, hidden, locked bool
+				group                    string
 			}
 			sel := modelValue(a, func() selection {
 				var d *drawing
-				a.on(cl, func() { d = a.drawingByID(cl.sel) })
-				return selection{cl.sel, cl.creating != nil, a.set.HideDrawings, d != nil && d.Locked}
+				var group string
+				a.on(cl, func() { d, group = a.drawingByID(cl.sel), a.groupKey() })
+				return selection{cl.sel, cl.creating != nil, a.set.HideDrawings, d != nil && d.Locked, group}
 			})
 			ui.DynamicOn(sel.Get, func(selection) { a.on(cl, func() { a.drawingBar(t, k) }) })
 			if a.phone {

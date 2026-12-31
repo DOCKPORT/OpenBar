@@ -78,7 +78,8 @@ func (a *application) openDrawing(id int64) {
 			d.Risk = riskPct(d)
 		}
 	}
-	a.sel, a.drawEdit, a.drawBefore, a.drawDialog, a.drawEditing, a.drawTab = id, id, before, true, true, 0
+	a.selectDrawings(id)
+	a.drawEdit, a.drawBefore, a.drawDialog, a.drawEditing, a.drawTab = id, before, true, true, 0
 	a.drawOpened = cloneDrawings(a.set.Drawings[a.symbol])
 	clear(a.ptTimes)
 }

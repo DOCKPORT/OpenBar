@@ -38,6 +38,7 @@ const (
 	dragSep      // the line above an indicator's pane
 	dragPaneAxis // an indicator's pane's price axis
 	dragMeasure  // the measure being stretched
+	dragBox      // a box around drawings to select
 	dragPaper    // a paper position's stop-loss or take-profit (grab)
 	dragAlert    // an alert's line (alertGrab)
 	dragTime     // an input.time of the indicator selected (timeGrab)

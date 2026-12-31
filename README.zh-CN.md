@@ -281,6 +281,7 @@ macOS 去掉 `-skip-dmg` 会一并打包 DMG；未配 Apple 开发者证书时�
 | **搜索与自选** | <kbd>⌘K</kbd> / 点品种名 / 直接打字 | 打开全局品种搜索弹窗；<kbd>Space</kbd>/<kbd>↓</kbd>/<kbd>↑</kbd> 在自选里顺序切标 |
 | **自选栏布局** | 拖自选栏左沿 / 顶栏自选按钮 | 调整自选栏宽度 / 切换右侧、图表下方多列或隐藏；点行左侧彩旗丝带打标并筛选 |
 | **画线与编辑** | 顶栏「画图」/ 双击画线 / <kbd>Esc</kbd> 或画图时右键 | 展开或收起左栏 / 打开画线设置 / 退出工具与取消选中；支持 <kbd>⌘Z</kbd>/<kbd>⇧⌘Z</kbd>、<kbd>⌘C</kbd>/<kbd>⌘V</kbd>、<kbd>Delete</kbd> |
+| **画线多选** | <kbd>Alt</kbd> 或 <kbd>⌘</kbd>（Windows / Linux 为 <kbd>Ctrl</kbd>）+点击画线 / 在空白处拖拽 | 把画线加入或移出选中 / 框选画线；选中的一起拖动、改样式、锁定、隐藏和删除，各算一步撤销 |
 | **线条工具** | <kbd>Alt+T</kbd> / <kbd>Alt+H</kbd> / <kbd>Alt+V</kbd> / <kbd>Alt+C</kbd>（macOS 为 <kbd>⌥</kbd>） | 选用趋势线、水平线、垂直线、十字线，与 TradingView 一致；可在设置中修改。市场热力图改为 <kbd>Alt+M</kbd> |
 | **测量与对象树** | <kbd>Shift</kbd>+点击或拖拽 / <kbd>Alt+O</kbd> | 临时测量涨跌幅、K 线数、时长与成交量 / 打开对象树统一管理指标、画线与警报 |
 | **警报与回放** | <kbd>Alt+A</kbd> / 价格轴悬浮 `⊕` / 顶栏「回放」 | 添加与管理价格警报 / 选点切入 K 线回放与模拟下单（<kbd>Shift+→</kbd> 步进、<kbd>Shift+←</kbd> 退一步） |

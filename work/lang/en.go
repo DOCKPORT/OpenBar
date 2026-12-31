@@ -2938,4 +2938,14 @@ var en = map[string]string{
 	"数据源没有更早的 K 线了，比选的开始日期晚。":    "The data source has nothing earlier, so this starts later than the date chosen.",
 	"已存为本地历史，搜 %s 就能离线看图、回放和回测。": "Saved as local history. Search %s for offline charts, replay and backtests.",
 	"没有选保存位置，CSV 没导出。":           "No location chosen, so the CSV was not exported.",
+
+	// Several drawings selected together: see drawing_group.go.
+	"已选 %d 条画线": "%d drawings selected",
+	"多种":        "Mixed",
+	"锁定选中的画线":   "Lock selected drawings",
+	"解锁选中的画线":   "Unlock selected drawings",
+	"隐藏选中的画线":   "Hide selected drawings",
+	"删除选中的画线":   "Remove selected drawings",
+	"隐藏选中的画线，在对象树里可以重新显示": "Hide selected drawings; the object tree shows them again",
+	"删除选中的画线，锁定的留下":       "Remove selected drawings, keeping locked ones",
 }

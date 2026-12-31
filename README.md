@@ -279,6 +279,7 @@ go build -trimpath -ldflags="-s -w" -o ../outputs/openbar .
 | **Watchlist layout** | Drag left edge / Top-bar watchlist button | Resize width / Dock right, bottom multi-column, or hide; click left ribbon to flag & filter |
 | **Drawings** | Top-bar Draw button / Double-click drawing / <kbd>Esc</kbd> or right-click | Toggle left rail / Open style dialog / Exit tool & deselect; <kbd>⌘Z</kbd>/<kbd>⇧⌘Z</kbd>, <kbd>⌘C</kbd>/<kbd>⌘V</kbd>, <kbd>Delete</kbd> |
 | **Line tools** | <kbd>Alt+T</kbd> / <kbd>Alt+H</kbd> / <kbd>Alt+V</kbd> / <kbd>Alt+C</kbd> (macOS <kbd>⌥</kbd>) | Take up the trend, horizontal, vertical or cross line, as in TradingView; rebind them in Settings. The market heatmap is <kbd>Alt+M</kbd> |
+| **Select several drawings** | <kbd>Alt</kbd> or <kbd>⌘</kbd> (<kbd>Ctrl</kbd> on Windows / Linux)+click a drawing / drag from an empty spot | Add or remove a drawing / box-select; the selected ones move, restyle, lock, hide and delete together, each a single undo step |
 | **Measure & tree** | <kbd>Shift</kbd>+click or drag / <kbd>Alt+O</kbd> | Transient measure ruler / Open Object Tree (indicators, drawings, alerts) |
 | **Alerts & replay** | <kbd>Alt+A</kbd> / Price-axis hover `⊕` / Top-bar Replay | Create & manage price alerts / Pick bar to start Replay with paper trading (<kbd>Shift+→</kbd> / <kbd>Shift+←</kbd> steps forward / back) |
 | **Strategy & screener** | <kbd>Alt+B</kbd> / <kbd>Alt+S</kbd> | Open Strategy Tester (equity curve, drawdown, trade list) / Open Watchlist Technical Screener |
