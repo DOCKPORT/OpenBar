@@ -238,7 +238,22 @@ A line is a minute: when it opened (Unix ms), open, high, low, close, volume, ol
 1793629800000,25811.25,25816.5,25809,25814.75,412
 ```
 
-Search `NQ` or `HIST` and pick `HIST:NQ`. Days run from 18:00 in New York, as the CME's do, for every market in the folder. OpenBar only reads these files; make sure your source lets you use its data this way.
+Search `NQ` or `HIST` and pick `HIST:NQ`. Without metadata, days still run from 18:00 in New York, as the CME's do. OpenBar only reads these files; make sure your source lets you use its data this way.
+
+For a market with a continuous daytime session, add an optional `history/<market>/instrument.json` beside its CSV files. For example, `history/NIFTY/instrument.json`:
+
+```json
+{
+  "version": 1,
+  "timezone": "Asia/Kolkata",
+  "session_open": "09:15",
+  "session_close": "15:30",
+  "currency": "INR",
+  "tick": 0.05
+}
+```
+
+Use the IANA timezone and local HH:MM times; close is exclusive and must be later than open on the same day. The minute timestamps remain UTC Unix milliseconds. Every minute must fall inside the declared session; invalid metadata or out-of-session rows fail rather than silently use CME buckets. Hours aggregate from session open (the final bar can be shorter); days, weeks and months use the local trading date. Replay closes intraday and daily bars no later than the declared close, and chart day lines/Pine exchange clock use the same metadata. Edit metadata while OpenBar is closed, then reopen. This version does not infer holidays, half-days, split/overnight sessions, contract multipliers or corporate actions, and it does not supply market data.
 
 ### Build from Source
 

@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"candle/market"
 	"candle/pine"
 )
 
@@ -198,7 +197,7 @@ func (a *application) indEnvFor(sym string, ms int64, closed bool) (pine.Env, st
 	env := pine.Env{Tick: a.tick(sym), Ticker: sym, IntervalMs: ms, Period: tvPeriod(ms), Loc: time.UTC,
 		ChartBG: pine.Pack(bg.R, bg.G, bg.B, bg.A), ChartFG: pine.Pack(fg.R, fg.G, fg.B, fg.A),
 		DayOf: midnights(time.UTC), LastClosed: closed, Security: a.securityBars}
-	if in, ok := market.InstrumentOf(sym); ok {
+	if in, ok := a.instrumentOf(sym); ok {
 		env.DayOf, env.Loc = in.SessionStart, newYork
 		switch {
 		case in.Loc != nil:
@@ -207,7 +206,7 @@ func (a *application) indEnvFor(sym string, ms int64, closed bool) (pine.Env, st
 			env.Loc = chicago
 		}
 	}
-	return env, fmt.Sprint(sym, ms, env.Tick, closed, uint32(env.ChartBG), uint32(env.ChartFG), a.secRev)
+	return env, fmt.Sprint(sym, ms, env.Tick, closed, uint32(env.ChartBG), uint32(env.ChartFG), a.secRev, env.Loc.String())
 }
 
 // tvPeriod is a bar size as TradingView's timeframe.period has it.
