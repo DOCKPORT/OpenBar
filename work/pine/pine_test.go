@@ -92,6 +92,30 @@ func TestErrors(t *testing.T) {
 	}
 }
 
+// A tuple holds texts beside numbers, through functions, branches and
+// request.security.
+func TestTupleTexts(t *testing.T) {
+	_, m := run(t, `//@version=6
+indicator("x")
+f(up) =>
+    string s = up ? "up" : "down"
+    [s, close, up ? color.green : color.red]
+[a, n, _] = f(close > 1)
+[b, _, _] = if close > 1
+    f(false)
+[c, k] = request.security(syminfo.tickerid, timeframe.period, [close > 1 ? "hi" : "lo", close])
+[lo, ks] = request.security_lower_tf(syminfo.tickerid, timeframe.period, ["t" + str.tostring(close), close])
+plot(a == "up" ? n : -n)
+plot(b == "down" ? 1 : b == "" ? 0 : na)
+plot(c == "hi" ? k : -k)
+plot(array.size(lo) == 0 ? na : array.get(lo, 0) == "t" + str.tostring(array.get(ks, 0)) ? 1 : 0)
+`, closes(1, 2, 3))
+	checkPlot(t, m, 0, -1, 2, 3)
+	checkPlot(t, m, 1, 0, 1, 1)
+	checkPlot(t, m, 2, -1, 2, 3)
+	checkPlot(t, m, 3, 1, 1, na)
+}
+
 // What OpenBar does not draw is skipped, with a warning, not an error.
 func TestSkipsDrawings(t *testing.T) {
 	s, m := run(t, `//@version=5

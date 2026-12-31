@@ -66,9 +66,9 @@ records what it says. `go test ./pine` fails while this file and the compiler di
   `TVC:DXY` and `US:SPY` are used as written.
 - A Bar Replay gives `request.security` only the bars closed by the replay's bar.
 - `request.security_lower_tf` evaluates a scalar number, bool, color or string,
-  or a numeric tuple, on real requested bars. It returns one array per expression
+  or a tuple of them, on real requested bars. It returns one array per expression
   component, ordered by opening time, containing only intrabars wholly within
-  that chart bar. Numeric tuples returned by user functions are supported;
+  that chart bar. Tuples returned by user functions are supported;
   collections and object IDs cannot cross machines. Strings are interned in the
   parent machine. Dynamic timeframes are supported; an empty or equal timeframe
   on the chart's own symbol uses the chart's bars.

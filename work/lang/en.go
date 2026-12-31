@@ -1174,7 +1174,7 @@ var en = map[string]string{
 
 	// Pine scripts' problems.
 	"缺少 indicator(\"名字\") 这一行":               "Missing the indicator(\"name\") line",
-	"[ ] 里只能放数值":                             "Only numbers go in [ ]",
+	"[ ] 里只能放数值或文字":                          "Only numbers and text go in [ ]",
 	"函数只能在最外层定义":                             "Functions are defined at the top level only",
 	"右边不是 [a, b] 这样的多个值":                     "The right side is not several values like [a, b]",
 	"右边有 %d 个值，左边是 %d 个变量":                   "%d values on the right, %d variables on the left",

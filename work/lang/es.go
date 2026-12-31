@@ -1929,7 +1929,7 @@ var es = map[string]string{
 	"Binance API 管理":          "Gestión de API de Binance",
 	"Coinbase International":  "Coinbase International",
 	"Hyperliquid API Wallet":  "Monedero API de Hyperliquid",
-	"[ ] 里只能放数值":              "En [ ] solo van números",
+	"[ ] 里只能放数值或文字":           "En [ ] solo van números y texto",
 	"不在选项里":                   "no es una de las opciones",
 	"不支持这种代理":                 "Tipo de proxy no compatible",
 	"中证1000股指":                "Futuros del índice CSI 1000",
