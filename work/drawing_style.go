@@ -245,7 +245,7 @@ func hasExtend(kind string) bool {
 	return kind == "trend" || kind == "ray" || kind == "channel" || kind == "rect" || kind == "fib" || kind == "fib_ext" || kind == "fib_channel"
 }
 func hasBack(kind string) bool {
-	return kind == "rect" || kind == "rotrect" || kind == "circle" || kind == "ellipse" || kind == "triangle" || kind == "channel" || hasLevels(kind) || kind == "avwap" || kind == "text" || isRange(kind) || kind == "callout" || kind == "price_label"
+	return kind == "rect" || kind == "rotrect" || kind == "circle" || kind == "ellipse" || kind == "triangle" || kind == "channel" || kind == "pitchfork" || hasLevels(kind) || kind == "avwap" || kind == "text" || isRange(kind) || kind == "callout" || kind == "price_label"
 }
 func hasMid(kind string) bool { return kind == "channel" || kind == "rect" }
 func hasLabels(kind string) bool {

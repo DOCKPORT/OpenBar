@@ -137,3 +137,26 @@ func TestHistoryMetadataValidation(t *testing.T) {
 		t.Fatalf("out of session: %v", err)
 	}
 }
+
+func TestHistoryMetadataSave(t *testing.T) {
+	from := time.Date(2026, 12, 29, 9, 15, 0, 0, kolkata)
+	dir, _ := historyDir(t, "NIFTY", from, from.Add(time.Minute), func(time.Time) bool { return true })
+	h := History{dir}
+	historyMetadata(t, dir, "NIFTY", "Asia/Kolkata", "09:15", "15:30")
+	b := Bar{T: from.Add(time.Minute).UnixMilli(), O: 100, H: 101, L: 99, C: 100, V: 5}
+	if err := h.Save("NIFTY", []Bar{b}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := h.Klines(t.Context(), "HIST:NIFTY", "1m", 0, 10)
+	if err != nil || len(got) != 2 || got[1] != b {
+		t.Fatalf("saved bars=%+v err=%v", got, err)
+	}
+	b.T = from.Add(375 * time.Minute).UnixMilli()
+	if err := h.Save("NIFTY", []Bar{b}); err == nil {
+		t.Fatal("accepted an out-of-session minute")
+	}
+	after, err := h.Klines(t.Context(), "HIST:NIFTY", "1m", 0, 10)
+	if err != nil || len(after) != 2 || after[1] != got[1] {
+		t.Fatalf("rejected save changed history: %+v err=%v", after, err)
+	}
+}
