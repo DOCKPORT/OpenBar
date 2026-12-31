@@ -13,6 +13,7 @@ import (
 	"time"
 
 	mygostyle "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
 
 	"candle/market"
 )
@@ -609,6 +610,10 @@ func TestMaximizeByDoubleClick(t *testing.T) {
 	r := c.bounds
 	doubleClickPane(tt, c, 150, 100)
 	shot(t, tt, "maximized")
+	corner := ui.Rect{X: c.bounds.X + 2, Y: c.bounds.Y + c.boxH - timeH + 2, W: 20, H: 20}
+	if inkIn(tt, corner, paletteFor(true).bg) < 400 {
+		t.Error("a crosshair's time in the corner before the pointer moves over the chart made anew")
+	}
 	if a.maxed != 1 || a.active != 1 || c.bounds.H < 2*r.H || a.drag != dragNone {
 		t.Fatalf("maximized %d, active %d, %+v from %+v", a.maxed, a.active, c.bounds, r)
 	}

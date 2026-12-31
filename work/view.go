@@ -846,7 +846,7 @@ func (a *application) chart(t *ui.Theme, k palette) {
 	})
 	var countdownAxis ui.Element
 	var timer barCountdown
-	var hx, hy float32
+	hx, hy := float32(-1), float32(-1) // none until the pointer moves: a chart made anew under it is entered first
 	var over, dot bool
 	// The bar read out is an index into the bars: other bars under a still pointer move it.
 	ui.Watch(cl.dataRevision.Get, func(_, _ uint64) {
@@ -935,7 +935,7 @@ func (a *application) chart(t *ui.Theme, k palette) {
 	ui.OnCleanup(hand.endHold)
 	menuOpen := ui.NewSignal(false)
 	box.Style(mygostyle.Cursor(cursorShape)).OnHover(func(in bool) {
-		over = in && !(a.mobile && (hand.pinching() || hand.byPen)) || cl.tracking
+		over = in && hx >= 0 && !(a.mobile && (hand.pinching() || hand.byPen)) || cl.tracking
 		if in {
 			cl.legendRow = ""
 		}
