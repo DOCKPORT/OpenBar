@@ -1162,7 +1162,7 @@ func (a *application) watchDetail(t *ui.Theme, k palette) {
 					d.status, d.ink = a.marketState(t, k)
 					d.last, d.from, _, d.ok, d.moved = a.lastPrice()
 					text := ""
-					if d.ok && d.last > 0 {
+					if d.ok {
 						text = a.commaPrice(m.symbol, d.last)
 					}
 					flash.note(d.last, text, c.Now())

@@ -36,7 +36,7 @@ func flashSplit(oldText, newText string) (prefix, suffix string) {
 
 // flashActive reports whether the flash that started at start still runs.
 func flashActive(start, now time.Time) bool {
-	return !start.IsZero() && now.Sub(start) < flashDuration
+	return now.Sub(start) < flashDuration
 }
 
 // priceFlash is one price's flash state: the text it showed last, and the
@@ -109,7 +109,7 @@ func flashTicks(get func() flashRun) *ui.Signal[int] {
 			cancel()
 			cancel = nil
 		}
-		if f.dir == 0 || f.start.IsZero() {
+		if f.dir == 0 {
 			return
 		}
 		if d := f.start.Add(flashDuration).Sub(c.Now()); d > 0 {
