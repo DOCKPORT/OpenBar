@@ -548,8 +548,8 @@ func (a *application) endPath() {
 
 // dragTo moves the selected drawing's point being dragged to x, y, or the
 // whole drawing by whole bars along and as far up or down as the pointer
-// went. With shift, an end of a line stays across, down or at 45° from the
-// other.
+// went; a level across the chart snaps to the bar under the pointer. With
+// shift, an end of a line stays across, down or at 45° from the other.
 func (a *application) dragTo(m mapper, x, y float32, mg magnet, shift bool) {
 	d := a.selected()
 	if d == nil || a.drawingLocked(d) {
@@ -573,6 +573,9 @@ func (a *application) dragTo(m mapper, x, y float32, mg magnet, shift bool) {
 	}
 	bars := int(math.Round(float64((x - a.pressX) / m.v.spacing)))
 	copy(d.Pts, m.move(a.orig, bars, y-a.pressY))
+	if d.Kind == "hline" || d.Kind == "hray" || d.Kind == "cross" { // held anywhere along it, its price is what moves
+		d.Pts[0].P = m.snap(x, m.y(d.Pts[0].P), mg).P
+	}
 	if d.Kind == "avwap" {
 		clampAVWAPAnchor(d, m.bars)
 	}

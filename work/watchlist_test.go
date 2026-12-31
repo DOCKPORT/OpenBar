@@ -96,20 +96,23 @@ func TestWatchKeysRevealLastRow(t *testing.T) {
 	}
 }
 
-// A market added goes to the bottom of a long list, which scrolls to it.
-func TestWatchAddsAtBottomInView(t *testing.T) {
+// A market added goes to the bottom of a long list, which stays where it is
+// scrolled.
+func TestWatchAddsAtBottomInPlace(t *testing.T) {
 	a := testApp()
 	a.set.Watch = nil
 	for i := range 80 {
 		a.set.Watch = append(a.set.Watch, fmt.Sprintf("WATCH%02dUSDT", i))
 	}
 	tt := newTester(a, true)
+	was := findBounds(t, tt, "WATCH00/USDT")
 	press(tt, ui.Alt, ui.KeyW)
 	tt.Frame()
-	row, ok := tt.Find("BTC/USDT")
-	detail := findBounds(t, tt, "拖动调整商品详情的高度")
-	if w := a.set.Watch; w[len(w)-1] != "BTCUSDT" || !ok || row.Y < 0 || row.Y+row.H > detail.Y+1 {
-		t.Fatalf("BTC added at %d of %d, its row %v above detail %v", slices.Index(w, "BTCUSDT"), len(w), row, detail)
+	if w := a.set.Watch; w[len(w)-1] != "BTCUSDT" {
+		t.Fatalf("BTC added at %d of %d", slices.Index(w, "BTCUSDT"), len(w))
+	}
+	if now, ok := tt.Find("WATCH00/USDT"); !ok || now.Y != was.Y {
+		t.Fatalf("the first row went from %v to %v (in sight: %v)", was, now, ok)
 	}
 }
 
@@ -714,5 +717,31 @@ func TestWatchDetailPriceFlash(t *testing.T) {
 		if n := inkIn(tt, findBounds(t, tt, price), step.want); n > 0 {
 			t.Errorf("%s: %d pixels of the flash color left after the flash", price, n)
 		}
+	}
+}
+
+// Adding a market leaves the list where it is scrolled, not at the first
+// section, where the market goes (#123).
+func TestWatchKeepsTheScroll(t *testing.T) {
+	a := testApp()
+	first, long := watchGroup{Name: "A", Symbols: []string{"BTCUSDT"}}, watchGroup{Name: "B"}
+	for i := range 60 {
+		long.Symbols = append(long.Symbols, fmt.Sprintf("C%02dUSDT", i))
+	}
+	a.set.WatchDecks, a.set.ActiveDeck = []watchDeck{{Name: "D", Groups: []watchGroup{first, long}}}, "D"
+	tt := newTester(a, false)
+	a.reveal = "C50USDT"
+	a.refreshWatch()
+	tt.Frame()
+	tt.Frame()
+	was, ok := tt.Find("C50/USDT")
+	if !ok {
+		t.Fatal("C50 is not in sight")
+	}
+	a.watch("PEPEUSDT")
+	tt.Frame()
+	tt.Frame()
+	if now, ok := tt.Find("C50/USDT"); !ok || math.Abs(float64(now.Y-was.Y)) > 1 {
+		t.Fatalf("C50 went from %v to %v (in sight: %v)", was.Y, now.Y, ok)
 	}
 }
