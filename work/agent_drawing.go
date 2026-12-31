@@ -203,7 +203,7 @@ func drawingStyleFieldSchema(t reflect.Type, name string) map[string]any {
 		s["minimum"], s["maximum"] = 0.0, 4.0
 	case "Size":
 		s["minimum"], s["maximum"] = 0.0, 40.0
-	case "Account", "Risk":
+	case "Account", "Risk", "UnitsPerLot":
 		s["minimum"], s["maximum"] = 0.0, 1e12
 	case "BandMult":
 		s["minimum"], s["maximum"] = 0.0, 3.0

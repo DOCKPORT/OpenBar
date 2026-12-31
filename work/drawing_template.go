@@ -92,6 +92,7 @@ func (a *application) drawingTemplates(t *ui.Theme, k palette, b ui.Element, d *
 						next.ID, next.Pts, next.Locked, next.Text = d.ID, d.Pts, d.Locked, d.Text
 						next.Hidden, next.Behind, next.Pane = d.Hidden, d.Behind, d.Pane
 						next.Account, next.Risk, next.RiskAmt = d.Account, d.Risk, d.RiskAmt
+						next.UnitsPerLot = d.UnitsPerLot
 						apply(next)
 					})
 					r.Children(func() {
