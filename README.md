@@ -269,6 +269,7 @@ go build -trimpath -ldflags="-s -w" -o ../outputs/openbar .
 | **Price scale** | Wheel or drag price axis / Double-click axis | Manual price scaling / Reset to auto scale |
 | **Maximize pane** | Double-click main chart or indicator pane | Maximize the current pane; double-click again to restore the pane layout, keeping zoom and indicator settings. Settings › Candles › Double-click chart can make it reset the chart instead (on a daily chart, open that day's intraday chart) |
 | **Reset chart** | <kbd>Ctrl+R</kbd> (macOS <kbd>⌘R</kbd>) / Context menu Reset chart | Jump to the latest bar, restore default zoom, and reset all panes to automatic price scaling; rebind the shortcut in Settings |
+| **Latest bar** | <kbd>Alt+Shift+→</kbd> (macOS <kbd>⌥⇧→</kbd>) / The » button at the bottom right | Scroll to the latest bar, keeping zoom and price scale; rebind the shortcut in Settings |
 | **Daily intraday** | Right-click a daily bar column and choose Open this day's intraday chart | Open that day's intraday chart (<kbd>PageUp</kbd>/<kbd>PageDown</kbd> changes day, wheel stitches up to 10 days); optionally enable single-click in Settings |
 | **Timeframes & date** | Keys <kbd>1</kbd>–<kbd>9</kbd> / <kbd>Alt+G</kbd> | Quick interval switcher; an interval the menu lacks (`6`, `90`, `2D`) joins it on Enter; digits starting with 0, 5+ digits or over 1440 open Symbol Search / Go to Date |
 | **UI zoom** | <kbd>⌘=</kbd> / <kbd>⌘-</kbd> / <kbd>⌘0</kbd> | Zoom interface in, out, or reset to 100% |

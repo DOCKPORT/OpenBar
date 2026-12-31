@@ -1195,18 +1195,23 @@ func overlay() ui.Element {
 	return ui.Column().Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Top(0), mygostyle.Left(0), mygostyle.Right(axisW), mygostyle.Bottom(timeH), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Gap(10))
 }
 
+// latestButton goes back to the newest bar, while that is out of sight.
 func (a *application) latestButton(k palette) {
-	b := ui.Row().Key("latest").Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Right(axisW+14), mygostyle.Bottom(timeH+14), mygostyle.Height(28), mygostyle.Padding(0, 12, 0, 12), mygostyle.Gap(6), mygostyle.Align(mygostyle.Center), mygostyle.Radius(14), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("回到最新"))
+	tip := modelValue(a, func() string { return a.tip(lang.T("回到最新"), cmdLatest) })
+	b := ui.ButtonBase().Key("latest").Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Right(axisW+14), mygostyle.Bottom(timeH+14), mygostyle.Width(28), mygostyle.Height(28), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("回到最新")).Tooltip(tip.Get)
 	b.Style(mygostyle.Background(k.label), mygostyle.Hover(mygostyle.Background(k.accent))).Children(func() {
-		ui.Text(lang.T("回到最新")).Style(mygostyle.FontSize(12), mygostyle.TextColor(k.onLabel))
-		ui.Icon(latestIcon).Style(mygostyle.Width(12), mygostyle.Height(12), mygostyle.TextColor(k.onLabel))
+		ui.Icon(latestIcon).Style(mygostyle.Width(16), mygostyle.Height(16), mygostyle.TextColor(k.onLabel))
 	})
-	b.OnClick(func() {
-		a.view.offset = a.home()
-		a.syncTime()
-		a.cell.repaintData()
-		a.publishUI()
-	})
+	b.OnClick(a.showLatest)
+}
+
+// showLatest goes back to the newest bar, the zoom and the prices as they are.
+func (a *application) showLatest() {
+	a.glide = glide{}
+	a.view.offset = a.home()
+	a.syncTime()
+	a.cell.repaintData()
+	a.publishUI()
 }
 
 // scaleButtons, in the corner under the price axis, are TradingView's A and
