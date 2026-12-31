@@ -107,6 +107,9 @@ func (a *application) deleteIndicator(ids ...int64) {
 		if a.stratID == id {
 			a.stratID = 0
 		}
+		if a.indSel == id {
+			a.indSel = 0
+		}
 	}
 	a.save()
 }
@@ -348,6 +351,31 @@ func (a *application) legendRow(t *ui.Theme, k palette, ind *indicator, kind *in
 		}))
 	}
 	hovered := a.legendHeld(k, row, fmt.Sprintf("ind-%d", id), ind.Hidden)
+	if len(kind.times) > 0 {
+		sel := func() {
+			a.on(owner, func() {
+				a.indSel, a.sel = id, 0
+				a.repaintData()
+				a.publishUI()
+			})
+		}
+		if a.mobile { // the tap that brings its buttons out
+			ui.WatchFunc(hovered.Get, func(open, _ bool) {
+				if open {
+					sel()
+				}
+			}, nil)
+		} else {
+			row.OnClick(sel)
+		}
+		tip := lang.T("点击后可在图上拖动时间")
+		if drag {
+			tip += " · " + lang.T("拖动可上下调整副图顺序")
+		} else {
+			row.Style(mygostyle.Cursor(mygostyle.CursorPointer))
+		}
+		row.Tooltip(tip)
+	}
 	button := func(key, label string, icon *ui.SVG) ui.Element {
 		return a.legendRowButton(t, k, key, label, icon)
 	}

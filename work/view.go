@@ -303,7 +303,7 @@ func (a *application) shortcuts() {
 	replayKeys := modelValue(a, func() [3]bool { return [3]bool{a.replay.active, a.replay.picking, a.modalOpen() || a.typing()} })
 	ui.DynamicOn(replayKeys.Get, func([3]bool) { a.in(w, a.replayShortcuts) })
 	drawingKeys := modelValue(a, func() [8]bool {
-		return [8]bool{a.modalOpen() || a.typing(), a.sel != 0, a.tool != "" || a.creating != nil || a.ruler.state != rulerOff, a.creating != nil && a.creating.Kind == "path", len(a.undo) > 0, len(a.redo) > 0, a.clip != nil && a.clipSym == a.symbol, a.replay.picking}
+		return [8]bool{a.modalOpen() || a.typing(), a.sel != 0, a.indSel != 0 || a.tool != "" || a.creating != nil || a.ruler.state != rulerOff, a.creating != nil && a.creating.Kind == "path", len(a.undo) > 0, len(a.redo) > 0, a.clip != nil && a.clipSym == a.symbol, a.replay.picking}
 	})
 	ui.DynamicOn(drawingKeys.Get, func([8]bool) { a.in(w, a.drawingShortcuts) })
 	a.zoomShortcuts()
@@ -866,7 +866,13 @@ func (a *application) chart(t *ui.Theme, k palette) {
 			dot = false
 			tag, _ := a.paperHitAt(hx, hy)
 			tagPart := tag.part
+			onTime := false
+			if a.drag == dragNone && over && len(a.bars) > 0 {
+				_, onTime = a.timeAnchorAt(hx, hy)
+			}
 			switch {
+			case a.drag == dragTime || onTime:
+				cursor = mygostyle.CursorResizeEW
 			case a.drag == dragSep || a.drag == dragNone && over && len(a.bars) > 0 && a.sepAt(hy) >= 0:
 				cursor = mygostyle.CursorResizeRow
 			case a.drag == dragDrawing || a.drag == dragChart && math.Hypot(float64(hx-a.pressX), float64(hy-a.pressY)) > 3:
@@ -901,7 +907,7 @@ func (a *application) chart(t *ui.Theme, k palette) {
 			bottom := a.boxH - zoomBarB
 			nearZoom.Set(over && a.plotW >= zoomBarW+8 && hx >= left-zoomBarSlack && hx <= left+zoomBarW+zoomBarSlack && hy >= bottom-zoomChip-zoomBarSlack && hy <= bottom+zoomBarSlack)
 			if movePlus != nil {
-				movePlus(hx, hy, over && !a.draggingLine())
+				movePlus(hx, hy, over && !a.draggingLine() && a.indSel == 0) // it would cover a time by the axis
 			}
 			a.findCross(cl, hx, hy, over)
 			for _, other := range a.cells[:min(layoutCells(a.set.Layout), len(a.cells))] {
@@ -1480,7 +1486,7 @@ func (a *application) chartInput(ev ui.PointerEvent) bool {
 	if picking && ev.Y < a.boxH-timeH && a.pickInput(ev) {
 		return true
 	}
-	if a.paperInput(ev) || a.alertInput(ev) || a.paneInput(ev) || a.drawInput(ev, !onAxis) {
+	if a.timeAnchorInput(ev) || a.paperInput(ev) || a.alertInput(ev) || a.paneInput(ev) || a.drawInput(ev, !onAxis) {
 		return true
 	}
 
@@ -1549,6 +1555,10 @@ func (a *application) chartInput(ev ui.PointerEvent) bool {
 		clicked := a.drag == dragChart && ev.Kind != ui.PointerCancel && a.tool == "" && a.creating == nil &&
 			math.Hypot(float64(ev.X-a.pressX), float64(ev.Y-a.pressY)) <= 3
 		a.drag = dragNone
+		if clicked && a.indSel != 0 {
+			a.indSel = 0
+			a.publishUI()
+		}
 		if clicked && a.set.Chart.ClickIntraday {
 			// The second click of a double click lands on the dialog's
 			// backdrop: for a moment, that closes nothing.

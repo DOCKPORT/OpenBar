@@ -1143,6 +1143,7 @@ func (a *application) drawCrosshair(p *ui.Painter, r ui.Rect, k palette, hx, hy 
 	if plot.H > 0 && a.ruler.state != rulerOff {
 		p.Clip(plot, 0, func() { a.drawMeasure(p, plot, m, k) })
 	}
+	a.drawTimeAnchors(p, r, m, k)
 	bottom := r.Y + r.H - timeH
 	axisX := plot.X + plot.W + 8
 	size, px := float32(st.TextSize), 1/p.Scale()

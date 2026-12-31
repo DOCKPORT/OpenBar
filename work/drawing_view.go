@@ -134,7 +134,7 @@ func (a *application) newID() int64 {
 // pickTool takes up a tool, or puts it down when it is the one in hand.
 func (a *application) pickTool(kind string) {
 	defer a.publishUI()
-	a.creating, a.sel = nil, 0
+	a.creating, a.sel, a.indSel = nil, 0, 0
 	if a.tool == kind {
 		kind = ""
 	}
@@ -428,7 +428,7 @@ func (a *application) drawInput(ev ui.PointerEvent, inPlot bool) bool {
 			a.sel = 0
 			return false
 		}
-		a.sel = d.ID
+		a.sel, a.indSel = d.ID, 0
 		// Its settings, as TradingView opens them; not for the press that
 		// comes on the click that just drew it, to drag it.
 		if ev.Clicks >= 2 && !justDrawn {
@@ -1117,7 +1117,7 @@ func (a *application) putDown() {
 	if d := a.creating; d != nil && d.Kind == "path" { // kept as far as it was placed
 		a.endPath()
 	}
-	a.creating, a.tool, a.sel = nil, "", 0
+	a.creating, a.tool, a.sel, a.indSel = nil, "", 0, 0
 	if a.drag == dragCreate || a.drag == dragDrawing {
 		a.drag = dragNone
 	}
@@ -1132,7 +1132,7 @@ func (a *application) drawingShortcuts() {
 	if a.modalOpen() || a.typing() {
 		return
 	}
-	if (a.creating != nil || a.tool != "" || a.sel != 0 || a.ruler.state != rulerOff || a.stratPick != nil) && !a.replay.picking {
+	if (a.creating != nil || a.tool != "" || a.sel != 0 || a.indSel != 0 || a.ruler.state != rulerOff || a.stratPick != nil) && !a.replay.picking {
 		keyDrawEsc.on(func() {
 			a.pickStrategyTrade(nil)
 			a.putDown()

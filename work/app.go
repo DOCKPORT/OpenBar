@@ -40,6 +40,7 @@ const (
 	dragMeasure  // the measure being stretched
 	dragPaper    // a paper position's stop-loss or take-profit (grab)
 	dragAlert    // an alert's line (alertGrab)
+	dragTime     // an input.time of the indicator selected (timeGrab)
 )
 
 // application is the window's state. Everything here belongs to the main

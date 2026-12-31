@@ -99,6 +99,11 @@ type cell struct {
 	grab      paperGrab
 	alertGrab alertGrab
 
+	// The indicator selected, whose input.time's the chart shows to drag, and
+	// which of them is dragged.
+	indSel   int64
+	timeGrab int
+
 	// What waits for the bars: a range of the bottom bar's to fit, by
 	// key, and a time to go to (Unix ms, 0 for none).
 	pendingFit string

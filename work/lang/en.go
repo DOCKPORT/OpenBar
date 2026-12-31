@@ -1409,6 +1409,7 @@ var en = map[string]string{
 	"显示标签 %s":     "Show tab %s",
 	"关闭标签 %s":     "Close tab %s",
 	"拖动可上下调整副图顺序": "Drag to move this pane up or down",
+	"点击后可在图上拖动时间": "Click to drag its times on the chart",
 	"放到 %s 的位置":   "Put it where %s is",
 	"点击换品种，拖动调整顺序，中键关闭": "Click for another market, drag to reorder, middle-click to close",
 	"全新空白图表":       "Blank chart",
