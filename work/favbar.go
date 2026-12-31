@@ -52,6 +52,9 @@ type favDrag struct{ kind string }
 // moveFavTool puts a tool in the place of another on the bar.
 func (a *application) moveFavTool(kind, to string) {
 	from, at := slices.Index(a.set.FavTools, kind), slices.Index(a.set.FavTools, to)
+	if from < 0 || at < 0 || from == at {
+		return
+	}
 	a.set.FavTools = slices.Insert(slices.Delete(slices.Clone(a.set.FavTools), from, from+1), at, kind)
 	a.save()
 }

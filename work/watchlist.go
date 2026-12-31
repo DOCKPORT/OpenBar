@@ -501,6 +501,9 @@ func (a *application) setListed(name string, syms []string, on bool) {
 		}
 		d.Groups = groups
 	}
+	if !on && name == a.set.ActiveDeck && len(a.picked) > 0 {
+		a.picked = slices.DeleteFunc(a.picked, drop)
+	}
 	a.save()
 	a.watchQuotes()
 }
@@ -739,7 +742,6 @@ func (a *application) picks(sym string) []string {
 // no longer. Without either it clears the selection and reports false, for
 // the click to show sym.
 func (a *application) pick(sym string, mods ui.Modifiers) bool {
-	defer a.refreshWatch()
 	if len(a.picked) == 0 {
 		a.pickFrom = a.symbol
 	}
@@ -747,7 +749,7 @@ func (a *application) pick(sym string, mods ui.Modifiers) bool {
 	case mods&ui.Shift != 0:
 		a.pickThrough(sym)
 	case mods&ui.Cmd != 0:
-		if len(a.picked) == 0 {
+		if len(a.picked) == 0 && slices.Contains(a.shownSyms(), a.symbol) {
 			a.picked = []string{a.symbol}
 		}
 		if i := slices.Index(a.picked, sym); i >= 0 {
@@ -757,9 +759,13 @@ func (a *application) pick(sym string, mods ui.Modifiers) bool {
 		}
 		a.pickFrom, a.pickEnd = sym, sym
 	default:
-		a.picked = nil
+		if len(a.picked) > 0 {
+			a.picked = nil
+			a.refreshWatch()
+		}
 		return false
 	}
+	a.refreshWatch()
 	return true
 }
 
