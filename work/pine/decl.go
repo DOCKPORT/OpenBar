@@ -976,7 +976,8 @@ ta.mfi(series, length) =>
     ch = ta.change(series)
     upper = math.sum(volume * (ch <= 0.0 ? 0.0 : series), length)
     lower = math.sum(volume * (ch >= 0.0 ? 0.0 : series), length)
-    lower == 0.0 ? 100.0 : 100.0 - (100.0 / (1.0 + upper / lower))
+    total = math.sum(volume, length)
+    lower == 0.0 ? (total == 0.0 ? na : 100.0) : 100.0 - (100.0 / (1.0 + upper / lower))
 ta.wpr(length) =>
     hi = ta.highest(length)
     lo = ta.lowest(length)

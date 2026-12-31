@@ -183,5 +183,11 @@ func TestTaDefinitions(t *testing.T) {
 			}
 		})
 	}
+	quiet := closes(1, 2, 3, 3)
+	for i := range quiet {
+		quiet[i].V = 0
+	}
+	_, m := run(t, "//@version=6\nindicator(\"x\")\nplot(ta.mfi(close, 2))\n", quiet)
+	checkPlot(t, m, 0, na, na, na, na)
 	checkIncremental(t, "cross", "//@version=6\nindicator(\"x\")\nplot(ta.cross(close, ta.sma(close, 5)) ? 1 : 0)\nplot(ta.percentrank(close, 20))\nplot(ta.rising(close, 2) ? 1 : 0)\n")
 }
