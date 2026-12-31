@@ -130,6 +130,9 @@ func drawVolChart(p *ui.Painter, r ui.Rect, k palette, points []volXY, smile boo
 	}
 	xmin -= xpad
 	xmax += xpad
+	if !smile {
+		xmin = max(0, xmin) // days to expiry
+	}
 	ypad := max((ymax-ymin)*.12, .005)
 	ymin = max(0, ymin-ypad)
 	ymax += ypad
