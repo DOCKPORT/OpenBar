@@ -385,6 +385,54 @@ func TestEditorGoesToTheProblemClicked(t *testing.T) {
 	}
 }
 
+// Cmd+F and the button over the code open the find bar in the editor: Enter
+// goes to the next match, one or every match is replaced, and Escape closes
+// the bar alone (#316).
+func TestEditorFindsAndReplaces(t *testing.T) {
+	a, _ := customApp(t)
+	tt := newTester(a, true)
+	a.openEditor("", "len = 5\na = len\nb = len\n")
+	tt.Frame()
+	tt.Frame()
+	press(tt, ui.Cmd, ui.KeyF)
+	tt.Type("len")
+	tt.Frame()
+	matches := func(count, current int) {
+		t.Helper()
+		if n, i := a.ed.st.FindMatches(); n != count || i != current {
+			t.Fatalf("at match %d of %d, want %d of %d", i, n, current, count)
+		}
+	}
+	matches(3, 0)
+	press(tt, 0, ui.KeyEnter)
+	matches(3, 1)
+	click(t, tt, "Previous match")
+	matches(3, 0)
+	shot(t, tt, "editor-find")
+
+	in, _ := tt.AccessByRole(ui.RoleTextField, "Replace")
+	tt.ClickAt(testPoint(in.Bounds.X+in.Bounds.W/2, in.Bounds.Y+in.Bounds.H/2))
+	tt.Type("size")
+	tt.Frame()
+	press(tt, 0, ui.KeyEnter) // in the replacement: this one
+	if got := a.ed.st.Buffer.String(); got != "size = 5\na = len\nb = len\n" {
+		t.Fatalf("one replaced: %q", got)
+	}
+	click(t, tt, "Replace All")
+	if got := a.ed.st.Buffer.String(); got != "size = 5\na = size\nb = size\n" {
+		t.Fatalf("all replaced: %q", got)
+	}
+
+	press(tt, 0, ui.KeyEscape)
+	if _, ok := tt.Find("Replace All"); ok || a.ed == nil {
+		t.Fatalf("Escape: bar open %v, editor %v", ok, a.ed != nil)
+	}
+	click(t, tt, "查找和替换")
+	if _, ok := tt.Find("Replace All"); !ok {
+		t.Fatal("the button did not open the bar")
+	}
+}
+
 // The editor opened from the indicator list tells a warning with its line,
 // and 取消 or 保存并关闭 go back to the list.
 func TestEditorFromListWarnsWithLineAndGoesBack(t *testing.T) {

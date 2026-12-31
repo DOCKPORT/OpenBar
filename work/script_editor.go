@@ -54,7 +54,8 @@ func (a *application) openEditor(key, src string) {
 	if key == "" {
 		ed.saved = ""
 	}
-	ed.st = &editor.State{Buffer: buf, Label: lang.T("Pine 代码"), TabSize: 4, Indent: editor.IndentSpaces, SoftWrap: true, NoScrollPastEnd: true}
+	ed.st = &editor.State{Buffer: buf, Label: lang.T("Pine 代码"), TabSize: 4, Indent: editor.IndentSpaces, SoftWrap: true, NoScrollPastEnd: true,
+		Bindings: []editor.Binding{{Mods: ui.Cmd, Key: ui.KeyF, Command: editor.FindReplace}}} // Find alone by default
 	ed.st.OnCompletion = func(r editor.CompletionRequest) { ed.st.ShowCompletions(r.Offset-len(r.Prefix), completions(r.Prefix)) }
 	ed.fromList = a.indList
 	a.ed, a.indList = ed, false
@@ -152,7 +153,16 @@ func (a *application) editorDialog(t *ui.Theme, k palette) {
 
 		panel.Style(mygostyle.Width(func() float32 { return min(980, size.Get().Width-60) })).Style(mygostyle.Height(func() float32 { return min(760, size.Get().Height-40) })).Style(mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Shadow(mygostyle.BoxShadow{Y: 12, Blur: 40, Color: mygostyle.RGBA(0, 0, 0, 0.35)})).Label(title)
 		ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(mygostyle.Fill)).Children(func() {
-			dialogHeader(t, k, title, "关闭编辑器", func() { a.closeEditor(false) })
+			dialogHeader(t, k, title, "关闭编辑器", func() { a.closeEditor(false) }, func() {
+				find := func() { ed.st.Run(editor.FindReplace) }
+				ui.Shortcut(ui.Cmd, ui.KeyF, find) // with the keyboard out of the text
+				label := lang.T("查找和替换")
+				b := ui.ButtonBase().Key("ed-find").Label(label).Tooltip(withKey(label, chord(ui.Cmd, ui.KeyF).String())).OnClick(find)
+				b.Style(mygostyle.Width(30), mygostyle.Height(30), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer), mygostyle.Hover(mygostyle.Background(k.hover)))
+				b.Children(func() {
+					ui.Icon(searchIcon).Style(mygostyle.Width(16), mygostyle.Height(16), mygostyle.TextColor(t.TextMuted))
+				})
+			})
 			ui.Box().Style(mygostyle.Grow(1), mygostyle.MinHeight(0), mygostyle.Margin(0, 16), mygostyle.Radius(6), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Overflow(mygostyle.Clip)).Children(func() {
 				ed.view = editor.View(ed.st).Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(mygostyle.Fill))
 			})
