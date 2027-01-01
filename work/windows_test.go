@@ -12,9 +12,12 @@ import (
 
 type testWindow struct {
 	*ui.Tester
-	o      osWindowOptions
-	title  string
-	closed bool
+	o       osWindowOptions
+	title   string
+	closed  bool
+	full    bool
+	enterFn []func()
+	leaveFn []func()
 }
 
 func (w *testWindow) Focus()            { w.o.focused() }
@@ -25,6 +28,35 @@ func (w *testWindow) Destroy() {
 		w.Close()
 		w.o.closed()
 	}
+}
+
+func (w *testWindow) SetFullScreen(v bool) {
+	if w.full == v {
+		return
+	}
+	w.full = v
+	if v {
+		for _, fn := range w.enterFn {
+			fn()
+		}
+	} else {
+		for _, fn := range w.leaveFn {
+			fn()
+		}
+	}
+}
+
+func (w *testWindow) ToggleFullScreen()  { w.SetFullScreen(!w.full) }
+func (w *testWindow) IsFullScreen() bool { return w.full }
+
+func (w *testWindow) OnEnterFullScreen(fn func()) func() {
+	w.enterFn = append(w.enterFn, fn)
+	return func() { w.enterFn = nil }
+}
+
+func (w *testWindow) OnLeaveFullScreen(fn func()) func() {
+	w.leaveFn = append(w.leaveFn, fn)
+	return func() { w.leaveFn = nil }
 }
 
 // windowsApp is testApp in a main window, the windows it opens kept by key.

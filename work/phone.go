@@ -140,6 +140,7 @@ func (a *application) phoneHeader(t *ui.Theme, k palette, wide bool) {
 				a.intervalBar(t, k)
 			}
 			ui.DynamicOn(modelValue(a, func() string { return a.set.Chart.Type }).Get, func(string) { a.chartTypeButton(t, k) })
+			a.fullscreenButton(t, k)
 			a.indicatorsButton(t, k)
 			more := ui.ButtonBase().Key("phone-more").Style(mygostyle.Width(36), mygostyle.Height(36), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6)).Label(lang.T("更多功能"))
 			more.Children(func() {
@@ -160,6 +161,7 @@ var phoneMoreIcon = svg("<circle cx='3' cy='8' r='1.3' fill='currentColor'/><cir
 func (a *application) phoneMoreMenu(m *ui.Menu) {
 	m.Item(lang.T("画图")).OnClick(a.startPhoneDraw)
 	m.Item(lang.T("价格警报")).OnClick(func() { a.openAlerts(0) })
+	m.Item(lang.T("全屏")).Checked(a.chartWindow.fullScreen).OnClick(a.toggleFullScreen)
 	r := &a.replay
 	replay := "回放"
 	if r.active || r.picking {
@@ -205,6 +207,7 @@ func (a *application) phoneIntervals(t *ui.Theme, k palette) {
 func (a *application) phoneWatchPage(t *ui.Theme, k palette) {
 	ui.Column().Key("phone-watch").Style(mygostyle.Width(mygostyle.Fill), mygostyle.Grow(1), mygostyle.MinHeight(0), mygostyle.Background(k.bg)).Children(func() {
 		a.watchBarWith(t, k, func() {
+			a.fullscreenButton(t, k)
 			ui.Show(modelValue(a, a.hasGoogleAccount).Get, func() {
 				a.accountButton(t, k)
 			})

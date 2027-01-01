@@ -58,6 +58,9 @@ func main() {
 	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) { a.quitting = true })
 	if onDevice { // the system ends the app in the background without shutdown
 		mygo.App.OnDidResignActive(func() { saveSettings(a.file, a.current()) })
+		mygo.App.OnDidBecomeActive(func() {
+			a.post(a.resumeFullScreen)
+		})
 	}
 	a.openBrowser = mygo.Shell.OpenExternal
 	a.toFront = func() {
@@ -187,6 +190,7 @@ func main() {
 			Content:              ui.View(a.render),
 		})
 		a.mainWindow().os = win
+		a.publishUI() // tell the main view it now has an OS window to watch
 		win.OnFocus(func() { a.activate(a.mainWindow()) })
 		win.OnClosed(func() { // the others go with it, and come back with it
 			a.quitting = true
