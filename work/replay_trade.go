@@ -462,6 +462,9 @@ func (a *application) buildPaperReportDialog(t *ui.Theme, k palette) {
 			ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(56), mygostyle.NoShrink(true), mygostyle.Padding(0, side), mygostyle.Gap(10), mygostyle.Align(mygostyle.Center), mygostyle.BorderColor(k.line), mygostyle.BorderWidth(1, 0, 0, 0)).Children(func() {
 				finger(ui.Button(lang.T("重置模拟账户")).Key("replay-reset-sim")).OnClick(func() {
 					sim.reset()
+					if !live {
+						a.replay.risk = nil
+					}
 					a.publishUI()
 					if live {
 						a.save()
