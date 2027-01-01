@@ -76,7 +76,7 @@ func (a *application) openSettings() {
 	a.mailBefore, a.mailTest = a.set.Mail, mailTest{gen: a.mailTest.gen + 1}
 	a.beforeTq = [2]string{a.set.TqUser, a.set.TqPass}
 	a.twelveBefore, a.twelveCheck = a.set.TwelveData, twelveCheck{}
-	a.ashareBefore = a.set.AShareSource
+	a.ashareBefore, a.usSourceBefore = a.set.AShareSource, a.set.USSource
 	a.beforeAPI, a.beforeAPIPort, a.aiScriptsBefore = a.set.LocalAPI, a.set.LocalAPIPort, a.set.AIScripts
 	a.apiPortInput = strconv.Itoa(localAPIPort(a.set.LocalAPIPort))
 	a.klineCacheInput = strconv.Itoa(normalizedKlineCacheMB(a.set.KlineCacheMB))
@@ -130,6 +130,7 @@ func (a *application) closeSettings(keep bool) {
 			SkipClose: !a.confirmClose, SkipStop: !a.confirmStop, SkipCancel: !a.confirmCancel,
 		}
 		a.applyAShareSource(a.set.AShareSource)
+		a.applyUSSource(a.set.USSource)
 		if a.set.Proxy != a.proxyBefore {
 			if _, err := a.set.Proxy.url(); err != nil {
 				a.notify(lang.F("代理设置无效，已保留原设置：%s", err.Error()), "")
@@ -159,7 +160,7 @@ func (a *application) closeSettings(keep bool) {
 		a.set.Proxy, a.set.Mail = a.proxyBefore, a.mailBefore
 		a.set.TqUser, a.set.TqPass = a.beforeTq[0], a.beforeTq[1]
 		a.set.TwelveData = a.twelveBefore
-		a.set.AShareSource = a.ashareBefore
+		a.set.AShareSource, a.set.USSource = a.ashareBefore, a.usSourceBefore
 		a.set.LocalAPI, a.set.LocalAPIPort, a.set.AIScripts = a.beforeAPI, a.beforeAPIPort, a.aiScriptsBefore
 		a.apiPortInput = strconv.Itoa(localAPIPort(a.set.LocalAPIPort))
 		a.set.AutoTrade.SignalHook, a.set.AutoTrade.SignalWebhook, a.set.AutoTrade.SignalMessage = a.signalHookBefore, a.signalWebhookBefore, a.signalMessageBefore
@@ -683,6 +684,11 @@ func (a *application) dataPage(t *ui.Theme, k palette) {
 		a.dropdown("A 股数据源", ashareSourceOptions, string(a.set.AShareSource), func(v string) {
 			a.set.AShareSource = market.AShareSource(v).Normalized()
 		}).Tooltip(lang.T("切换所有 A 股图表的 K 线和报价数据源"))
+	})
+	row("美股数据源", func() {
+		a.dropdown("美股数据源", usSourceOptions, string(a.set.USSource), func(v string) {
+			a.set.USSource = market.USSource(v)
+		}).Tooltip(lang.T("自动优先用 Yahoo，失败时临时换新浪；新浪财经始终直接用新浪，国内无需代理"))
 	})
 	section(t, "国内期货")
 	sectionNote(t, "上期所、大商所、郑商所、中金所、广期所和上期能源的期货，行情来自信易科技（天勤），要一个免费的快期账号。搜 au、黄金、hj 都能找到主力连续，具体合约写 SHFE:au2606。")

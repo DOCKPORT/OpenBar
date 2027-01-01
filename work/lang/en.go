@@ -11,8 +11,11 @@ var en = map[string]string{
 	"自动（东方财富 / 腾讯 / 通达信）": "Auto (Eastmoney / Tencent / TDX)",
 
 	"A 股数据源": "A-share data source",
-	"腾讯行情":   "Tencent Finance",
-	"通达信":    "TDX",
+	"美股数据源":  "US stock data source",
+	"新浪财经":   "Sina Finance",
+	"自动优先用 Yahoo，失败时临时换新浪；新浪财经始终直接用新浪，国内无需代理": "Auto asks Yahoo first and turns to Sina for a while when it fails; Sina Finance always asks Sina directly, with no proxy needed in mainland China",
+	"腾讯行情": "Tencent Finance",
+	"通达信":  "TDX",
 	"开仓已提交，等待交易所持仓确认后继续处理信号":         "Entry submitted; waiting for the exchange position to be confirmed before processing more signals",
 	"Webhook 记录读取失败，已暂停信号推送，请核对记录文件": "Webhook history could not be read. Signal delivery is paused; check the history file",
 	"旧持仓保护单仍在，后续下单已暂停；请核对并撤销残留保护单":   "Old position protection orders remain. Further orders are paused; verify and cancel the remaining protection orders.",

@@ -308,7 +308,7 @@ func TestYahooRepeats(t *testing.T) {
 func TestBackupStreamUpdatesTheNewestBar(t *testing.T) {
 	asked := 0
 	b := Backup{Every: time.Millisecond, HTTP: backupClient(t, func(r *http.Request) (*http.Response, error) {
-		if strings.Contains(r.URL.Path, "reinstatement/") {
+		if strings.Contains(r.URL.Path, "reinstatement/") || r.URL.Host == "hq.sinajs.cn" {
 			return backupReply(404, nil), nil
 		}
 		asked++
@@ -335,6 +335,9 @@ func TestBackupUSDaysApplyQfq(t *testing.T) {
 			return backupReply(200, []byte(`var AAPL_qfq= {"data":[`+
 				`{"d":"2026-11-12","f":"1","c":"0"},`+
 				`{"d":"2026-08-10","f":"1","c":"-0.27"}]};`)), nil
+		}
+		if r.URL.Host == "hq.sinajs.cn" { // the days stand without the quote
+			return backupReply(403, nil), nil
 		}
 		if !strings.Contains(r.URL.String(), "US_MinKService.getDailyK") {
 			t.Fatalf("unexpected Sina URL %s", r.URL)
@@ -384,6 +387,40 @@ func TestBackupUSDaysOpenAt930(t *testing.T) {
 	for i, want := range []time.Time{time.Date(2026, 10, 30, 13, 30, 0, 0, time.UTC), time.Date(2026, 12, 18, 14, 30, 0, 0, time.UTC)} {
 		if bars[i].T != want.UnixMilli() {
 			t.Errorf("day %d opens at %s, want %s", i, time.UnixMilli(bars[i].T).UTC(), want)
+		}
+	}
+}
+
+// While New York trades, Sina's daily lines end the day before: today's bar,
+// and its part of the week and the month, come from the quote (#353).
+func TestBackupUSDaysHaveTheSessionTrading(t *testing.T) {
+	traded := "Dec 31 09:58AM EST"
+	client := backupClient(t, func(r *http.Request) (*http.Response, error) {
+		switch {
+		case r.URL.String() == "https://hq.sinajs.cn/list=gb_brk$b":
+			return backupReply(200, gbkBytes(`var hq_str_gb_brk$b="伯克希尔B,337.33,-0.78,2026-12-31 22:58:44,-2.65,339.94,340.23,335.10,360.83,242.35,26294549,45663363,4902140953722,9.01,37.44,0.00,0.00,0.00,0.00,14532181999,63,0.0000,0.00,0.00,,`+traded+`,339.98,1053960,1,2026,8865358584.0000";`)), nil
+		case strings.Contains(r.URL.Path, "getDailyK") && r.URL.Query().Get("symbol") == "BRK.B":
+			return backupReply(200, []byte(`var _x=([{"d":"2026-12-29","o":"344","h":"345","l":"341","c":"343","v":"10"},{"d":"2026-12-30","o":"342","h":"343","l":"338","c":"339.98","v":"20"}]);`)), nil
+		}
+		return backupReply(404, nil), nil
+	})
+	b := Backup{HTTP: client}
+	open := time.Date(2026, 12, 31, 9, 30, 0, 0, newYork).UnixMilli()
+	for interval, want := range map[string]Bar{
+		"1d": {T: open, O: 339.94, H: 340.23, L: 335.10, C: 337.33, V: 26294549},
+		"1w": {T: time.Date(2026, 12, 28, 0, 0, 0, 0, newYork).UnixMilli(), O: 344, H: 345, L: 335.10, C: 337.33, V: 26294579},
+		"1M": {T: time.Date(2026, 12, 1, 0, 0, 0, 0, newYork).UnixMilli(), O: 344, H: 345, L: 335.10, C: 337.33, V: 26294579},
+	} {
+		got, err := b.Klines(context.Background(), "US:BRK-B", interval, 0, 1)
+		if err != nil || len(got) != 1 || got[0] != want {
+			t.Errorf("%s: got %+v, %v, want %+v", interval, got, err, want)
+		}
+	}
+	// Before the open the quote is still of the last session, which the days have.
+	for _, traded = range []string{"Dec 30 04:00PM EST", "Dec 31 09:10AM EST"} {
+		got, err := b.Klines(context.Background(), "US:BRK-B", "1d", 0, 5)
+		if err != nil || len(got) != 2 || got[1].V != 20 {
+			t.Errorf("%s: got %+v, %v", traded, got, err)
 		}
 	}
 }

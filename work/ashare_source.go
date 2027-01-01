@@ -58,14 +58,20 @@ func (a *application) applyAShareSource(source market.AShareSource) {
 		return
 	}
 	a.east.AShareSource = a.set.AShareSource
+	a.reloadMarkets(market.IsAShare)
+}
+
+// reloadMarkets asks again for the quotes and the charts of the markets in,
+// whose source has changed.
+func (a *application) reloadMarkets(in func(sym string) bool) {
 	for sym := range a.quotes {
-		if market.IsAShare(sym) {
+		if in(sym) {
 			delete(a.quotes, sym)
 		}
 	}
 	a.watchQuotes()
 	for _, cl := range a.allCells() {
-		if market.IsAShare(cl.symbol) || slices.ContainsFunc(cl.compares, func(c *compareSeries) bool { return market.IsAShare(c.Symbol) }) {
+		if in(cl.symbol) || slices.ContainsFunc(cl.compares, func(c *compareSeries) bool { return in(c.Symbol) }) {
 			a.on(cl, func() { a.open(cl.symbol, cl.interval) })
 		}
 	}
