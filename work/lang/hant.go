@@ -3449,6 +3449,10 @@ var hant = map[string]string{
 	"，%d 个没认出：%s":                       "，%d 個沒認出：%s",
 	"，跳过 %d 个：":                         "，跳過 %d 個：",
 	"；本机已有同名脚本，保留了本机版本：%s":              "；本機已有同名腳本，保留了本機版本：%s",
+
+	"删除画线（%d 可删除，%d 已锁定）":        "刪除畫線（%d 可刪除，%d 已鎖定）",
+	"删除画线（%d 可删除，%d 已锁定）和指标（%d）": "刪除畫線（%d 可刪除，%d 已鎖定）和指標（%d）",
+	"勾选下方选项可删除锁定画线":              "勾選下方選項可刪除鎖定畫線",
 }
 
 // Each simplified character, and at the same place the traditional one for it.

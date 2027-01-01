@@ -2965,4 +2965,8 @@ var en = map[string]string{
 	"删除选中的画线":   "Remove selected drawings",
 	"隐藏选中的画线，在对象树里可以重新显示": "Hide selected drawings; the object tree shows them again",
 	"删除选中的画线，锁定的留下":       "Remove selected drawings, keeping locked ones",
+
+	"删除画线（%d 可删除，%d 已锁定）":        "Remove drawings (%d removable, %d locked)",
+	"删除画线（%d 可删除，%d 已锁定）和指标（%d）": "Remove drawings (%d removable, %d locked) and indicators (%d)",
+	"勾选下方选项可删除锁定画线":              "Check the option below to remove locked drawings",
 }
