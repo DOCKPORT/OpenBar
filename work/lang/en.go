@@ -3023,4 +3023,5 @@ var en = map[string]string{
 	"相对中间价 %s bps":    "Cost vs midpoint %s bps",
 	"相对最优价 %s bps":    "Cost vs best quote %s bps",
 	"仅使用打开时的实时盘口快照（非回放历史）；不含手续费、延迟或订单限制，不保证实际成交。关闭后重新打开可使用新快照。": "Uses the live book snapshot at opening (not replay history). Excludes fees, latency and order constraints; actual fills are not guaranteed. Reopen for a new snapshot.",
+	"新画线默认仅在创建周期显示": "Show new drawings only on their creation interval",
 }

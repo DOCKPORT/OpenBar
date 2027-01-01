@@ -824,6 +824,16 @@ func (a *application) drawVisibilityPage(t *ui.Theme, d *drawing) {
 					onValue := ui.NewSignal(on)
 					ui.Checkbox(onValue, iv.name()).OnChange(func() {
 						on = onValue.Peek()
+						if d.OnlyOn != "" {
+							// An explicit edit changes that drawing to the existing
+							// custom-visibility mechanism.
+							for _, other := range ivs {
+								if hiddenOn(d, other.key) && !slices.Contains(d.HideOn, other.key) {
+									d.HideOn = append(d.HideOn, other.key)
+								}
+							}
+							d.OnlyOn = ""
+						}
 						switch {
 						case on && hiddenOn(d, iv.key):
 							d.HideOn = slices.DeleteFunc(d.HideOn, func(s string) bool { return s == iv.key })

@@ -82,7 +82,8 @@ type drawing struct {
 	Trend       tri     `json:",omitzero"`
 	BandMult    float64 `json:",omitzero"` // an anchored VWAP's ±Nσ band multiplier (0 for none)
 
-	HideOn []string `json:",omitzero"` // the intervals it is hidden on
+	HideOn []string `json:",omitzero"`  // the intervals it is hidden on
+	OnlyOn string   `json:",omitempty"` // nonempty: show only on this interval
 }
 
 func textSize(d *drawing) float64 {
