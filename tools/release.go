@@ -23,6 +23,7 @@ import (
 	"cmp"
 	"compress/flate"
 	"context"
+	"crypto/sha256"
 	"debug/buildinfo"
 	"encoding/json"
 	"errors"
@@ -883,6 +884,34 @@ func buildWindowsZip(srcDir, zipPath string) error {
 	return f.Close()
 }
 
+// writeChecksums writes dir's SHA256SUMS, as sha256sum prints it, which
+// OpenBar on Android checks its update against. It is written at upload, when
+// the platforms GitHub Actions builds apart are in one directory.
+func writeChecksums(dir string) error {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return err
+	}
+	var sums strings.Builder
+	for _, e := range entries {
+		if e.IsDir() || e.Name() == "SHA256SUMS" {
+			continue
+		}
+		f, err := os.Open(filepath.Join(dir, e.Name()))
+		if err != nil {
+			return err
+		}
+		h := sha256.New()
+		_, err = io.Copy(h, f)
+		f.Close()
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(&sums, "%x  %s\n", h.Sum(nil), e.Name())
+	}
+	return os.WriteFile(filepath.Join(dir, "SHA256SUMS"), []byte(sums.String()), 0o644)
+}
+
 // cmdUpload uploads all files in <out>/release/ concurrently to GitHub Releases
 // (binary/archive assets first, update-*.json manifests last) and optionally publishes.
 func cmdUpload(args []string) error {
@@ -917,6 +946,9 @@ func cmdUpload(args []string) error {
 	}
 
 	stageDir := filepath.Join(*outFlag, "release")
+	if err := writeChecksums(stageDir); err != nil {
+		return err
+	}
 	entries, err := os.ReadDir(stageDir)
 	if err != nil {
 		return fmt.Errorf("reading %s: %w", stageDir, err)
