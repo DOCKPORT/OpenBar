@@ -409,9 +409,15 @@ var v4Inputs = map[string]string{"study": "indicator", "iff": "iff", "security":
 
 func init() {
 	builtinFuncs = map[string]*bfn{
-		"na": pure([]string{"x"}, 1, func(a []cx) func(m *Machine) float64 {
-			return func(m *Machine) float64 { return boolF(math.IsNaN(a[0].f(m))) }
-		}),
+		"na": {params: []string{"x"}, pure: true, compile: func(c *compiler, a []cx, x *callX) (cx, error) {
+			if a[0].k == kStr {
+				return numX(func(m *Machine) float64 { return boolF(a[0].s(m) == "") }), nil
+			}
+			if err := need(x, a, []string{"x"}, "x"); err != nil {
+				return cx{}, err
+			}
+			return numX(func(m *Machine) float64 { return boolF(math.IsNaN(a[0].f(m))) }), nil
+		}},
 		"nz": pure([]string{"source", "replacement"}, 1, func(a []cx) func(m *Machine) float64 {
 			r := or(a[1], 0)
 			return func(m *Machine) float64 {
