@@ -266,6 +266,7 @@ func hiddenOn(d *drawing, iv string) bool { return slices.Contains(d.HideOn, iv)
 
 // The parts of a drawing that are its look, which a tool's default keeps.
 func styleOf(d drawing) drawing {
+	d.UnitsPerLot = 0
 	d.ID, d.Pts, d.Locked, d.Text = 0, nil, false, ""
 	d.Hidden, d.Behind, d.Pane = false, false, paneRef{}
 	d.Levels = slices.Clone(d.Levels)

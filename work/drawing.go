@@ -36,10 +36,12 @@ type drawing struct {
 
 	// A position's account and what the stop-loss loses of it: in percent,
 	// or with RiskAmt in money; 0 for the defaults.
-	Account float64 `json:",omitempty"`
-	Risk    float64 `json:",omitempty"`
-	RiskAmt bool    `json:",omitzero"`
-	Points  bool    `json:",omitzero"` // position labels end in points from the entry, not money gain
+	Account     float64 `json:",omitempty"`
+	Risk        float64 `json:",omitempty"`
+	RiskAmt     bool    `json:",omitzero"`
+	UnitsPerLot float64 `json:",omitempty"` // manual conversion for this drawing only
+	ShowQty     bool    `json:",omitzero"`
+	Points      bool    `json:",omitzero"` // position labels end in points from the entry, not money gain
 
 	// How it looks, as its settings dialog sets it (drawing_style.go); a
 	// zero is the kind's default.

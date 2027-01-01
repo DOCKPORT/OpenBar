@@ -262,7 +262,7 @@ func drawingStyleApplicable(kind, field string) bool {
 		return hasText(kind) && kind != "text" && kind != "callout" && !arrow
 	case "size":
 		return hasText(kind) || kind == "price_label" || hasLevels(kind) || isRange(kind)
-	case "account", "risk", "riskAmt", "points":
+	case "account", "risk", "riskAmt", "points", "unitsPerLot", "showQty":
 		return isPosition(kind)
 	case "extL", "extR":
 		return hasExtend(kind)
@@ -298,7 +298,7 @@ func drawingStyleApplicable(kind, field string) bool {
 }
 
 func drawingDefaultEligible(field string) bool {
-	return field != "text" && field != "locked" && field != "hidden" && field != "behind"
+	return field != "text" && field != "locked" && field != "hidden" && field != "behind" && field != "unitsPerLot"
 }
 
 // drawingToolStyleFields are the style's fields a tool uses.
@@ -344,6 +344,8 @@ func describeDrawingStyleSchema(schema map[string]any) {
 		"hidden":      "Hides this drawing; interval visibility and global drawing visibility also apply. Not saved in tool defaults.",
 		"behind":      "Draws this object below the candles. Not saved in tool defaults.",
 		"account":     "Position account amount in the quote currency; 0 uses 1000.",
+		"unitsPerLot": "Underlying units in one lot for this position. Zero displays units only.",
+		"showQty":     "Include position size in the entry label when readouts are visible.",
 		"risk":        "Position risk as account percent, or quote-currency amount when riskAmt=true. 0 uses 1% of the account; percentage risk must not exceed 100.",
 		"riskAmt":     "false interprets risk as account percent; true interprets it as quote-currency money.",
 		"points":      "Position label tails show price points instead of money profit/loss.",
