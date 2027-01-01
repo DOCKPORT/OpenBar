@@ -114,6 +114,7 @@ func (a *application) searchQuery() string {
 // clearSearch empties the search, as picking a market or the box's ✕ does,
 // the symbol search's filters kept.
 func (a *application) clearSearch() {
+	a.found.done = false // reopening can find repaired local history metadata
 	a.searchIdx, a.searchReveal = 0, false
 	a.searchShown = searchFilter{}
 	a.visibleSearchHits = a.visibleSearchHits[:0]

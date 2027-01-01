@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"candle/lang"
 	"candle/market"
 )
 
@@ -77,6 +78,90 @@ func TestHistoryMarketsReplay(t *testing.T) {
 	last := ym.bars[len(ym.bars)-1]
 	if want := start.Add(4 * time.Hour).UnixMilli(); last.T != want || last.V != float64(at.UnixMilli()-want)/60_000 {
 		t.Fatalf("at %v YM's bar is %+v, want one from %d", at.UTC(), last, want)
+	}
+}
+
+// A malformed metadata file must be visible as an error in search, not a
+// selectable market, without hiding another market with a matching name.
+func TestHistoryMetadataSearchDiagnostic(t *testing.T) {
+	lang.Set("en")
+	t.Cleanup(func() { lang.Set("") })
+	a := testApp()
+	a.file = filepath.Join(t.TempDir(), "settings.json")
+	valid := `{"version":1,"timezone":"Asia/Kolkata","session_open":"09:15","session_close":"15:30","currency":"INR","tick":0.05}`
+	for code, metadata := range map[string]string{"HISTTESTGOOD": valid, "HISTTESTBAD": "{", "OTHERBAD": "{"} {
+		dir := filepath.Join(a.history().Dir, code)
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "2026-12.csv"), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "instrument.json"), []byte(metadata), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	bad := "HIST:HISTTESTBAD"
+	_, err := a.history().Instrument(bad)
+	if err == nil {
+		t.Fatal("fixture must have invalid metadata")
+	}
+	warning := lang.F("读不了 %s：%s", bad, err)
+	_, otherErr := a.history().Instrument("HIST:OTHERBAD")
+	otherWarning := lang.F("读不了 %s：%s", "HIST:OTHERBAD", otherErr)
+	tt := newTester(a, true)
+	t.Cleanup(tt.Close)
+	click(t, tt, "Change symbol")
+	a.setSearchQuery("HISTTEST")
+	tt.Frame()
+	tt.Frame()
+	if !tt.HasText(warning) || tt.HasText(otherWarning) {
+		t.Fatalf("matching warning missing or unrelated warning shown: %v", tt.Texts())
+	}
+	if !slices.ContainsFunc(a.visibleSearchHits, func(hit market.Ticker) bool { return hit.Symbol == "HIST:HISTTESTGOOD" }) {
+		t.Fatalf("valid local market missing: %v", tt.Texts())
+	}
+	if slices.ContainsFunc(a.visibleSearchHits, func(hit market.Ticker) bool { return hit.Symbol == bad }) {
+		t.Fatal("malformed local market is selectable")
+	}
+	a.setSearchQuery("HISTTESTBAD")
+	tt.Frame()
+	tt.Frame()
+	if !tt.HasText(warning) {
+		t.Fatal("warning hidden when there are no valid matches")
+	}
+	if a.firstFinding() != "" {
+		t.Fatalf("keyboard selects invalid market: %q", a.firstFinding())
+	}
+	click(t, tt, "Crypto")
+	if tt.HasText(warning) {
+		t.Fatal("history warning shown in unrelated category")
+	}
+	click(t, tt, "Futures")
+	if !tt.HasText(warning) {
+		t.Fatal("history warning not shown in Futures category")
+	}
+	a.setSearchQuery("OTHERBAD")
+	tt.Frame()
+	tt.Frame()
+	if !tt.HasText(otherWarning) || tt.HasText(warning) {
+		t.Fatal("metadata warnings not updated with query")
+	}
+	a.setSearchQuery("HISTTESTBAD")
+	tt.Frame()
+	tt.Frame()
+	if !tt.HasText(warning) {
+		t.Fatal("expected warning before repair")
+	}
+	click(t, tt, "Close the search")
+	if err := os.WriteFile(filepath.Join(a.history().Dir, "HISTTESTBAD", "instrument.json"), []byte(valid), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	a.openSymSearch("HISTTESTBAD")
+	tt.Frame()
+	tt.Frame()
+	if tt.HasText(warning) || a.firstFinding() != bad {
+		t.Fatalf("repaired metadata still hidden: %v", tt.Texts())
 	}
 }
 
