@@ -478,6 +478,8 @@ var es = map[string]string{
 	"永续":             "Perpetuo",
 	"深交所":            "SZSE",
 	"深色":             "Oscuro",
+	"切换到浅色主题":        "Cambiar al tema claro",
+	"切换到深色主题":        "Cambiar al tema oscuro",
 	"港交所":            "HKEX",
 	"焦炭":             "Coque",
 	"玉米":             "Maíz",

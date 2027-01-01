@@ -357,24 +357,26 @@ func (a *application) dialogs(sk skin) {
 // The top bar's folds, each taking more off it so that it fits with
 // dragRoom left empty: the words of 指标, 警报 and 回放, then the stream's
 // state but its dot, the drawings' undo and redo, and a future's ETH and
-// RTH but the one chosen; last the row of starred bar sizes: what the user
-// asked to have there goes after the rest.
+// RTH but the one chosen; then the row of starred bar sizes. In the most
+// compact toolbar the quick theme toggle moves into the tools menu and
+// the market header and adjustment selector use tighter spacing.
 const (
 	foldWords = 1 + iota
 	foldMore
 	foldStarred
+	foldTheme
 )
 
 // barFit is how far the top bar folds, from the widths its buttons took in
 // the frames before: need[f] is what they took folded f, 0 till seen.
 type barFit struct {
 	fold, shown int
-	need        [foldStarred + 1]float32
+	need        [foldTheme + 1]float32
 }
 
 // fit folds the bar as far as it needs to in room, and no further.
 func (b *barFit) fit(room float32) {
-	for b.fold < foldStarred && b.need[b.fold] > 0 && b.need[b.fold]+dragRoom > room {
+	for b.fold < foldTheme && b.need[b.fold] > 0 && b.need[b.fold]+dragRoom > room {
 		b.fold++
 	}
 	for b.fold > 0 && b.need[b.fold-1]+dragRoom <= room {
@@ -399,6 +401,9 @@ func (a *application) toolbar(t *ui.Theme, k palette) {
 			ui.DynamicOn(modelValue(a, func() updateStage { return a.upd.stage }).Get, func(updateStage) { a.updateBadge(t, k) })
 			a.snapshotButton(t, k)
 			ui.DynamicOn(modelValue(a, func() string { return a.set.Chart.Watchlist }).Get, func(string) { a.watchButton(t, k) })
+			if a.bar.fold < foldTheme {
+				a.themeButton(t, k)
+			}
 			a.gearButton(t, k)
 			type streamStatus struct {
 				state  int
@@ -541,8 +546,12 @@ func (a *application) headline(t *ui.Theme, k palette) {
 		w := ui.Current().ShapeText(b, mygostyle.Of(mygostyle.FontSize(15), mygostyle.FontWeight(700)), 0).Width
 		nameW = max(nameW, float32(math.Ceil(float64(w)))+1)
 	}
-	ui.Row().Style(mygostyle.NoShrink(true), mygostyle.Gap(6), mygostyle.Padding(mygostyle.Pad(0, 14, 0, 6).Logical()), mygostyle.Align(mygostyle.Center)).Children(func() {
-		name := ui.Row().Key("headline-symbol").Style(mygostyle.NoShrink(true), mygostyle.Height(28), mygostyle.Padding(0, 6, 0, 6), mygostyle.Gap(5), mygostyle.Radius(6), mygostyle.Align(mygostyle.Center), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("切换品种")).Tooltip(a.tip(lang.T("切换品种"), cmdSearch))
+	gap, left, right, namePad := float32(6), float32(6), float32(14), float32(6)
+	if a.bar.fold >= foldTheme {
+		gap, left, right, namePad = 3, 2, 6, 3
+	}
+	ui.Row().Style(mygostyle.NoShrink(true), mygostyle.Gap(gap), mygostyle.Padding(mygostyle.Pad(0, right, 0, left).Logical()), mygostyle.Align(mygostyle.Center)).Children(func() {
+		name := ui.Row().Key("headline-symbol").Style(mygostyle.NoShrink(true), mygostyle.Height(28), mygostyle.Padding(0, namePad), mygostyle.Gap(5), mygostyle.Radius(6), mygostyle.Align(mygostyle.Center), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("切换品种")).Tooltip(a.tip(lang.T("切换品种"), cmdSearch))
 		name.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
 		name.Children(func() {
 			ui.Text(base).Style(mygostyle.FontSize(15), mygostyle.FontWeight(700), mygostyle.SingleLine(true), mygostyle.NoShrink(true), mygostyle.Width(nameW))
