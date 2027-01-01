@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -491,6 +492,59 @@ func TestYahooCancelIsNotAFailure(t *testing.T) {
 	_, _ = y.Klines(ctx, "US:AAPL", "1d", 0, 1)
 	if y.onBackup() || stub.called != 0 {
 		t.Fatalf("a cancelled request switched to the backup: resting=%v backup calls=%d", y.onBackup(), stub.called)
+	}
+}
+
+// heldBackup streams until its context ends, as the real backup does.
+type heldBackup struct {
+	yahooStub
+	streams atomic.Int32
+	started chan struct{}
+}
+
+func (s *heldBackup) Stream(ctx context.Context, _ string, _ string, fn func(Bar, bool, int64)) error {
+	if s.streams.Add(1) == 1 {
+		close(s.started)
+	}
+	fn(Bar{T: 1, C: 2}, false, 0)
+	<-ctx.Done()
+	return ctx.Err()
+}
+
+// After Yahoo's cool-off the open chart has to ask Yahoo again. The backup
+// stream used to run until the chart closed, so the chart never left it.
+func TestYahooStreamAsksYahooAgainAfterCoolOff(t *testing.T) {
+	var asked atomic.Int32
+	y := Yahoo{
+		Base: "https://yahoo.test",
+		HTTP: backupClient(t, func(r *http.Request) (*http.Response, error) {
+			asked.Add(1)
+			return backupReply(429, []byte("Too Many Requests")), nil
+		}),
+		rest: &yahooRest{until: time.Now().Add(150 * time.Millisecond)},
+	}
+	stub := &heldBackup{started: make(chan struct{})}
+	y.Backup = stub
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	done := make(chan struct{})
+	go func() {
+		_ = y.Stream(ctx, "US:AAPL", "1d", func(Bar, bool, int64) {})
+		close(done)
+	}()
+	select {
+	case <-stub.started:
+	case <-ctx.Done():
+		t.Fatal("the backup stream never started")
+	}
+	deadline := time.Now().Add(1500 * time.Millisecond)
+	for time.Now().Before(deadline) && asked.Load() == 0 {
+		time.Sleep(20 * time.Millisecond)
+	}
+	cancel()
+	<-done
+	if asked.Load() == 0 {
+		t.Fatalf("Yahoo was not asked again after the cool-off; backup streams %d", stub.streams.Load())
 	}
 }
 
