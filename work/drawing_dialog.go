@@ -487,6 +487,14 @@ func (a *application) drawStylePage(t *ui.Theme, k palette, d *drawing) {
 		})
 	}
 	if d.Kind == "avwap" {
+		row("价格源", func() {
+			a.dropdown("价格源", avwapSources, avwapSourceKey(d), func(v string) {
+				d.Source = v
+				if a.mapReady() {
+					clampAVWAPAnchor(d, a.mapper().bars)
+				}
+			}).Style(mygostyle.Width(150), mygostyle.MinWidth(150))
+		})
 		row("标准差带", func() {
 			cur := strconv.FormatFloat(d.BandMult, 'f', -1, 64)
 			a.dropdown("标准差倍数", avwapBands, cur, func(v string) {

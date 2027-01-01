@@ -751,6 +751,7 @@ var en = map[string]string{
 	"显示标准差带":         "Show standard deviation bands",
 	"最大值":            "Maximum",
 	"标准差倍数":          "Standard deviation multiplier",
+	"价格源":            "Price source",
 	"步长":             "Increment",
 	"用指数均线":          "Use exponential MA",
 	"真实波动幅度均值":       "Average True Range",

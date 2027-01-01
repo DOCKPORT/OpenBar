@@ -11,6 +11,7 @@ import (
 	"mime"
 	"net/http"
 	"reflect"
+	"slices"
 	"strings"
 	"time"
 
@@ -207,6 +208,8 @@ func drawingStyleFieldSchema(t reflect.Type, name string) map[string]any {
 		s["minimum"], s["maximum"] = 0.0, 1e12
 	case "BandMult":
 		s["minimum"], s["maximum"] = 0.0, 3.0
+	case "Source":
+		s["enum"] = []string{"", "close", "open", "high", "low", "hl2", "hlc3", "ohlc4"}
 	case "Opacity":
 		s["minimum"], s["maximum"] = 0.0, 1.0
 	case "V":
@@ -254,6 +257,9 @@ func validateDrawingStyle(raw json.RawMessage, schema map[string]any, path strin
 			if _, ok := intervalOf(s); !ok {
 				return fmt.Errorf("invalid %s interval: %s", strings.TrimSuffix(strings.TrimPrefix(path, "style."), "[]"), s)
 			}
+		}
+		if path == "style.source" && s != "" && !slices.ContainsFunc(avwapSources, func(o option) bool { return o.key == s }) {
+			return fmt.Errorf("invalid source: %s", s)
 		}
 	case "boolean":
 		var b bool
