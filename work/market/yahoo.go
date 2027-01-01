@@ -489,7 +489,7 @@ func (in Instrument) SessionStart(t int64) int64 {
 		}
 		return s.UnixMilli()
 	}
-	if !in.Future {
+	if !in.Future || (IsHistory(in.ID) && in.Loc != nil) {
 		loc, opens := newYork, hm(9, 30)
 		if in.Loc != nil {
 			loc, opens = in.Loc, in.Opens
