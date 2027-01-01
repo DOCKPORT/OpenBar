@@ -445,7 +445,7 @@ func pctText(v float64, d int) string {
 // defined by their own body).
 func (a *application) barRising(bars []market.Bar, i int) bool {
 	b := bars[i]
-	if a.set.Chart.PrevClose && a.set.Chart.Type != "heikin" && a.set.Chart.Type != "renko" && i > 0 {
+	if a.set.Chart.PrevClose && a.barType != "heikin" && a.barType != "renko" && i > 0 {
 		return b.C >= bars[i-1].C
 	}
 	return b.C >= b.O
@@ -903,17 +903,17 @@ func (a *application) drawChartBase(p *ui.Painter, r ui.Rect, k palette, hx, hy 
 		iv, _ := intervalOf(a.interval)
 		closeAt := barClose(last.T, iv)
 		// No countdown in a replay or Renko: bricks do not close on a fixed clock.
-		running := showValue && st.Countdown && st.Type != "renko" && now >= last.T && now < closeAt && a.countsDown(ivMs) && !a.replay.active
+		running := showValue && st.Countdown && a.barType != "renko" && now >= last.T && now < closeAt && a.countsDown(ivMs) && !a.replay.active
 		lh := float32(20)
 		if running {
 			lh = 34
 		}
 		basePrice := 0.0
-		if st.Type == "baseline" {
+		if a.barType == "baseline" {
 			basePrice = baselineLevel(bars, from, to)
 		}
 		lastCol := a.barInkColor(bars, n-1, k)
-		switch st.Type {
+		switch a.barType {
 		case "line", "area":
 			lastCol = st.Line.or(k.accent)
 		case "baseline":
@@ -1321,11 +1321,11 @@ func (a *application) drawBars(p *ui.Painter, plot ui.Rect, k palette, bars []ma
 				}
 			}
 			up := b.C >= b.O
-			if a.set.Chart.PrevClose && st.Type != "heikin" && st.Type != "renko" && i > 0 {
+			if a.set.Chart.PrevClose && a.barType != "heikin" && a.barType != "renko" && i > 0 {
 				up = b.C >= bars[i-1].C
 			}
 			filled, edged := st.Body, st.Borders
-			if st.Type == "hollow" { // colored by the last close, hollow when it closed higher than it opened
+			if a.barType == "hollow" { // colored by the last close, hollow when it closed higher than it opened
 				up = i == 0 || b.C >= bars[i-1].C
 				filled, edged = b.C < b.O, true
 			}
@@ -1354,13 +1354,13 @@ func (a *application) drawBars(p *ui.Painter, plot ui.Rect, k palette, bars []ma
 			i = j + 1
 		}
 	}
-	switch st.Type {
+	switch a.barType {
 	case "line", "area":
 		col := st.Line.or(k.accent)
 		// One bar past each edge, so the line runs off the plot.
 		i0, i1 := max(from-1, 0), min(to+1, n-1)
 		x := func(i int) float32 { return plot.X + v.x(i, plot.W, n) }
-		if st.Type == "area" && i0 <= i1 {
+		if a.barType == "area" && i0 <= i1 {
 			points := make([][2]float32, i1-i0+1)
 			for i := i0; i <= i1; i++ {
 				points[i-i0] = [2]float32{x(i), y(bars[i].C)}
@@ -1387,7 +1387,7 @@ func (a *application) drawBars(p *ui.Painter, plot ui.Rect, k palette, bars []ma
 			left, right := snap(xc-v.spacing/2), snap(xc+v.spacing/2)
 			t, bt := snap(y(max(b.O, b.C))), snap(y(min(b.O, b.C)))
 			box := ui.Rect{X: left, Y: t, W: max(right-left, px), H: max(bt-t, stroke)}
-			if st.RenkoWicks {
+			if a.renkoWicks {
 				cx := strokeCenter(mid(xc), stroke, px)
 				p.Line(cx, snap(y(b.H)), cx, box.Y, stroke, wick)
 				p.Line(cx, box.Y+box.H, cx, snap(y(b.L)), stroke, wick)
@@ -1468,10 +1468,10 @@ func (a *application) legendSpans(k palette, i int) (title, spans []ui.Span) {
 					a.priceText(a.symbol, f.Mark), f.Rate*100, left/3600, left/60%60, left%60) + fundingText(f), Style: mygostyle.Of(mygostyle.FontSize(12), mygostyle.TextColor(k.muted))})
 			}
 		}
-		if st.Type == "renko" && brickSize > 0 {
+		if a.barType == "renko" && brickSize > 0 {
 			title = append(title, ui.Span{Text: "  ·  " + lang.T("砖形图") + " " + formatPrice(brickSize, d), Style: mygostyle.Of(mygostyle.FontSize(12), mygostyle.TextColor(k.muted))})
 		}
-		if st.Type == "footprint" {
+		if a.barType == "footprint" {
 			if hint := a.fpHint(); hint != "" {
 				title = append(title, ui.Span{Text: "  ·  " + hint, Style: mygostyle.Of(mygostyle.FontSize(12), mygostyle.TextColor(k.muted))})
 			}

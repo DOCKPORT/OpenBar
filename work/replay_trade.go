@@ -289,7 +289,7 @@ func (a *application) buildPaperReportDialog(t *ui.Theme, k palette) {
 	a.tradingModal("replay-report", func() { sim.ReportOpen = false }, func() bool { return sim.ReportOpen }, func(backdrop, panel ui.Element) {
 		backdrop.Style(mygostyle.Background(mygostyle.RGBA(0, 0, 0, 0.45)))
 
-		panel.Style(mygostyle.Width(680), mygostyle.Height(func() float32 { return min(640, size.Get().Height-48) })).Style(mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Shadow(mygostyle.BoxShadow{Y: 12, Blur: 40, Color: mygostyle.RGBA(0, 0, 0, 0.35)})).Label(lang.T(title))
+		panel.Style(mygostyle.Width(680), mygostyle.Height(func() float32 { return min(640, size.Get().Height-48) })).Style(mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), a.dropShadow(12, 40, 0.35)).Label(lang.T(title))
 		side := float32(24) // the page's margins
 		if a.phone {
 			a.dialogSize(panel, size, 680, 640, 10)

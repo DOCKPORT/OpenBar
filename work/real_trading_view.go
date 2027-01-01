@@ -394,7 +394,7 @@ func (a *application) buildRealTradingBar(t *ui.Theme, k palette, size ui.Size) 
 	} else {
 		col.Style(mygostyle.Left(modelValue(a, func() float32 { x, _ := a.realBarAt(size); return x })), mygostyle.Top(modelValue(a, func() float32 { _, y := a.realBarAt(size); return y })), mygostyle.Width(width))
 	}
-	col.Style(mygostyle.Padding(0, 6), mygostyle.Radius(8), mygostyle.Background(k.field), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.accent.Alpha(0.6)), mygostyle.Shadow(mygostyle.BoxShadow{X: 0, Y: 4, Blur: 14, Spread: 0, Color: mygostyle.RGBA(0, 0, 0, 0.25)})).Label(lang.T("真实交易工具栏")).Children(func() {
+	col.Style(mygostyle.Padding(0, 6), mygostyle.Radius(8), mygostyle.Background(k.field), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.accent.Alpha(0.6)), a.dropShadow(4, 14, 0.25)).Label(lang.T("真实交易工具栏")).Children(func() {
 		a.tradeRow().Children(func() {
 			if !a.phone {
 				a.dragGrip(t, k, "real-bar-grip", lang.T("拖动真实交易工具栏"), lang.T("按住拖动工具栏"), 14, 30, 13, func(dx, dy float32) { a.moveRealBar(size, dx, dy) })
@@ -440,7 +440,7 @@ func (a *application) buildRealTradingBar(t *ui.Theme, k palette, size ui.Size) 
 				if s.Message != "" {
 					status, ink = s.Message, k.accent
 				}
-				realHintText(t, k, "real-status-hint", status, 10.5, 95, ink)
+				realHintText(a, t, k, "real-status-hint", status, 10.5, 95, ink)
 				a.replayIconButton(t, k, "real-refresh", "刷新", "刷新真实账户", refreshIcon, s.Querying || s.Writing, true).OnClick(func() {
 					defer a.publishUI()
 					a.refreshRealTrading(true)
@@ -471,10 +471,10 @@ func (a *application) buildRealTradingBar(t *ui.Theme, k palette, size ui.Size) 
 // realHintText is the clipped right-side status in the live bar. The visible
 // label stays on one line so the toolbar keeps its compact size; hovering it
 // shows the unabridged text in a wide tooltip above the bar.
-func realHintText(t *ui.Theme, k palette, key, text string, size, maxW float32, ink mygostyle.Color) {
+func realHintText(a *application, t *ui.Theme, k palette, key, text string, size, maxW float32, ink mygostyle.Color) {
 	hint := ui.Text(text).Key(key).Style(mygostyle.FontSize(size), mygostyle.TextColor(ink), mygostyle.NoShrink(true), mygostyle.MaxWidth(maxW), mygostyle.SingleLine(true))
 	ui.TooltipBase(hint, text, func(tip ui.Element) {
-		tip.Style(mygostyle.MaxWidth(360), mygostyle.Padding(6, 9), mygostyle.Radius(6), mygostyle.Background(k.label), mygostyle.TextColor(k.onLabel), mygostyle.FontSize(11.5), mygostyle.Shadow(mygostyle.BoxShadow{Y: 3, Blur: 10, Color: mygostyle.RGBA(0, 0, 0, 0.28)})).
+		tip.Style(mygostyle.MaxWidth(360), mygostyle.Padding(6, 9), mygostyle.Radius(6), mygostyle.Background(k.label), mygostyle.TextColor(k.onLabel), mygostyle.FontSize(11.5), a.dropShadow(3, 10, 0.28)).
 			Children(func() { ui.Text(text).Style(mygostyle.FontSize(11.5)) })
 	})
 }

@@ -52,12 +52,12 @@ func popupButtonStyle(k palette, open func() bool) s.Attr {
 
 // chartTypeButton shows the chart type's icon, and a menu of them all.
 func (a *application) chartTypeButton(t *ui.Theme, k palette) {
-	st := &a.set.Chart
+	c := a.activeCell()
 	b := ui.ButtonBase().Key("chart-type").Style(s.Width(32), s.Height(28), s.NoShrink(true), s.Margin(s.Pad(0, 2, 0, 6).Logical()), s.Align(s.Center), s.Justify(s.Center), s.Radius(4), s.Cursor(s.CursorPointer)).
 		Label(lang.T("图表类型")).Tooltip(lang.T("图表类型"))
 	open := a.popup(&a.typeMenu)
 	b.Style(popupButtonStyle(k, open.Get))
-	icon := chartTypeIcons[st.Type]
+	icon := chartTypeIcons[c.barType]
 	if icon == nil {
 		icon = candleIcon
 	}
@@ -71,7 +71,7 @@ func (a *application) chartTypeButton(t *ui.Theme, k palette) {
 		ui.Column().Style(s.Width(184), s.Padding(4), s.Gap(2)).Children(func() {
 			_, hasTrades := a.tradesOf(a.symbol)
 			for _, o := range chartTypes {
-				chosen := st.Type == o.key
+				chosen := c.barType == o.key
 				off := o.key == "footprint" && !hasTrades
 				row := m.row(ui.Row().Key("chart-type-"+o.key).Style(s.Width(s.Fill), s.Height(32), s.Padding(0, 10), s.Gap(10), s.Align(s.Center), s.Radius(4), s.Cursor(s.CursorPointer)).Label(lang.T(o.label)))
 				col := t.Text
@@ -95,7 +95,7 @@ func (a *application) chartTypeButton(t *ui.Theme, k palette) {
 				row.OnClick(func() {
 					if !off {
 						a.setPopup(&a.typeMenu, false)
-						st.Type = o.key
+						a.activeCell().barType = o.key
 						a.save()
 					}
 				})
@@ -244,6 +244,21 @@ func (a *application) undoButtons(t *ui.Theme, k palette) {
 				}
 			})
 		}
+	})
+}
+
+// pineScriptButton opens 添加指标 on 我的脚本, where the user's own Pine
+// scripts are listed, new and edited.
+func (a *application) pineScriptButton(t *ui.Theme, k palette) {
+	b := ui.ButtonBase().Key("pine-script").Style(s.Width(32), s.Height(32), s.NoShrink(true), s.Margin(s.Pad(0, 4, 0, 0).Logical()), s.Align(s.Center), s.Justify(s.Center), s.Radius(6), s.Cursor(s.CursorPointer)).
+		Label(lang.T("我的脚本")).Tooltip(lang.T("打开「添加指标」的我的脚本，新建或编辑自己的指标"))
+	b.Group().Style(s.Hover(s.Background(k.hover)))
+	b.Children(func() {
+		ui.Icon(pineIcon).Style(s.Width(19), s.Height(19), s.TextColor(t.TextMuted))
+	})
+	b.OnClick(func() {
+		a.indList, a.indPage, a.indFocus, a.indQuery = true, indPageMine, true, ""
+		a.publishUI()
 	})
 }
 

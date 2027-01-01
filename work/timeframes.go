@@ -329,7 +329,7 @@ func (a *application) intervalQuick(t *ui.Theme, k palette) {
 	dialogBase(&q.open, func(backdrop, panel ui.Element) {
 		backdrop.Style(mygostyle.Background(mygostyle.RGBA(0, 0, 0, 0.2)))
 
-		panel.Style(mygostyle.Width(260), mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Shadow(mygostyle.BoxShadow{Y: 12, Blur: 40, Color: mygostyle.RGBA(0, 0, 0, 0.35)})).Label(lang.T("切换周期"))
+		panel.Style(mygostyle.Width(260), mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), a.dropShadow(12, 40, 0.35)).Label(lang.T("切换周期"))
 		ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Padding(14, 16, 16, 16), mygostyle.Gap(10)).Children(func() {
 			ui.Text(lang.T("切换周期")).Style(mygostyle.FontSize(13), mygostyle.FontWeight(600), mygostyle.TextColor(t.Text))
 

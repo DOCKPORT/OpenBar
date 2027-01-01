@@ -63,7 +63,7 @@ var shareIcon = svg("<circle cx='4' cy='8' r='2'/><circle cx='12' cy='3.5' r='2'
 // shareSnapshot is the active chart as a chartSnapshot.
 func (a *application) shareSnapshot() chartSnapshot {
 	sn := chartSnapshot{App: bundleApp, Kind: snapshotKind, Version: snapshotVersion,
-		Symbol: a.symbol, Interval: a.interval, Type: a.set.Chart.Type,
+		Symbol: a.symbol, Interval: a.interval, Type: a.barType,
 		Indicators: cloneChart(chartSettings{Indicators: a.indicators}).Indicators,
 		Drawings:   slices.Clone(a.set.Drawings[a.symbol]),
 		Notes:      slices.Clone(a.set.Notes[a.symbol]),
@@ -193,8 +193,10 @@ func (a *application) applySnapshot(sn chartSnapshot) (kept []string, err error)
 	a.indicators = fixIndicators(cloneChart(chartSettings{Indicators: sn.Indicators}).Indicators)
 	clear(a.series)
 	clear(a.paneViews)
-	if sn.Type != a.set.Chart.Type {
-		a.set.Chart.Type = sn.Type
+	cs := chartSettings{Type: sn.Type}
+	cs.fix()
+	if cs.Type != a.barType {
+		a.barType = cs.Type
 		a.set.Chart.fix()
 	}
 	ds := slices.Clone(a.set.Drawings[sn.Symbol])
@@ -319,7 +321,7 @@ func (a *application) shareDialog(t *ui.Theme, k palette) {
 	closeShare := func() { a.sharing.Open = false; a.publishUI() }
 	dialogBase(&a.sharing.Open, func(backdrop, panel ui.Element) {
 		backdrop.Style(mygostyle.Background(mygostyle.RGBA(0, 0, 0, 0.45)))
-		panel.Style(mygostyle.Width(560), mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Shadow(mygostyle.BoxShadow{Y: 12, Blur: 40, Color: mygostyle.RGBA(0, 0, 0, 0.35)})).Label(lang.T("分享图表"))
+		panel.Style(mygostyle.Width(560), mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), a.dropShadow(12, 40, 0.35)).Label(lang.T("分享图表"))
 		ui.Column().Style(mygostyle.Width(mygostyle.Fill)).Children(func() {
 			dialogHeader(t, k, "分享图表", "关闭分享", closeShare)
 			ui.DynamicOn(modelValue(a, func() int { return a.sharing.rev }).Get, func(int) { a.shareBody(t, k) })

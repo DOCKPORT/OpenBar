@@ -83,6 +83,7 @@ func fine(icon *ui.SVG) *ui.SVG {
 
 var (
 	candleIcon = svg("<path d='M5 1.5v13M11 3v10'/><rect x='3' y='4.5' width='4' height='6.5' rx='.6' fill='currentColor'/><rect x='9' y='6' width='4' height='4.5' rx='.6'/>")
+	pineIcon   = svg("<path d='M3.5 2.5h6L13 6v7.5H3.5z'/><path d='M9.5 2.5V6H13'/><path d='M6 8.5 4.5 10 6 11.5M10 8.5 11.5 10 10 11.5'/>")
 	searchIcon = svg("<circle cx='7' cy='7' r='4.5'/><path d='m10.5 10.5 3.5 3.5'/>")
 	clearIcon  = svg("<path d='m4 4 8 8M12 4l-8 8'/>")
 	powerIcon  = svg("<path d='M8 1.5v6'/><path d='M4.6 4.6a5 5 0 1 0 6.8 0'/>")
@@ -397,6 +398,9 @@ func (a *application) toolbar(t *ui.Theme, k palette) {
 		right = ui.Row().Key("bar-right").Style(mygostyle.Height(mygostyle.Fill), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center))
 		right.Children(func() {
 			ui.DynamicOn(modelValue(a, func() updateStage { return a.upd.stage }).Get, func(updateStage) { a.updateBadge(t, k) })
+			if a.bar.fold < foldMore { // as the undo and redo: the narrow bar keeps 我的脚本 off
+				a.pineScriptButton(t, k)
+			}
 			a.snapshotButton(t, k)
 			ui.DynamicOn(modelValue(a, func() string { return a.set.Chart.Watchlist }).Get, func(string) { a.watchButton(t, k) })
 			a.gearButton(t, k)
@@ -434,7 +438,7 @@ func (a *application) toolbarLeft(t *ui.Theme, k palette) {
 	divider(k)
 	a.intervalBar(t, k)
 	divider(k)
-	ui.DynamicOn(modelValue(a, func() string { return a.set.Chart.Type }).Get, func(string) { a.chartTypeButton(t, k) })
+	ui.DynamicOn(modelValue(a, func() string { return a.barType }).Get, func(string) { a.chartTypeButton(t, k) })
 	divider(k)
 	if hasSessions(a.symbol) { // ETH or RTH
 		ui.DynamicOn(modelValue(a, func() bool {
@@ -1168,12 +1172,12 @@ func (a *application) noticeBar(t *ui.Theme, k palette) {
 	}
 	ui.Column().Key("notices").Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Left(0), mygostyle.Right(axisW), mygostyle.Bottom(timeH+52), mygostyle.Align(mygostyle.Center), mygostyle.Gap(6)).PassThrough(true).Children(func() {
 		if a.saveErr != "" {
-			ui.Row().Key("save-failed").Style(mygostyle.Height(34), mygostyle.Padding(0, 14), mygostyle.Align(mygostyle.Center), mygostyle.MaxWidth(640), mygostyle.Radius(6), mygostyle.Background(k.field), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.down), mygostyle.Shadow(mygostyle.BoxShadow{X: 0, Y: 4, Blur: 14, Spread: 0, Color: mygostyle.RGBA(0, 0, 0, 0.25)})).Children(func() {
+			ui.Row().Key("save-failed").Style(mygostyle.Height(34), mygostyle.Padding(0, 14), mygostyle.Align(mygostyle.Center), mygostyle.MaxWidth(640), mygostyle.Radius(6), mygostyle.Background(k.field), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.down), a.dropShadow(4, 14, 0.25)).Children(func() {
 				ui.Text(lang.F("设置没存上，正在重试；现在关掉会丢掉刚才的改动：%s", a.saveErr)).Style(mygostyle.FontSize(12), mygostyle.SingleLine(true), mygostyle.MinWidth(0), mygostyle.Shrink(1))
 			})
 		}
 		for i, n := range a.notices {
-			ui.Row().Key(fmt.Sprintf("notice-%d", i)).Style(mygostyle.Height(34), mygostyle.Padding(mygostyle.Pad(0, 6, 0, 14).Logical()), mygostyle.Gap(8), mygostyle.Align(mygostyle.Center), mygostyle.MaxWidth(640), mygostyle.Radius(6), mygostyle.Background(k.field), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Shadow(mygostyle.BoxShadow{X: 0, Y: 4, Blur: 14, Spread: 0, Color: mygostyle.RGBA(0, 0, 0, 0.25)})).Children(func() {
+			ui.Row().Key(fmt.Sprintf("notice-%d", i)).Style(mygostyle.Height(34), mygostyle.Padding(mygostyle.Pad(0, 6, 0, 14).Logical()), mygostyle.Gap(8), mygostyle.Align(mygostyle.Center), mygostyle.MaxWidth(640), mygostyle.Radius(6), mygostyle.Background(k.field), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), a.dropShadow(4, 14, 0.25)).Children(func() {
 				ui.Text(n.text).Style(mygostyle.FontSize(12), mygostyle.SingleLine(true), mygostyle.MinWidth(0), mygostyle.Shrink(1))
 				if n.edit != "" {
 					ui.Button(lang.T("去改")).OnClick(func() {
@@ -1244,13 +1248,7 @@ func (a *application) scaleButtons(k palette, near *ui.Signal[bool]) {
 		}))
 	}
 	auto.OnClick(func() {
-		if a.scale.manual {
-			a.scale = prices{}
-		} else {
-			a.manualScale()
-		}
-		a.publishUI()
-		a.cell.repaintData()
+		a.setAutoScale(!a.scale.manual)
 	})
 	log.OnClick(func() {
 		st.Scale = map[bool]string{true: "", false: "log"}[st.Scale == "log"]
@@ -1314,8 +1312,14 @@ func (a *application) zoomBar(k palette, chart ui.Element, near *ui.Signal[bool]
 			})
 		})
 	}
-	action(in, func(n int) { a.view.zoom(zoomPerNotch, a.plotW/2, a.plotW, n, a.widest()) })
-	action(out, func(n int) { a.view.zoom(1/zoomPerNotch, a.plotW/2, a.plotW, n, a.widest()) })
+	action(in, func(n int) {
+		a.view.zoom(zoomPerNotch, a.plotW/2, a.plotW, n, a.widest())
+		a.ratioZoom(1/zoomPerNotch, a.plotH/2)
+	})
+	action(out, func(n int) {
+		a.view.zoom(1/zoomPerNotch, a.plotW/2, a.plotW, n, a.widest())
+		a.ratioZoom(zoomPerNotch, a.plotH/2)
+	})
 	action(back, func(int) { a.view.pan(a.view.spacing) })
 	action(on, func(int) { a.view.pan(-a.view.spacing) })
 	action(reset, func(int) { a.resetView() })
@@ -1405,13 +1409,10 @@ func (a *application) chartMenu(m *ui.Menu, price float64, x, y float32) {
 	}
 	m.Separator()
 	m.Item(lang.T("自动缩放价格")).ID("autoscale").Checked(!a.scale.manual).OnClick(func() {
-		if a.scale.manual {
-			a.scale = prices{}
-		} else {
-			a.manualScale()
-		}
-		a.publishUI()
-		a.cell.repaintData()
+		a.setAutoScale(!a.scale.manual)
+	})
+	m.Item(lang.T("锁定价格标尺比率")).ID("lock-scale-ratio").Checked(st.LockScaleRatio).OnClick(func() {
+		a.setLockScaleRatio(!st.LockScaleRatio)
 	})
 	m.Item(lang.T("仅缩放 K 线")).ID("price-only").Checked(st.PriceOnly).OnClick(func() {
 		st.PriceOnly = !st.PriceOnly
@@ -1599,9 +1600,9 @@ func (a *application) chartScroll(ev ui.ScrollEvent, now time.Time) bool {
 		a.view.pan(-ev.DX)
 		a.clampView(&a.view, a.plotW, len(bars))
 	case sideways:
-		a.wheel(1, ev.X, -ev.DX, now)
+		a.wheel(1, ev.X, ev.Y, -ev.DX, now)
 	default:
-		a.wheel(f, ev.X, 0, now)
+		a.wheel(f, ev.X, ev.Y, 0, now)
 	}
 	return true
 }
@@ -1617,6 +1618,7 @@ func (a *application) chartZoom(x, y float32, f float64) bool {
 	switch {
 	case x <= a.plotW:
 		a.view.zoom(float32(f), x, a.plotW, n, a.widest())
+		a.ratioZoom(1/f, y)
 		a.clampView(&a.view, a.plotW, n)
 	case y < a.plotH:
 		if !a.manualScale() {
@@ -1638,12 +1640,57 @@ func (a *application) chartZoom(x, y float32, f float64) bool {
 
 // wheel eases in a mouse wheel's notch: a zoom by f around x, or a pan of
 // dx, added to what the glide has still to do unless the view moved since.
-func (a *application) wheel(f float64, x, dx float32, at time.Time) {
+// y is where the pointer is down the plot, for LockScaleRatio's anchor.
+func (a *application) wheel(f float64, x, y, dx float32, at time.Time) {
 	g := &a.glide
 	if !g.moving() || a.view != g.last || g.tau != 0 {
 		*g = glide{at: at}
 	}
-	g.zoom, g.x, g.pan, g.last = g.zoom+math.Log(f), x, g.pan+dx, a.view
+	g.zoom, g.x, g.y, g.pan, g.last = g.zoom+math.Log(f), x, y, g.pan+dx, a.view
+}
+
+// setLockScaleRatio turns 锁定价格标尺比率 on or off. It is the inverse of
+// 自动缩放价格: a locked ratio keeps the two axes' proportions, an automatic
+// axis refits itself, so turning one on turns the other off.
+func (a *application) setLockScaleRatio(on bool) {
+	a.set.Chart.LockScaleRatio = on
+	if on && !a.manualScale() { // 自动缩放价格 off: the axis is held by hand
+		a.scale.manual = true // before the first frame has shown prices
+	}
+	a.save()
+	a.publishUI()
+	a.cell.repaintData()
+}
+
+// setAutoScale turns 自动缩放价格 on or off: an automatic axis refits itself
+// to the bars in sight, a held one stays where it is. It is the inverse of
+// 锁定价格标尺比率, so turning it on turns that off.
+func (a *application) setAutoScale(on bool) {
+	if on {
+		a.scale = prices{}
+		a.set.Chart.LockScaleRatio = false
+	} else {
+		a.manualScale()
+	}
+	a.save()
+	a.publishUI()
+	a.cell.repaintData()
+}
+
+// ratioZoom scales the price axis by the same factor as the time axis, about
+// the price under the cursor, when LockScaleRatio is on: the two axes keep
+// their ratio. Only an axis held by hand moves, so an automatic one keeps
+// fitting the bars in sight.
+func (a *application) ratioZoom(f float64, y float32) {
+	if !a.set.Chart.LockScaleRatio || !a.scale.manual {
+		return
+	}
+	m := a.axis
+	if m.band() <= 0 {
+		return
+	}
+	y = min(max(y, m.h*m.top), m.h*m.top+m.band())
+	a.scale.zoom(f, a.scale.at(y, m), m)
 }
 
 // glideStep moves the chart its glide's step at now, the charts synced to
@@ -1670,6 +1717,7 @@ func (a *application) glideStep(now time.Time, still bool) bool {
 	g.zoom, g.pan, g.at = g.zoom-dz, g.pan-dp, now
 	if dz != 0 {
 		a.view.zoom(float32(math.Exp(dz)), g.x, a.plotW, n, a.widest())
+		a.ratioZoom(1/math.Exp(dz), g.y)
 	}
 	a.view.pan(dp)
 	a.clampView(&a.view, a.plotW, n)

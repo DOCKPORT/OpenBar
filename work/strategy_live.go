@@ -1319,7 +1319,7 @@ func (a *application) autoDialog(t *ui.Theme, k palette) {
 	a.tradingModal("auto-dialog", func() { at.Dialog = false }, func() bool { return at.Dialog }, func(backdrop, panel ui.Element) {
 		backdrop.Style(mygostyle.Background(mygostyle.RGBA(0, 0, 0, 0.45)))
 
-		panel.Style(mygostyle.Width(func() float32 { return min(620, size.Get().Width-32) })).Style(mygostyle.Height(func() float32 { return min(620, size.Get().Height-48) })).Style(mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Shadow(mygostyle.BoxShadow{Y: 12, Blur: 40, Color: mygostyle.RGBA(0, 0, 0, 0.35)})).Label(lang.T("策略自动交易"))
+		panel.Style(mygostyle.Width(func() float32 { return min(620, size.Get().Width-32) })).Style(mygostyle.Height(func() float32 { return min(620, size.Get().Height-48) })).Style(mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), a.dropShadow(12, 40, 0.35)).Label(lang.T("策略自动交易"))
 		ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(mygostyle.Fill)).Children(func() {
 			dialogHeader(t, k, "策略自动交易", "关闭", func() { at.Dialog, at.StrategyMenu = false, false; a.publishUI(); a.save() })
 			ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(38), mygostyle.NoShrink(true), mygostyle.Padding(0, 22, 6, 22)).Children(func() {
@@ -1387,7 +1387,7 @@ func (a *application) autoDialog(t *ui.Theme, k palette) {
 								if cfg.SizeMode == "fixed" {
 									cur = "fixed"
 								}
-								tradeSegments(t, k, "auto-size", modes, cur, false, func(m string) {
+								tradeSegments(a, t, k, "auto-size", modes, cur, false, func(m string) {
 									cfg.SizeMode = m
 									a.publishUI()
 								})
@@ -1403,7 +1403,7 @@ func (a *application) autoDialog(t *ui.Theme, k palette) {
 											cur = id
 										}
 									}
-									tradeSegments(t, k, "auto-pct", opts, cur, false, func(picked string) {
+									tradeSegments(a, t, k, "auto-pct", opts, cur, false, func(picked string) {
 										for _, p := range realSizes {
 											if sizeText(p) == picked {
 												cfg.SizePct = p
@@ -1496,7 +1496,7 @@ func (a *application) autoDialog(t *ui.Theme, k palette) {
 								return "entry"
 							})
 							ui.Dynamic(func() {
-								tradeSegments(t, k, "auto-sim-kind", []tradeOption{{"entry", lang.T("开仓")}, {"exit", lang.T("平仓")}}, simKind.Get(), false, func(picked string) {
+								tradeSegments(a, t, k, "auto-sim-kind", []tradeOption{{"entry", lang.T("开仓")}, {"exit", lang.T("平仓")}}, simKind.Get(), false, func(picked string) {
 									at.SimKind, at.SimPreview = picked, ""
 									a.publishUI()
 								})
