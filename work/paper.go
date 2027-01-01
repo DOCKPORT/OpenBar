@@ -338,6 +338,11 @@ func (a *paperAccount) close(id int, price float64, t int64, why paperExit) bool
 	if p == nil || !validPrice(price) {
 		return false
 	}
+	// Picking an earlier bar or looping keeps replay positions. Their
+	// prices must not trigger a close before the entry bar.
+	if p.Symbol == "" && t < p.Time {
+		return false
+	}
 	gross := p.gain(price)
 	fee := p.Qty * price * paperFeeRate
 	a.Cash += gross - fee
