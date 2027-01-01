@@ -1529,10 +1529,12 @@ func compileTimeFn(closeTime bool) func(c *compiler, a []cx, x *callX) (cx, erro
 // closeOf is when the bar of tf, span long, opening at t closes: a month's when
 // the next opens on the exchange's clock, a month being 30 days in span.
 func (m *Machine) closeOf(t int64, tf string, span int64) int64 {
-	if _, unit, ok := parseTF(tf); !ok || unit != 'M' {
+	month := tfMillis("M", m.env)
+	// The chart calls every bar of 30 days or more "M", as 45d and 5w.
+	if _, unit, ok := parseTF(tf); !ok || unit != 'M' || span%month != 0 {
 		return t + span
 	}
-	months := int(span / tfMillis("M", m.env))
+	months := int(span / month)
 	// Counted from the day after: a future's month opens on the evening before the 1st.
 	return time.UnixMilli(t).In(m.env.Loc).AddDate(0, 0, 1).AddDate(0, months, 0).AddDate(0, 0, -1).UnixMilli()
 }

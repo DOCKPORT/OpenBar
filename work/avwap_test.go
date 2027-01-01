@@ -469,4 +469,10 @@ func TestAnchoredVWAPSource(t *testing.T) {
 	if got := avwapSourceKey(&drawing{Source: "close"}); got != "close" {
 		t.Errorf("avwapSourceKey(close) = %q", got)
 	}
+	a := testApp()
+	d := drawing{Kind: "avwap", Source: "high", Pts: []point{{T: a.bars[0].T}}}
+	_, pts := computeAnchoredVWAPSource(a.bars, a.bars[0].T, "high")
+	if got, want := a.drawingSummary(&d), "VWAP "+a.commaPrice(a.symbol, pts[len(pts)-1].VWAP); got != want {
+		t.Errorf("object tree says %q, want %q", got, want)
+	}
 }

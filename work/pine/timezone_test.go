@@ -67,6 +67,8 @@ func TestMonthlyTimeClose(t *testing.T) {
 		{`time_close("12M")`, time.Date(2026, 5, 10, 0, 0, 0, 0, utc), "D", day, time.Date(2027, 1, 1, 0, 0, 0, 0, utc)},
 		// The chart calls a bar of three months "M" too.
 		{`time_close`, time.Date(2026, 1, 1, 0, 0, 0, 0, utc), "M", 90 * day, time.Date(2026, 4, 1, 0, 0, 0, 0, utc)},
+		// And one of 45 days, which is no number of months.
+		{`time_close`, time.Date(2026, 1, 1, 0, 0, 0, 0, utc), "M", 45 * day, time.Date(2026, 2, 15, 0, 0, 0, 0, utc)},
 		// Over the change of clocks, and a future's month, open the evening before.
 		{`time_close("M")`, time.Date(2026, 3, 10, 0, 0, 0, 0, chicago), "D", day, time.Date(2026, 4, 1, 0, 0, 0, 0, chicago)},
 		{`time_close`, time.Date(2026, 1, 31, 17, 0, 0, 0, chicago), "M", 30 * day, time.Date(2026, 2, 28, 17, 0, 0, 0, chicago)},

@@ -347,6 +347,9 @@ func (a *application) duplicate(src drawing) (drawing, bool) {
 	d := cloneDrawing(src)
 	d.ID, d.Locked = a.newID(), false
 	d.Pts = m.move(src.Pts, 3, 16)
+	if d.OnlyOn != "" {
+		d.OnlyOn = a.currentInterval() // the copy shows where it is made
+	}
 	if d.Kind == "avwap" {
 		clampAVWAPAnchor(&d, m.bars)
 	}
