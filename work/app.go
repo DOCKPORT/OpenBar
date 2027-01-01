@@ -71,6 +71,8 @@ type application struct {
 	saveErr   string
 	saveRetry bool
 
+	historyInstruments map[string]market.Instrument // per app session, keyed by history directory and symbol
+
 	// The windows of charts, the main one first, the one last used and the
 	// one being built, drawn or handled; cell is that one's chart. See
 	// windows.go.
@@ -2417,7 +2419,7 @@ func (a *application) names(sym string) (base, quote string) {
 	if s, ok := a.infos[sym]; ok && s.Base != "" {
 		return s.Base, s.Quote
 	}
-	if in, ok := market.InstrumentOf(sym); ok {
+	if in, ok := a.instrumentOf(sym); ok {
 		return in.Code, ""
 	}
 	if code, ok := strings.CutPrefix(sym, "EXNESS:"); ok { // the account's own code: XAUUSD, XAUUSDm
@@ -2497,7 +2499,7 @@ func (a *application) tick(sym string) float64 {
 	if i, ok := a.bqByID[sym]; ok && a.bqList[i].Tick > 0 {
 		return a.bqList[i].Tick // the search knows its markets' steps before they are opened
 	}
-	in, _ := market.InstrumentOf(sym)
+	in, _ := a.instrumentOf(sym)
 	return in.Tick
 }
 
@@ -2585,7 +2587,7 @@ func (a *application) dayOf() func(int64) int64 {
 	if a.interval == intradayKey {
 		return a.intradayDayOf() // 分时's day is the one its bars are of
 	}
-	if in, ok := daySession(a.symbol); ok {
+	if in, ok := a.daySession(a.symbol); ok {
 		return in.SessionStart
 	}
 	return midnights(a.set.Chart.breakLoc())
@@ -2639,7 +2641,7 @@ func (a *application) venue(sym string) string {
 	if market.IsBiquote(sym) {
 		return "Biquote"
 	}
-	in, ok := market.InstrumentOf(sym)
+	in, ok := a.instrumentOf(sym)
 	where := lang.T(cmp.Or(in.Venue, "美股"))
 	ex, _ := market.ExchangeOf(sym)
 	switch {
@@ -2707,7 +2709,7 @@ func hasVolume(sym string) bool {
 // volumeUnit is what a bar's volume counts: coins, contracts or shares.
 func (a *application) volumeUnit(sym string) string {
 	base, _ := a.names(sym)
-	if in, ok := market.InstrumentOf(sym); ok {
+	if in, ok := a.instrumentOf(sym); ok {
 		switch {
 		case in.Future:
 			return lang.T("手")
