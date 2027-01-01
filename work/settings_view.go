@@ -512,6 +512,9 @@ func (a *application) candlesPage(t *ui.Theme, k palette) {
 // margins.
 func (a *application) chartPage(t *ui.Theme, k palette) {
 	st := &a.set.Chart
+	section(t, "画线")
+	a.checkRow(&st.DrawOnlyCreationInterval, "新画线默认仅在创建周期显示", nil)
+
 	section(t, "背景和网格")
 	row("背景", func() {
 		a.well("背景", func() (s.Color, hexColor) { return st.Background.or(k.bg), st.Background }, func(h hexColor) { st.Background = h })

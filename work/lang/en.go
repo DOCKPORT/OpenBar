@@ -2963,4 +2963,5 @@ var en = map[string]string{
 	"删除选中的画线":   "Remove selected drawings",
 	"隐藏选中的画线，在对象树里可以重新显示": "Hide selected drawings; the object tree shows them again",
 	"删除选中的画线，锁定的留下":       "Remove selected drawings, keeping locked ones",
+	"新画线默认仅在创建周期显示":       "Show new drawings only on their creation interval",
 }

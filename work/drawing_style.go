@@ -262,7 +262,9 @@ func hasText(kind string) bool {
 func textFirst(kind string) bool { return kind == "text" || kind == "callout" }
 
 // hiddenOn reports whether d is hidden on bars of interval iv.
-func hiddenOn(d *drawing, iv string) bool { return slices.Contains(d.HideOn, iv) }
+func hiddenOn(d *drawing, iv string) bool {
+	return (d.OnlyOn != "" && d.OnlyOn != iv) || slices.Contains(d.HideOn, iv)
+}
 
 // The parts of a drawing that are its look, which a tool's default keeps.
 func styleOf(d drawing) drawing {
@@ -277,7 +279,13 @@ func (a *application) rememberDrawingStyle(d *drawing) {
 	if a.set.DrawDefaults == nil {
 		a.set.DrawDefaults = map[string]drawing{}
 	}
-	a.set.DrawDefaults[d.Kind] = styleOf(*d)
+	style := styleOf(*d)
+	if style.OnlyOn != "" {
+		// A creation-specific restriction is not a fixed tool default.
+		style.OnlyOn = ""
+		style.HideOn = slices.Clone(a.set.DrawDefaults[d.Kind].HideOn)
+	}
+	a.set.DrawDefaults[d.Kind] = style
 }
 
 func (a *application) saveDrawingStyle(d *drawing) {
@@ -285,16 +293,25 @@ func (a *application) saveDrawingStyle(d *drawing) {
 	a.save()
 }
 
+// drawingDefault is the saved tool style, without a chart-specific default.
+func (a *application) drawingDefault(kind string) drawing {
+	d, ok := a.set.DrawDefaults[kind]
+	if !ok {
+		d = builtinDrawing(kind)
+	}
+	d = styleOf(d)
+	d.Kind = kind
+	return d
+}
+
 // newDrawing is a drawing of kind as its tool draws it: as the user kept
 // its default, else as it comes.
 func (a *application) newDrawing(kind string, id int64, n int) drawing {
-	d, ok := a.set.DrawDefaults[kind]
-	if ok {
-		d = styleOf(d)
-	} else {
-		d = builtinDrawing(kind)
+	d := a.drawingDefault(kind)
+	d.ID, d.Pts = id, make([]point, n)
+	if a.set.Chart.DrawOnlyCreationInterval {
+		d.OnlyOn, d.HideOn = a.currentInterval(), nil
 	}
-	d.ID, d.Kind, d.Pts = id, kind, make([]point, n)
 	if kind == "text" && d.Text == "" {
 		d.Text = lang.T("文字")
 	}
