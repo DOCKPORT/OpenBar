@@ -72,9 +72,15 @@ func (a *application) applyAShareSource(source market.AShareSource) {
 }
 
 func (a *application) priceControls() {
-	width := float32(84)
+	width, extra, outerPad := float32(84), float32(64), float32(6)
+	compact := a.bar.fold >= foldTheme
+	if compact {
+		// 12 for button padding, 10 for its arrow, 4 for its gap,
+		// and 4 for border and rounding.
+		extra, outerPad = 30, 2
+	}
 	for _, o := range adjustmentOptions {
-		width = max(width, ui.Current().ShapeText(lang.T(o.label), s.Of(s.FontSize(12)), 0).Width+64)
+		width = max(width, ui.Current().ShapeText(lang.T(o.label), s.Of(s.FontSize(12)), 0).Width+extra)
 	}
 	in, _ := market.InstrumentOf(a.symbol)
 	off := a.intervalMs() < 86_400_000 || in.Index || a.tdxPrices(a.symbol)
@@ -82,9 +88,12 @@ func (a *application) priceControls() {
 	if off {
 		tip = lang.T("分钟、小时和指数不复权；通达信仅提供不复权数据")
 	}
-	ui.Row().Style(s.NoShrink(true), s.Padding(0, 6), s.Align(s.Center)).Children(func() {
-		a.dropdown("复权方式", adjustmentOptions, string(a.priceAdjustment(a.symbol, a.interval)), func(v string) {
+	ui.Row().Style(s.NoShrink(true), s.Padding(0, outerPad), s.Align(s.Center)).Children(func() {
+		b := a.dropdown("复权方式", adjustmentOptions, string(a.priceAdjustment(a.symbol, a.interval)), func(v string) {
 			a.chooseAdjustment(market.PriceAdjustment(v))
 		}).Style(s.Width(width), s.MinWidth(0), s.Height(28), s.FontSize(12), s.NoShrink(true)).Disabled(off).Tooltip(tip)
+		if compact {
+			b.Style(s.Padding(0, 6), s.Gap(4))
+		}
 	})
 }

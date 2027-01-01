@@ -174,6 +174,73 @@ func TestQuickThemeToggleSystemLightAndBlack(t *testing.T) {
 	}
 }
 
+// An English A-share toolbar has a long adjustment selector. Even at 720
+// pixels the Settings gear stays accessible, and the quick theme action
+// goes to Tools until there is room for the icon again.
+func TestQuickThemeToggleCompactToolbar(t *testing.T) {
+	lang.Set("en")
+	t.Cleanup(func() { lang.Set("") })
+	a := savedApp(t)
+	a.lang.choose("en")
+	a.open("SSE:600795", "1d")
+	a.loading, a.bars = false, fakeBars(100, 86_400_000)
+	var applied string
+	applyTheme = func(key string) { applied = key }
+	t.Cleanup(func() { applyTheme = func(string) {} })
+	tt := newTester(a, true)
+	t.Cleanup(tt.Close)
+	tt.Resize(720, 820)
+	for range 8 {
+		tt.Frame()
+	}
+	assertFits := func() {
+		t.Helper()
+		for _, key := range []string{"图表设置", "图表截图", "自选列表的位置"} {
+			button, ok := tt.AccessByRole(ui.RoleButton, lang.T(key))
+			r := button.UnclippedBounds
+			if !ok || button.Offscreen || r.W != 32 || r.X < 0 || r.X+r.W > 720 {
+				t.Fatalf("toolbar button %q inaccessible: %+v", key, button)
+			}
+		}
+		// Need is the full combined width, not the clipped accessible boxes.
+		if need := a.bar.need[a.bar.fold]; need <= 0 || need > 720 {
+			t.Fatalf("toolbar takes %.1f pixels at 720 pixels wide", need)
+		}
+	}
+	assertFits()
+	label := lang.T("切换到浅色主题")
+	if _, ok := tt.Find(label); ok {
+		t.Fatal("the theme icon still occupies space in the compact toolbar")
+	}
+	click(t, tt, lang.T("工具"))
+	click(t, tt, label)
+	if a.toolsMenu || a.dialog || a.set.Chart.Theme != "light" || applied != "light" || loadSettings(a.file).Chart.Theme != "light" {
+		t.Fatalf("compact theme action did not apply and save light: %q, applied %q", a.set.Chart.Theme, applied)
+	}
+	tt.SetDark(false)
+	for range 8 {
+		tt.Frame()
+	}
+	assertFits()
+	// The Settings gear can actually be clicked, not just seen in the tree.
+	click(t, tt, lang.T("图表设置"))
+	click(t, tt, lang.T("取消"))
+	tt.Resize(1320, 820)
+	for range 8 {
+		tt.Frame()
+	}
+	label = lang.T("切换到深色主题")
+	b := findBounds(t, tt, label)
+	g := findBounds(t, tt, lang.T("图表设置"))
+	if b.W != 32 || b.X+b.W != g.X {
+		t.Fatalf("the theme icon did not return beside Settings: %+v, %+v", b, g)
+	}
+	click(t, tt, label)
+	if a.dialog || a.set.Chart.Theme != "dark" || applied != "dark" || loadSettings(a.file).Chart.Theme != "dark" {
+		t.Fatalf("theme icon after widening did not apply and save dark: %q, applied %q", a.set.Chart.Theme, applied)
+	}
+}
+
 // 纯黑 (#208) is the dark theme with the chart and the window on black, its
 // text and lines still to be seen there; a background of the user's own
 // stays.

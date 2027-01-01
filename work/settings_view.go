@@ -195,20 +195,25 @@ func (a *application) chooseTheme(key string) {
 	applyTheme(key)
 }
 
-// themeButton switches the current appearance to the opposite explicit
+// themeToggle switches the current appearance to the opposite explicit
 // theme. System and pure black remain available in Settings.
-func (a *application) themeButton(t *ui.Theme, k palette) {
+func (a *application) themeToggle(t *ui.Theme) (string, *ui.SVG, func()) {
 	key, label, icon := "dark", "切换到深色主题", moonIcon
 	if t.Dark {
 		key, label, icon = "light", "切换到浅色主题", sunIcon
 	}
+	return label, icon, func() {
+		a.chooseTheme(key)
+		a.save()
+	}
+}
+
+func (a *application) themeButton(t *ui.Theme, k palette) {
+	label, icon, toggle := a.themeToggle(t)
 	b := ui.ButtonBase().Key("theme-toggle").Style(s.Width(32), s.Height(32), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Radius(6), s.Cursor(s.CursorPointer)).Label(lang.T(label)).Tooltip(lang.T(label))
 	b.Style(s.Hover(s.Background(k.hover))).Children(func() {
 		ui.Icon(icon).Style(s.Width(19), s.Height(19), s.TextColor(t.TextMuted))
-	}).OnClick(func() {
-		a.chooseTheme(key)
-		a.save()
-	})
+	}).OnClick(toggle)
 }
 
 // gearButton opens the settings.
