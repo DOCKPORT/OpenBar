@@ -408,12 +408,12 @@ func (a *application) toolbar(t *ui.Theme, k palette) {
 		right.Children(func() {
 			ui.DynamicOn(modelValue(a, func() updateStage { return a.upd.stage }).Get, func(updateStage) { a.updateBadge(t, k) })
 			a.snapshotButton(t, k)
-			if a.mobile || a.bar.fold < foldMore {
-				a.fullscreenButton(t, k)
-			}
 			ui.DynamicOn(modelValue(a, func() string { return a.set.Chart.Watchlist }).Get, func(string) { a.watchButton(t, k) })
 			if a.bar.fold < foldTheme {
 				a.themeButton(t, k)
+			}
+			if a.mobile || a.bar.fold < foldMore {
+				a.fullscreenButton(t, k)
 			}
 			a.gearButton(t, k)
 			type streamStatus struct {

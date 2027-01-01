@@ -290,6 +290,16 @@ func TestMobileFullScreenButtonAndMoreMenu(t *testing.T) {
 	osw := &testWindow{}
 	a.chartWindow.os = osw
 
+	// The 全屏 button sits left of 更多功能 (right of 图表类型 and 指标).
+	fb := mustFind(t, tt, lang.T("全屏"))
+	for _, neighbor := range []string{"图表类型", "指标"} {
+		if nb, ok := tt.Find(neighbor); ok && fb.X <= nb.X {
+			t.Errorf("fullscreen button %+v is not right of %s %+v", fb, neighbor, nb)
+		}
+	}
+	if moreBtn, ok := tt.Find("更多功能"); ok && fb.X+fb.W > moreBtn.X+1 {
+		t.Errorf("fullscreen button %+v is not left of 更多功能 %+v", fb, moreBtn)
+	}
 	// The same 全屏 button label and ⛶ toggle as desktop, right in the header.
 	click(t, tt, lang.T("全屏"))
 	if !a.chartWindow.fullScreen {
@@ -615,8 +625,17 @@ func TestTabletFullScreenSurfacesAndRotation(t *testing.T) {
 			if a.phone {
 				t.Fatalf("%v laid out as phone, want tablet desktopShell", size)
 			}
-			// Same 全屏 button inline on tablets too.
+			// Same 全屏 button inline at the far right of the toolbar on tablets too.
 			assertNoLegacyModes(t, tt)
+			fb := mustFind(t, tt, lang.T("全屏"))
+			for _, nbLabel := range []string{"自选列表的位置"} {
+				if nb, ok := tt.Find(nbLabel); ok && fb.X <= nb.X {
+					t.Errorf("%v: fullscreen button %+v not right of %s %+v", size, fb, nbLabel, nb)
+				}
+			}
+			if gear, ok := tt.Find("图表设置"); ok && fb.X+fb.W > gear.X+1 {
+				t.Errorf("%v: fullscreen button %+v not left of gear %+v", size, fb, gear)
+			}
 			click(t, tt, lang.T("全屏"))
 			if !a.chartWindow.fullScreen {
 				t.Fatal("tablet did not enter full screen")
