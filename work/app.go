@@ -850,6 +850,15 @@ func (a *application) open(sym, iv string) {
 	if sym == a.symbol && (iv != a.interval || a.replay.restoring()) && a.replay.active && a.replay.lead == nil {
 		replay = a.carriedReplay(iv)
 	}
+	a.leftAt = 0
+	if a.set.Chart.KeepLeftTime && sym == a.symbol && iv != a.interval && a.view.offset < -1 &&
+		iv != intradayKey && a.interval != intradayKey && !a.replay.active && a.plotW > 0 {
+		bars, _ := a.displayBars()
+		if len(bars) > 0 {
+			left := max(a.view.index(0, a.plotW, len(bars)), 0)
+			a.leftAt = timeAt(bars, left, a.intervalMs())
+		}
+	}
 	a.awayZoom = a.ownZoom()
 	a.view.spacing = a.awayZoom
 	a.symbol, a.interval = sym, iv

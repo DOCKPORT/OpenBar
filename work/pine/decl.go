@@ -837,6 +837,12 @@ func init() {
 		"barstate.isfirst": func(m *Machine) float64 { return boolF(m.i == 0) },
 		"barstate.islast":  func(m *Machine) float64 { return boolF(m.i == m.n-1) },
 		"barstate.isnew":   func(m *Machine) float64 { return 1 },
+		"syminfo.market_cap_basic": func(m *Machine) float64 {
+			if m.env.MarketCap == 0 {
+				return nan
+			}
+			return m.env.MarketCap
+		},
 		"barstate.isconfirmed": func(m *Machine) float64 {
 			return boolF(m.i < m.n-1 || m.env.LastClosed)
 		},

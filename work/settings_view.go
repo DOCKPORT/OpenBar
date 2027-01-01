@@ -651,6 +651,7 @@ func (a *application) scalesPage(t *ui.Theme, k palette) {
 	}
 	row("时间格式", func() { a.dropdown("时间格式", clocks, clock, func(v string) { st.Clock12 = v == "12" }) })
 	a.checkRow(&st.Weekday, "标签上的星期几", nil)
+	a.checkRow(&st.KeepLeftTime, "切换周期时保留图表左侧时间", nil)
 }
 
 // dayStarts are when a day may begin for the day lines. UTC's midnight

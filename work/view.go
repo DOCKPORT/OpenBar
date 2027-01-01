@@ -1223,6 +1223,7 @@ func (a *application) latestButton(k palette) {
 
 // showLatest goes back to the newest bar, the zoom and the prices as they are.
 func (a *application) showLatest() {
+	a.gotoAt, a.leftAt = 0, 0
 	a.glide = glide{}
 	a.view.offset = a.home()
 	a.syncTime()

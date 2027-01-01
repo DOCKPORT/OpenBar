@@ -10,6 +10,17 @@ import (
 	"candle/market"
 )
 
+func TestWatchlistMarketCap(t *testing.T) {
+	const src = `indicator("Cap")
+plot(syminfo.market_cap_basic)
+plot(request.security("ETHUSDT", "60", syminfo.market_cap_basic))`
+	env := extEnv(map[string][]market.Bar{"ETHUSDT 60": ramp(2, hourMs, 100)}, nil)
+	env.MarketCap = 1.5e12
+	m := runEnv(t, src, ramp(2, hourMs, 10), env)
+	checkPlot(t, m, 0, 1.5e12, 1.5e12)
+	checkPlot(t, m, 1, na, na)
+}
+
 func TestSecuritySeriesParameter(t *testing.T) {
 	_, m := run(t, `indicator("x")
 value = close + 1

@@ -194,7 +194,8 @@ func (a *application) pineEnv() (pine.Env, string) {
 func (a *application) indEnvFor(sym string, ms int64, closed bool) (pine.Env, string) {
 	bg := a.set.Chart.Background.or(a.pal.bg)
 	fg := onColor(bg)
-	env := pine.Env{Tick: a.tick(sym), Ticker: sym, IntervalMs: ms, Period: tvPeriod(ms), Loc: time.UTC,
+	capUSD, _ := a.marketCap(sym)
+	env := pine.Env{Tick: a.tick(sym), MarketCap: capUSD, Ticker: sym, IntervalMs: ms, Period: tvPeriod(ms), Loc: time.UTC,
 		ChartBG: pine.Pack(bg.R, bg.G, bg.B, bg.A), ChartFG: pine.Pack(fg.R, fg.G, fg.B, fg.A),
 		DayOf: midnights(time.UTC), LastClosed: closed, Security: a.securityBars}
 	if in, ok := a.instrumentOf(sym); ok {
@@ -206,7 +207,7 @@ func (a *application) indEnvFor(sym string, ms int64, closed bool) (pine.Env, st
 			env.Loc = chicago
 		}
 	}
-	return env, fmt.Sprint(sym, ms, env.Tick, closed, uint32(env.ChartBG), uint32(env.ChartFG), a.secRev, env.Loc.String())
+	return env, fmt.Sprint(sym, ms, env.Tick, capUSD, closed, uint32(env.ChartBG), uint32(env.ChartFG), a.secRev, env.Loc.String())
 }
 
 // tvPeriod is a bar size as TradingView's timeframe.period has it.

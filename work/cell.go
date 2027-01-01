@@ -110,6 +110,7 @@ type cell struct {
 	// key, and a time to go to (Unix ms, 0 for none).
 	pendingFit string
 	gotoAt     int64
+	leftAt     int64   // left edge to restore after an interval change
 	ivFit      int     // the gen whose session 分时 fitted the view to
 	ivRef      float64 // the close 分时's prices are spread around, 0 for none
 
