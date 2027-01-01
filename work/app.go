@@ -254,6 +254,7 @@ type application struct {
 	scr        screenerState
 	mkt        mktState
 	ob         orderBookState
+	execution  executionState
 	gex        gexState
 
 	// A template or a workspace being named, to keep.
