@@ -333,6 +333,7 @@ VWAP、`timeframe.change("D")` 等按交易日计算的规则：加密货币按 
 
 - **热加载与 AI 友好**：OpenBar 每 1.5 秒监听一次指标文件夹，新增或修改 `.pine` 自动生效并带语法检查；目录内附带 `README.md` 与 `_status.json`，方便让 Coding Agent 直接生成并校验自定义指标与策略。
 - **已支持语法**：`indicator` / `study`、`strategy()`（`strategy.entry`、`strategy.close`、`strategy.close_all`、`strategy.exit`、`strategy.cancel`、`strategy.cancel_all`、仓位/手续费/滑点/按加仓 ID 独立平仓及 `strategy.*` 绩效变量）、`input.*`、`var`、`:=`、`if` / `for` / `while` / `switch`、自定义函数、自定义类型（`type`）与方法（`method`）、`enum` 与 `input.enum`、`x[n]`、`ta.*`、`math.*`、`color.*`、`plot`、`hline`、`fill`、`bgcolor`、`plotshape`、`plotchar`、`plotarrow`、数组（`array.*`，含字符串数组、`array.join`）、全部 `str.*` 函数、`map.*`、`matrix.*`、`label`、`line`、`box`（`new`、`delete`、`copy`、`get_*`、`set_*`、延伸、箭头、对齐、`max_*_count`）、`linefill`、`chart.point`，以及任意周期、跨品种的 `request.security`（`BINANCE:ETHUSDT`、`TVC:DXY`、`US:SPY`…，后台拉取并按 K 线收盘时间对齐，历史不重绘；支持 lookahead、gaps、多值元组与平均 K 线）。脚本可从剪贴板或 raw URL / GitHub Gist 链接导入，编辑器里一键复制代码分享。
+- **策略夏普比率**：`strategy(..., risk_free_rate=2.5)` 可显式指定年化无风险收益率百分数（允许负值和零）。未指定时 OpenBar 保持原有的 0% 默认值；以年化无风险收益率除以估算的年 K 线数量，从每根 K 线权益收益率的平均值中扣除，仍计算年化夏普比率。此口径与 TradingView 默认 2% 且基于月度收益的指标不同，数值不必一致。与其他标量声明相同，编译器会将经过常量折叠的布尔表达式表示为数值；请使用数值常量指定收益率。
 - **暂不支持**：`import` / 库。由编译器生成的完整清单见 [docs/pine-compatibility.md](docs/pine-compatibility.md)。
 
 ---
