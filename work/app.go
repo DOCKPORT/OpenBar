@@ -210,6 +210,7 @@ type application struct {
 	// liqsOf is where a perpetual's liquidations come from, as derivsOf; liqs
 	// are those followed, by market.
 	liqsOf func(sym string) (liqSource, bool)
+	liqNow func() time.Time // receipt and legend clock; the tests pin it
 	liqs   map[string]*liqFeed
 	// booksOf is where a market's whole order book streams from: false for
 	// one without, whose panel polls. A field, for the tests.
@@ -461,6 +462,7 @@ func newApplication(set settings, file string, bin market.Binance, post func(fun
 		noteID:         maxNoteID(set.Notes),
 		alertPrev:      map[string]float64{},
 		liqs:           map[string]*liqFeed{},
+		liqNow:         time.Now,
 		indAlertPrev:   map[int64]float64{},
 		indAlertSeen:   map[int64]bool{},
 		alertBars:      map[int64]alertBar{},
