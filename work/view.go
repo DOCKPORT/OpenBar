@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo"
 	mygostyle "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -1357,6 +1358,11 @@ func cornerButton(k palette, text, tip string, on bool) ui.Element {
 	})
 }
 
+var (
+	lockMenuIcon, _   = mygo.NewMenuIconSVG(lockIcon, true)
+	unlockMenuIcon, _ = mygo.NewMenuIconSVG(unlockIcon, true)
+)
+
 // chartMenu is the chart's right-click menu; price is where it was
 // right-clicked on the candles, NaN elsewhere. The items have IDs, as
 // Chosen matches by place and label without one, and the rows before
@@ -1365,11 +1371,12 @@ func (a *application) chartMenu(m *ui.Menu, price float64, x, y float32) {
 	st := &a.set.Chart
 	if d := a.drawingByID(a.menuDrawing); d != nil {
 		a.stackMenu(m, d.ID)
-		owner, id, label := a.cell, d.ID, "锁定画线"
+		owner, id := a.cell, d.ID
+		label, icon := "锁定画线", lockMenuIcon
 		if d.Locked {
-			label = "解锁画线"
+			label, icon = "解锁画线", unlockMenuIcon
 		}
-		m.Item(lang.T(label)).ID("lock").OnClick(func() { a.on(owner, func() { a.toggleLock(id) }) })
+		m.Item(lang.T(label)).ID("lock").Icon(icon).OnClick(func() { a.on(owner, func() { a.toggleLock(id) }) })
 		if id := d.ID; alertable(d) {
 			m.Item(lang.T("给这条线添加警报…")).ID("line-alert").OnClick(func() { a.openLineAlert(id) })
 		}
