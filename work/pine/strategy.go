@@ -1588,6 +1588,29 @@ func initStrategyBuiltins() {
 			return m.strat.grossLoss
 		})
 	}
+	builtinVars["strategy.opentrades"] = func(*compiler) cx {
+		return numX(func(m *Machine) float64 {
+			if m.strat == nil {
+				return 0
+			}
+			return float64(len(m.strat.lots))
+		})
+	}
+	builtinFuncs["strategy.opentrades.entry_price"] = &bfn{
+		params: []string{"trade_num"},
+		compile: func(c *compiler, a []cx, x *callX) (cx, error) {
+			if err := need(x, a, builtinFuncs[x.fn].params, "trade_num"); err != nil {
+				return cx{}, err
+			}
+			return numX(func(m *Machine) float64 {
+				i := a[0].f(m)
+				if m.strat != nil && i >= 0 && i < float64(len(m.strat.lots)) {
+					return m.strat.lots[int(i)].entryPrice
+				}
+				return nan
+			}), nil
+		},
+	}
 	builtinVars["strategy.closedtrades"] = func(*compiler) cx {
 		return numX(func(m *Machine) float64 {
 			if m.strat == nil {
