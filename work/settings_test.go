@@ -124,8 +124,15 @@ func TestQuickThemeToggle(t *testing.T) {
 		tt.Frame()
 		b := findBounds(t, tt, "切换到浅色主题")
 		gear := findBounds(t, tt, "图表设置")
-		if b.W != 32 || b.H != 32 || b.X+b.W != gear.X || gear.X+gear.W > width {
-			t.Fatalf("theme button %+v is not beside Settings %+v at width %v", b, gear, width)
+		rightOfTheme := b.X + b.W
+		if r, ok := tt.Find(lang.T("全屏")); ok {
+			if r.X != rightOfTheme || r.W != 32 || r.H != 32 {
+				t.Fatalf("fullscreen button %+v is not between theme and Settings at width %v", r, width)
+			}
+			rightOfTheme = r.X + r.W
+		}
+		if b.W != 32 || b.H != 32 || rightOfTheme != gear.X || gear.X+gear.W > width {
+			t.Fatalf("theme/fullscreen group %+v is not beside Settings %+v at width %v", b, gear, width)
 		}
 	}
 	click(t, tt, "切换到浅色主题")
@@ -232,8 +239,12 @@ func TestQuickThemeToggleCompactToolbar(t *testing.T) {
 	label = lang.T("切换到深色主题")
 	b := findBounds(t, tt, label)
 	g := findBounds(t, tt, lang.T("图表设置"))
-	if b.W != 32 || b.X+b.W != g.X {
-		t.Fatalf("the theme icon did not return beside Settings: %+v, %+v", b, g)
+	rightOfTheme := b.X + b.W
+	if r, ok := tt.Find(lang.T("全屏")); ok {
+		rightOfTheme = r.X + r.W
+	}
+	if b.W != 32 || rightOfTheme != g.X {
+		t.Fatalf("the theme/fullscreen icons did not return beside Settings: %+v, %+v", b, g)
 	}
 	click(t, tt, label)
 	if a.dialog || a.set.Chart.Theme != "dark" || applied != "dark" || loadSettings(a.file).Chart.Theme != "dark" {
