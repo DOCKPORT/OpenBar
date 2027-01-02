@@ -551,19 +551,25 @@ func (a *application) cellFrame(t *ui.Theme, k palette, i int, hovered *ui.Signa
 	cl := a.cells[i]
 	chart := cl.chartEl
 	favorites := modelValue(a, a.favRect)
-	top := func() float32 {
-		chart.Size().Get()
-		r := chart.Bounds()
-		at := ui.Rect{X: r.X + r.W - cl.axisWidth() - 30, Y: r.Y + 6, W: cl.axisWidth() + 30, H: 24}
-		if f := favorites.Get(); meets(at, f) {
-			return f.Y + f.H + 6 - r.Y
+	// top is where a button 24 wide, right from the chart's edge, stands clear
+	// of the floating toolbar.
+	top := func(right func() float32) func() float32 {
+		return func() float32 {
+			chart.Size().Get()
+			r := chart.Bounds()
+			at := ui.Rect{X: r.X + r.W - right() - 24, Y: r.Y + 6, W: 24, H: 24}
+			if f := favorites.Get(); meets(at, f) {
+				return f.Y + f.H + 6 - r.Y
+			}
+			return 6
 		}
-		return 6
 	}
 	if !a.phone {
-		a.syncGroupButton(t, k, cl, top, hovered)
+		right := func() float32 { return cl.axisWidth()/2 - 12 }
+		a.syncGroupButton(t, k, cl, top(right), right, hovered)
 	}
-	b := ui.ButtonBase().Hidden(func() bool { return a.maxed < 0 && !a.mobile && !hovered.Get() }).Key("maximize").Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Top(top), mygostyle.Right(func() float32 { return cl.axisWidth() + 6 }), mygostyle.Width(24), mygostyle.Height(24), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(label).Tooltip(label)
+	right := func() float32 { return cl.axisWidth() + 6 }
+	b := ui.ButtonBase().Hidden(func() bool { return a.maxed < 0 && !a.mobile && !hovered.Get() }).Key("maximize").Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Top(top(right)), mygostyle.Right(right), mygostyle.Width(24), mygostyle.Height(24), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(label).Tooltip(label)
 	b.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
 	b.Children(func() {
 		ui.Icon(icon).Style(mygostyle.Width(14), mygostyle.Height(14), mygostyle.TextColor(k.muted))
@@ -574,7 +580,7 @@ func (a *application) cellFrame(t *ui.Theme, k palette, i int, hovered *ui.Signa
 
 // syncGroupButton is a dot in the color of cl's group, or while the pointer
 // is on the chart a ring for none, and opens the menu to pick it.
-func (a *application) syncGroupButton(t *ui.Theme, k palette, cl *cell, top func() float32, hovered *ui.Signal[bool]) {
+func (a *application) syncGroupButton(t *ui.Theme, k palette, cl *cell, top, right func() float32, hovered *ui.Signal[bool]) {
 	dot := func(key func() string) {
 		col := func(none mygostyle.Color) func() mygostyle.Color {
 			return func() mygostyle.Color {
@@ -589,7 +595,7 @@ func (a *application) syncGroupButton(t *ui.Theme, k palette, cl *cell, top func
 	tip := lang.T("同步分组：同色的图表一起同步布局菜单里勾选的项")
 	open := ui.NewSignal(false)
 	group := modelValue(a, func() string { return cl.syncGroup })
-	b := ui.ButtonBase().Hidden(func() bool { return group.Get() == "" && !a.mobile && !hovered.Get() && !open.Get() }).Key("sync-group").Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Top(top), mygostyle.Right(func() float32 { return cl.axisWidth()/2 - 12 }), mygostyle.Width(24), mygostyle.Height(24), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("同步分组")).Tooltip(tip)
+	b := ui.ButtonBase().Hidden(func() bool { return group.Get() == "" && !a.mobile && !hovered.Get() && !open.Get() }).Key("sync-group").Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Top(top), mygostyle.Right(right), mygostyle.Width(24), mygostyle.Height(24), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("同步分组")).Tooltip(tip)
 	b.Style(mygostyle.Background(a.set.Chart.Background.or(k.bg)), mygostyle.Hover(mygostyle.Background(k.hover)))
 	b.Children(func() { dot(group.Get) })
 	b.OnClick(func() { open.Set(!open.Peek()) })
