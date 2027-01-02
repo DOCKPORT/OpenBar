@@ -74,7 +74,7 @@ func (a *application) openSettings() {
 	a.refreshKlineCache()
 	defer a.publishUI()
 	a.before, a.editing, a.dialog = a.set.Chart, true, true
-	for _, c := range a.cells {
+	for _, c := range a.allCells() {
 		c.beforeBars = new(c.barStyle())
 	}
 	a.oandaBefore = a.set.Oanda
@@ -110,7 +110,10 @@ func (a *application) openSettingsPage(label string) {
 func (a *application) closeSettings(keep bool) {
 	defer a.publishUI()
 	a.editing, a.dialog = false, false
-	for _, c := range a.cells {
+	for _, c := range a.allCells() {
+		if c.beforeBars == nil { // opened since, from the menu or the API
+			continue
+		}
 		if !keep {
 			c.putBarStyle(*c.beforeBars)
 			c.repaintData()

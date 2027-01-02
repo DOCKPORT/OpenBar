@@ -231,7 +231,7 @@ func (a *application) renameWorkspace(name string) {
 func (a *application) newWorkspace(name string) {
 	c := a.activeCell()
 	a.loadWorkspace(workspace{Name: strings.TrimSpace(name), Sync: defaultSettings().Sync,
-		Charts: []chartSettings{{Symbol: c.symbol, Interval: c.interval}}})
+		Charts: []chartSettings{{Symbol: c.symbol, Interval: c.interval, barStyle: c.saved().barStyle}}})
 	a.saveWorkspace(name)
 }
 

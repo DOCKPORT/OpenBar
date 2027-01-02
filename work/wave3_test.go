@@ -292,6 +292,14 @@ func TestChartTypeMenu(t *testing.T) {
 	if a.cells[0].barType != "" || a.cells[1].barType != "line" {
 		t.Fatal("cancel changed the split charts")
 	}
+	// A tab opened from the menu while the settings show takes the type too.
+	openSettings(t, tt, "K线")
+	a.addTab(tabSettings{})
+	tt.Frame()
+	click(t, tt, "取消")
+	if a.barType != "line" {
+		t.Fatalf("the new tab's type %q", a.barType)
+	}
 }
 
 // ↩ and ↪ take back and do again the drawings' changes, as ⌘Z does; with
