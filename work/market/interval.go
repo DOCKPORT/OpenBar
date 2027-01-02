@@ -104,6 +104,28 @@ func (iv Interval) bucket(t int64, loc *time.Location, weekdays bool) int64 {
 	return day.UnixMilli() + (t-day.UnixMilli())/size*size
 }
 
+// Starts tells when the bar of iv holding a time opens on loc's clock, for a
+// market trading round the clock.
+func (iv Interval) Starts(loc *time.Location) func(t int64) int64 {
+	return func(t int64) int64 { return iv.bucket(t, loc, false) }
+}
+
+// Starts tells when the bar of iv holding a time opens, in's sessions kept:
+// eth and rth are ScheduleFor's. Hours of China's futures and biquote's are
+// cut by the clock, whatever the session.
+func (in Instrument) Starts(iv Interval, eth, rth bool) func(t int64) int64 {
+	if iv.Intraday() {
+		if IsCnFuture(in.ID) || IsBiquote(in.ID) {
+			return iv.Starts(time.UTC)
+		}
+		if s := ScheduleFor(in.ID, iv.Key(), eth, rth); s.Active() {
+			return s.starts()
+		}
+	}
+	starts, _ := historyBuckets(iv, in)
+	return starts
+}
+
 // A grouping is how a feed with no bars of iv makes them: n of its base
 // bars each, by iv's buckets on loc's clock, each bar's open moved on by
 // shift first, days counted on weekdays only where weekdays says.

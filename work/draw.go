@@ -878,7 +878,7 @@ func (a *application) drawChartBase(p *ui.Painter, r ui.Rect, k palette, hx, hy 
 		if st.BreakWidth%2 == 0 {
 			at = snap // an even width is sharp on a pixel's edge
 		}
-		for _, b := range dayBreaks(bars, from, to, ivMs, a.dayOf()) {
+		for _, b := range dayBreaks(bars, from, to, ivMs, a.periodStart("1d")) {
 			xx := at(plot.X + v.x(b.i, plot.W, n) + (b.frac-0.5)*v.spacing)
 			if xx >= plot.X && xx <= plot.X+plot.W {
 				dash(p, xx, plot.Y, xx, bottom, w, col, st.BreakStyle)

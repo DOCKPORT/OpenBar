@@ -316,7 +316,7 @@ func (st style) loc() *time.Location {
 	return l
 }
 
-// breakLoc is the zone whose midnight begins a day for the day lines.
+// breakLoc is the zone whose midnight begins a day for the changes.
 func (st style) breakLoc() *time.Location {
 	if st.BreakZone == "utc" {
 		return time.UTC

@@ -2601,21 +2601,22 @@ func (a *application) countsDown(ivMs int64) bool {
 // delay is how late the market on the chart comes.
 func (a *application) delay() time.Duration { return a.feedMeta(a.symbol).Delay }
 
-// dayOf is when the day holding a time began, for the day lines: a stock's
-// or a future's session (9:30 or 18:00 the evening before, New York time),
-// a metal's quoted by OANDA or biquote (18:00 in New York too), a pair's
-// midnight as the settings say.
-func (a *application) dayOf() func(int64) int64 {
-	if a.interval == intradayKey {
-		return a.intradayDayOf() // 分时's day is the one its bars are of
-	}
+// periodStart is when the market's bar of the interval key holding a time
+// opens, for the separators: a stock's or a future's by its sessions, a
+// pair's by UTC's clock. An MT5 broker's day is not known here: 一天的起点
+// says it.
+func (a *application) periodStart(key string) func(int64) int64 {
+	iv, _ := market.ParseInterval(key)
 	if in, ok := a.daySession(a.symbol); ok {
-		return in.SessionStart
+		return in.Starts(iv, a.eth(), a.rth())
 	}
-	return midnights(a.set.Chart.breakLoc())
+	if market.IsMT5(a.symbol) && a.interval != intradayKey {
+		return iv.Starts(a.set.Chart.breakLoc())
+	}
+	return iv.Starts(time.UTC)
 }
 
-// daySession is the market's session, for the day lines and 分时: the
+// daySession is the market's session, for the separators and 分时: the
 // exchanges OpenBar knows, and the metals, index CFDs and pairs OANDA and
 // biquote quote.
 func daySession(sym string) (market.Instrument, bool) {

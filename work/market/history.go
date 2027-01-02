@@ -93,13 +93,8 @@ func (h History) months(code string) []historyMonth {
 func historyBuckets(iv Interval, in Instrument) (func(t int64) int64, bool) {
 	start := in.SessionStart
 	loc := in.clock()
-	// opens is 18:00 the evening before the day y-m-d.
-	opens := func(y int, m time.Month, d int) int64 {
-		if in.Loc != nil {
-			return time.Date(y, m, d, int(in.Opens/time.Hour), int(in.Opens%time.Hour/time.Minute), 0, 0, loc).UnixMilli()
-		}
-		return time.Date(y, m, d-1, 18, 0, 0, 0, newYork).UnixMilli()
-	}
+	// opens is when the session of the day y-m-d began.
+	opens := func(y int, m time.Month, d int) int64 { return start(time.Date(y, m, d, 12, 0, 0, 0, loc).UnixMilli()) }
 	switch {
 	case iv.Unit == 's':
 		return nil, false
@@ -125,8 +120,11 @@ func historyBuckets(iv Interval, in Instrument) (func(t int64) int64, bool) {
 	}
 	day := func(t int64) time.Time {
 		d := time.UnixMilli(start(t)).In(loc)
-		if in.Loc == nil {
-			return d.Add(12 * time.Hour)
+		if in.Loc == nil || IsCnFuture(in.ID) {
+			d = d.Add(12 * time.Hour)
+		}
+		for IsCnFuture(in.ID) && (d.Weekday() == time.Saturday || d.Weekday() == time.Sunday) {
+			d = d.AddDate(0, 0, 1) // Friday's night is of Monday
 		}
 		return d
 	}

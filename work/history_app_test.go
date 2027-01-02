@@ -185,7 +185,7 @@ func TestHistoryConfiguredSessionApp(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := a.dayOf()(from.Add(3 * time.Hour).UnixMilli()); got != from.UnixMilli() {
+	if got := a.periodStart("1d")(from.Add(3 * time.Hour).UnixMilli()); got != from.UnixMilli() {
 		t.Fatalf("chart day %v", time.UnixMilli(got).In(loc))
 	}
 	env, _ := a.indEnvFor(a.symbol, 3600000, true)

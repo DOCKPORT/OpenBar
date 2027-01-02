@@ -72,8 +72,9 @@ func lineColumns(img *image.RGBA, a *application, c s.Color) (xs []int) {
 	return xs
 }
 
-// The day lines go on the left edge of the first bar of each day, in the
-// chart's zone or UTC's, and only on bars under a day, when turned on.
+// The day lines go on the left edge of the bar each daily bar opens with,
+// midnight UTC for a pair whatever 一天的起点 says, and only on bars under a
+// day, when turned on.
 func TestDayLines(t *testing.T) {
 	a := testApp()
 	st := &a.set.Chart
@@ -103,7 +104,7 @@ func TestDayLines(t *testing.T) {
 	for _, c := range []struct {
 		zone   string
 		offset int64
-	}{{"", 8}, {"utc", 0}} {
+	}{{"", 0}, {"utc", 0}} {
 		st.BreakZone = c.zone
 		a.publishUI()
 		tt.Frame()
@@ -148,7 +149,7 @@ func TestMetalDayLines(t *testing.T) {
 				bars = append(bars, market.Bar{T: h.UnixMilli()})
 			}
 		}
-		got := dayBreaks(bars, 0, len(bars)-1, 3_600_000, a.dayOf())
+		got := dayBreaks(bars, 0, len(bars)-1, 3_600_000, a.periodStart("1d"))
 		if len(got) != 3 {
 			t.Fatalf("%s: day breaks %v", sym, got)
 		}
@@ -209,7 +210,7 @@ func TestSpotDayLines(t *testing.T) {
 				bars = append(bars, market.Bar{T: h.UnixMilli()})
 			}
 		}
-		got := dayBreaks(bars, 0, len(bars)-1, 3_600_000, a.dayOf())
+		got := dayBreaks(bars, 0, len(bars)-1, 3_600_000, a.periodStart("1d"))
 		if len(got) != 3 {
 			t.Fatalf("%s: day breaks %v", sym, got)
 		}
@@ -240,7 +241,7 @@ func TestSpotDayLines(t *testing.T) {
 					bars = append(bars, market.Bar{T: time.Date(2026, 12, d, 1+h, 0, 0, 0, time.UTC).UnixMilli()})
 				}
 			}
-			got := dayBreaks(bars, 0, len(bars)-1, 3_600_000, a.dayOf())
+			got := dayBreaks(bars, 0, len(bars)-1, 3_600_000, a.periodStart("1d"))
 			if len(got) != 2 {
 				t.Fatalf("%s: day breaks %v", sym, got)
 			}
@@ -270,7 +271,7 @@ func TestSpotDayLines(t *testing.T) {
 		a := testApp()
 		a.symbol = c.sym
 		want := time.Date(2026, 12, 15, 0, 0, 0, 0, c.loc).UnixMilli()
-		if got := a.dayOf()(at); got != want {
+		if got := a.periodStart("1d")(at); got != want {
 			t.Errorf("%s: day opens at %s, want %s", c.sym, time.UnixMilli(got).UTC(), time.UnixMilli(want).UTC())
 		}
 		if got := a.intradayDayOf()(at); got != want {
@@ -289,7 +290,7 @@ func TestSpotDayLines(t *testing.T) {
 	for _, sym := range []string{"Biquote:XAUUSD", "Biquote:US30", "Oanda:XAUUSD", "Oanda:SPX500USD"} {
 		a := testApp()
 		a.symbol = sym
-		if got := a.dayOf()(at); got != open {
+		if got := a.periodStart("1d")(at); got != open {
 			t.Errorf("%s: day opens at %s, want %s", sym, time.UnixMilli(got).UTC(), time.UnixMilli(open).UTC())
 		}
 		if got := a.intradayDayOf()(at); got != open {
@@ -317,7 +318,7 @@ func TestSpotDayLines(t *testing.T) {
 	} {
 		a := testApp()
 		a.symbol = c.sym
-		if got := a.dayOf()(at); got != londonOpen {
+		if got := a.periodStart("1d")(at); got != londonOpen {
 			t.Errorf("%s: day opens at %s, want %s", c.sym, time.UnixMilli(got).UTC(), time.UnixMilli(londonOpen).UTC())
 		}
 		if got := a.intradayDayOf()(at); got != londonOpen {

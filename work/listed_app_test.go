@@ -139,7 +139,7 @@ func TestListedOnTheChart(t *testing.T) {
 	}
 	sh, _ := time.LoadLocation("Asia/Shanghai")
 	t0 := time.Date(2026, 10, 29, 14, 0, 0, 0, sh).UnixMilli()
-	if got := a.dayOf()(t0); got != time.Date(2026, 10, 29, 9, 30, 0, 0, sh).UnixMilli() {
+	if got := a.periodStart("1d")(t0); got != time.Date(2026, 10, 29, 9, 30, 0, 0, sh).UnixMilli() {
 		t.Fatalf("Shanghai's day begins at %s", time.UnixMilli(got).In(sh))
 	}
 	if a.countsDown(86_400_000) || !a.countsDown(3_600_000) {
@@ -276,7 +276,7 @@ func TestForexOnTheChart(t *testing.T) {
 	london, _ := time.LoadLocation("Europe/London")
 	for _, d := range []time.Time{time.Date(2026, 11, 27, 21, 0, 0, 0, london), time.Date(2026, 7, 3, 0, 30, 0, 0, london)} {
 		midnight := time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, london).UnixMilli()
-		if got := a.dayOf()(d.UnixMilli()); got != midnight {
+		if got := a.periodStart("1d")(d.UnixMilli()); got != midnight {
 			t.Fatalf("the day holding %s begins at %s", d, time.UnixMilli(got).In(london))
 		}
 		// Its minutes: the whole day from midnight, nothing of the day before.
