@@ -537,34 +537,37 @@ type streamAlertState struct {
 	closed bool
 }
 
+type alertPass int
+
+const (
+	allChartAlerts alertPass = iota
+	pineOnly
+	exceptPine
+)
+
 // Some feeds (including Bitget) never mark a bar closed. On rollover,
 // evaluate the last observed bar as confirmed before checking the new one.
 func (a *application) checkStreamIndicatorAlerts(sym, iv string, bars []market.Bar, t int64, closed bool, state *streamAlertState) {
 	n := len(bars)
-	if n == 0 || bars[n-1].T != t {
-		return // a late update must not confirm the newer bar
+	if n == 0 {
+		return
 	}
-	if t != state.t {
-		if n > 1 && state.t != 0 && !state.closed && bars[n-2].T == state.t {
-			a.checkIndicatorAlertsAt(sym, iv, bars[:n-1], true, true)
-		}
-		*state = streamAlertState{t: t}
+	if bars[n-1].T != t || state.closed && state.t == t {
+		a.checkIndicatorAlertsAt(sym, iv, bars, closed, exceptPine)
+		return
 	}
-	if state.closed && !closed {
-		return // an already confirmed bar cannot become open again
+	if n > 1 && state.t != 0 && !state.closed && bars[n-2].T == state.t {
+		a.checkIndicatorAlertsAt(sym, iv, bars[:n-1], true, pineOnly)
 	}
-	state.closed = state.closed || closed
+	*state = streamAlertState{t: t, closed: closed}
 	a.checkIndicatorAlerts(sym, iv, bars, closed)
 }
 
 func (a *application) checkIndicatorAlerts(sym, iv string, bars []market.Bar, closed bool) {
-	a.checkIndicatorAlertsAt(sym, iv, bars, closed, false)
+	a.checkIndicatorAlertsAt(sym, iv, bars, closed, allChartAlerts)
 }
 
-func (a *application) checkIndicatorAlertsAt(sym, iv string, bars []market.Bar, closed, inferred bool) {
-	if len(bars) == 0 {
-		return
-	}
+func (a *application) checkIndicatorAlertsAt(sym, iv string, bars []market.Bar, closed bool, pass alertPass) {
 	if a.indAlertPrev == nil {
 		a.indAlertPrev = map[int64]float64{}
 	}
@@ -580,11 +583,14 @@ func (a *application) checkIndicatorAlertsAt(sym, iv string, bars []market.Bar, 
 		if !al.Active || !al.onChart() || al.Symbol != sym || !a.checkedOn(al, iv) {
 			continue
 		}
-		if inferred && (al.Drawing != 0 || !slices.ContainsFunc(al.parts(), func(p alertPart) bool {
-			kind, ok := kindOf(p.IndKind)
-			return ok && kind.script != nil
-		})) {
-			continue
+		if pass != allChartAlerts {
+			pineAlert := al.Drawing == 0 && al.List == "" && slices.ContainsFunc(al.parts(), func(p alertPart) bool {
+				kind, ok := kindOf(p.IndKind)
+				return ok && kind.script != nil
+			})
+			if pineAlert != (pass == pineOnly) {
+				continue
+			}
 		}
 		triggered, extraMsg := false, ""
 		if al.multi() || al.Drawing != 0 {
