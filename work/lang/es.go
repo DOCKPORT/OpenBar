@@ -2626,6 +2626,7 @@ var es = map[string]string{
 	"timeframe.change 要写固定的周期，如 \"D\"":                                  "timeframe.change toma un intervalo fijo, como \"D\"",
 	"保护跟踪 %s · 已保护 %s / %s · %s":                                        "Seguimiento de protección %s · cubierto %s / %s · %s",
 	"可用保证金不够，开不了新仓":                                                     "No queda margen suficiente para abrir otra posición",
+	"还没回放到开仓的时间，平不了这笔持仓":                                                "La repetición aún no ha llegado a la entrada de esta posición, así que no se puede cerrar",
 	"右边有好几个值，要写成 [a, b] = …":                                            "Varios valores a la derecha: escribe [a, b] =…",
 	"在这个价格添加警报或水平线":                                                     "Añade una alerta o una línea horizontal a este precio",
 	"找不到这个交易账户，请检查账户 ID":                                                "Cuenta de trading no encontrada; comprobar el ID de la cuenta",

@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"math"
+	"slices"
 	"sort"
 	"strconv"
 
@@ -27,13 +28,24 @@ func (a *application) replayOrder(side int) {
 	}
 }
 
-// replayFlatten closes every position at the replay's price now.
+// replayFlatten closes every position at the replay's price now, and says so
+// where one is left, the replay being before its entry.
 func (a *application) replayFlatten() {
 	defer a.publishUI()
 	if !a.replay.active || len(a.bars) == 0 {
 		return
 	}
-	a.replay.sim.closeAll("", 0, a.bars[len(a.bars)-1].C, a.replayAt(), exitManual)
+	sim := &a.replay.sim
+	sim.closeAll("", 0, a.bars[len(a.bars)-1].C, a.replayAt(), exitManual)
+	if slices.ContainsFunc(sim.Positions, sim.ahead) {
+		a.notifyAhead()
+	}
+}
+
+// notifyAhead says why a position does not close: the replay is before its
+// entry.
+func (a *application) notifyAhead() {
+	a.notify(lang.T("还没回放到开仓的时间，平不了这笔持仓"), "")
 }
 
 // holding is what the account holds, to tell a change of it.

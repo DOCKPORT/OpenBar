@@ -1836,6 +1836,7 @@ var en = map[string]string{
 	"全部平仓": "Close all",
 	"按当前回放收盘价平掉全部持仓；单笔平仓点图上持仓标签的 ×": "Close every position at the current replay close; close one with the × on its chart tag",
 	"可用保证金不够，开不了新仓":                 "Not enough margin left to open another position",
+	"还没回放到开仓的时间，平不了这笔持仓":            "The replay has not reached this position's entry yet, so it cannot close",
 	"%d笔持仓 %s":   "%d positions %s",
 	"同步回放":       "Synced replay",
 	"跟随 %s 图表回放": "Following the %s chart's replay",
