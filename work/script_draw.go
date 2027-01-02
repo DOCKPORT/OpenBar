@@ -1025,6 +1025,9 @@ func drawLabel(p *ui.Painter, r ui.Rect, lb pine.Label, x, y float32, pane bool)
 	sz := shapeSizes[min(max(lb.Size, 0), len(shapeSizes)-1)]
 	if lb.Style == pine.ShapeCircle { // by the label's font, as TradingView: 22 at size.tiny
 		sz = 2*fs + 4
+		if lb.Size == 0 { // size.auto, whose text is 0 high there: 7 across
+			sz = 7
+		}
 	}
 	// A label reaches at most its box, its tip and its shape from its point.
 	if reach := bw + tip + sz; x+reach < r.X || x-reach > r.X+r.W {
