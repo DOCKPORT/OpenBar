@@ -300,6 +300,9 @@ func (a *application) skin(c *ui.Context) skin {
 
 // shortcuts are a window's keys.
 func (a *application) shortcuts() {
+	// First, as MyGo runs the last shortcut made of a key: every other Esc
+	// comes before the one leaving full screen.
+	a.fullScreenShortcuts()
 	w := a.chartWindow
 	replayKeys := modelValue(a, func() [3]bool { return [3]bool{a.replay.active, a.replay.picking, a.modalOpen() || a.typing()} })
 	ui.DynamicOn(replayKeys.Get, func([3]bool) { a.in(w, a.replayShortcuts) })
@@ -406,6 +409,9 @@ func (a *application) toolbar(t *ui.Theme, k palette) {
 			if a.bar.fold < foldTheme {
 				a.themeButton(t, k)
 			}
+			if a.mobile || a.bar.fold < foldMore {
+				a.fullscreenButton(t, k)
+			}
 			a.gearButton(t, k)
 			type streamStatus struct {
 				state  int
@@ -441,7 +447,7 @@ func (a *application) toolbarLeft(t *ui.Theme, k palette) {
 	divider(k)
 	a.intervalBar(t, k)
 	divider(k)
-	ui.DynamicOn(modelValue(a, func() string { return a.set.Chart.Type }).Get, func(string) { a.chartTypeButton(t, k) })
+	ui.DynamicOn(modelValue(a, a.chartType).Get, func(string) { a.chartTypeButton(t, k) })
 	divider(k)
 	if hasSessions(a.symbol) { // ETH or RTH
 		ui.DynamicOn(modelValue(a, func() bool {
@@ -698,6 +704,8 @@ func (a *application) feedTip(sym string) string {
 	switch {
 	case market.IsHistory(sym):
 		return lang.T("来自本机 history 文件夹里的分钟线，不是实时行情")
+	case market.IsCanada(sym):
+		return lang.T("Yahoo Finance 行情，数据可能延迟")
 	case m.Delay > 0 && market.TwelveServes(sym):
 		return lang.F("行情来自 %s，延迟 %d 分钟：%s的免费行情都晚到，价格是交易所的真实成交。在「设置 › 数据源」填上 Twelve Data API Key 可以换成实时行情", src, mins, lateWhat(sym))
 	case m.Delay > 0:
@@ -717,6 +725,8 @@ func (a *application) streamState(t *ui.Theme, k palette) (string, mygostyle.Col
 	switch {
 	case a.err != "" && len(a.bars) == 0:
 		text, col = lang.T("加载失败"), k.down
+	case a.stream == live && market.IsCanada(a.symbol):
+		text, col = "Yahoo Finance", k.amber
 	case a.stream == live && market.IsHistory(a.symbol):
 		text, col = lang.T("本地历史"), k.amber
 	case a.stream == live && a.feedMeta(a.symbol).Days:
@@ -1439,6 +1449,7 @@ func (a *application) chartMenu(m *ui.Menu, price float64, x, y float32) {
 			a.maximize(slices.Index(a.cells, a.cell))
 		})
 	}
+	m.Item(lang.T("全屏")).ID("fullscreen").Checked(a.chartWindow.fullScreen).OnClick(a.toggleFullScreen)
 	m.Separator()
 	m.Item(lang.T("自动缩放价格")).ID("autoscale").Checked(!a.scale.manual).OnClick(func() {
 		if a.scale.manual {
@@ -2226,10 +2237,19 @@ func (a *application) priceText(sym string, p float64) string {
 
 // commaPrice is priceText with its thousands apart, as the watchlist, the
 // top bar and the market's detail read: 80,076.68.
-func (a *application) commaPrice(sym string, p float64) string { return commas(a.priceText(sym, p)) }
+func (a *application) commaPrice(sym string, p float64) string {
+	price := commas(a.priceText(sym, p))
+	if market.IsTreasury(sym) {
+		return price + "%"
+	}
+	return price
+}
 
 // signedPrice is a move in price, signed: +7.22, -214.50.
 func (a *application) signedPrice(sym string, d float64) string {
+	if market.IsTreasury(sym) {
+		return lang.Signed(fmt.Sprintf("%+.0f bp", d*100))
+	}
 	if d < 0 {
 		return lang.Signed("-" + a.commaPrice(sym, -d))
 	}

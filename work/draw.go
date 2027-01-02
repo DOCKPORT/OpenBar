@@ -923,11 +923,11 @@ func (a *application) drawChartBase(p *ui.Painter, r ui.Rect, k palette, hx, hy 
 			lh = 34
 		}
 		basePrice := 0.0
-		if st.Type == "baseline" {
+		if a.chartType() == "baseline" {
 			basePrice = baselineLevel(bars, from, to)
 		}
 		lastCol := a.barInkColor(bars, n-1, k)
-		switch st.Type {
+		switch a.chartType() {
 		case "line", "area":
 			lastCol = st.Line.or(k.accent)
 		case "baseline":
@@ -1368,7 +1368,7 @@ func (a *application) drawBars(p *ui.Painter, plot ui.Rect, k palette, bars []ma
 			i = j + 1
 		}
 	}
-	switch st.Type {
+	switch a.chartType() {
 	case "line", "area":
 		col := st.Line.or(k.accent)
 		// One bar past each edge, so the line runs off the plot.
@@ -1485,11 +1485,21 @@ func (a *application) legendSpans(k palette, i int) (title, spans []ui.Span) {
 		if st.Type == "renko" && brickSize > 0 {
 			title = append(title, ui.Span{Text: "  ·  " + lang.T("砖形图") + " " + formatPrice(brickSize, d), Style: mygostyle.Of(mygostyle.FontSize(12), mygostyle.TextColor(k.muted))})
 		}
-		if st.Type == "footprint" {
+		if a.chartType() == "footprint" {
 			if hint := a.fpHint(); hint != "" {
 				title = append(title, ui.Span{Text: "  ·  " + hint, Style: mygostyle.Of(mygostyle.FontSize(12), mygostyle.TextColor(k.muted))})
 			}
 		}
+	}
+	if market.IsTreasury(a.symbol) {
+		if st.Values {
+			spans = append(spans, span(formatPrice(b.C, d)+"%    ", 12, k.text, 0))
+		}
+		if st.Change && i > 0 {
+			move := b.C - bars[i-1].C
+			spans = append(spans, span(a.signedPrice(a.symbol, move), 12, k.move(move), 0))
+		}
+		return title, spans
 	}
 	if st.Values {
 		col := a.barInkColor(bars, i, k)

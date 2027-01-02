@@ -188,7 +188,7 @@ func (a *application) phoneHeader(t *ui.Theme, k palette, wide bool) {
 		return head{a.symbol, last, chg, ok, moved}
 	})
 	phoneBar(phoneHeadH, mygostyle.Of(mygostyle.BorderColor(k.line), mygostyle.BorderWidth(0, 0, 1, 0))).Children(func() {
-		ui.Row().Key("phone-head").Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(mygostyle.Fill), mygostyle.Padding(mygostyle.Pad(0, 4, 0, 8).Logical()), mygostyle.Align(mygostyle.Center)).Children(func() {
+		ui.Row().Key("phone-head").Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(mygostyle.Fill), mygostyle.Padding(mygostyle.Pad(0, 4, 0, 8).Logical()), mygostyle.Gap(2), mygostyle.Align(mygostyle.Center)).Children(func() {
 			b := ui.ButtonBase().Key("phone-symbol").Style(mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.Height(phoneHeadH-6), mygostyle.Padding(0, 4), mygostyle.Radius(6)).Label(lang.T("切换品种"))
 			b.OnClick(func() { a.openSymSearch("") })
 			b.Children(func() {
@@ -221,8 +221,9 @@ func (a *application) phoneHeader(t *ui.Theme, k palette, wide bool) {
 			if wide {
 				a.intervalBar(t, k)
 			}
-			ui.DynamicOn(modelValue(a, func() string { return a.set.Chart.Type }).Get, func(string) { a.chartTypeButton(t, k) })
+			ui.DynamicOn(modelValue(a, a.chartType).Get, func(string) { a.chartTypeButton(t, k) })
 			a.indicatorsButton(t, k)
+			a.fullscreenButton(t, k)
 			more := ui.ButtonBase().Key("phone-more").Style(mygostyle.Width(36), mygostyle.Height(36), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6)).Label(lang.T("更多功能"))
 			more.Children(func() {
 				ui.Icon(phoneMoreIcon).Style(mygostyle.Width(20), mygostyle.Height(20), mygostyle.TextColor(t.Text))
@@ -249,6 +250,7 @@ func (a *application) phoneMoreMenu(m *ui.Menu) {
 		m.Item(name).Checked(on).Disabled(a.intervalMs() >= 86_400_000).OnClick(a.switchSession)
 	}
 	m.Item(lang.T("价格警报")).OnClick(func() { a.openAlerts(0) })
+	m.Item(lang.T("全屏")).Checked(a.chartWindow.fullScreen).OnClick(a.toggleFullScreen)
 	r := &a.replay
 	replay := "回放"
 	if r.active || r.picking {
@@ -294,6 +296,7 @@ func (a *application) phoneIntervals(t *ui.Theme, k palette) {
 func (a *application) phoneWatchPage(t *ui.Theme, k palette) {
 	ui.Column().Key("phone-watch").Style(mygostyle.Width(mygostyle.Fill), mygostyle.Grow(1), mygostyle.MinHeight(0), mygostyle.Background(k.bg)).Children(func() {
 		a.watchBarWith(t, k, func() {
+			a.fullscreenButton(t, k)
 			ui.Show(modelValue(a, a.hasGoogleAccount).Get, func() {
 				a.accountButton(t, k)
 			})

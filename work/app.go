@@ -63,6 +63,7 @@ type application struct {
 	tdw       market.Tadawul    // the Saudi Exchange's shares and TASI, from CNBC
 	caps      market.CryptoCap  // the coins' market caps, from CoinMarketCap
 	dse       market.DSE        // Dhaka's shares and indices, from DSE Intelligence
+	fred      market.Treasury   // US Treasury yields, from FRED
 	postModel func(func())      // dispatch on the main thread without requesting a window frame
 	post      func(func())      // runs fn on the main thread
 	spawn     func(func())      // starts background work; the tests drop it
@@ -120,6 +121,7 @@ type application struct {
 	island                                islandSide
 	edges                                 phoneEdges // as the chart drawn has them: chartEdges
 	phone                                 bool       // the window is laid out as a phone's
+	fullHinted                            bool       // how to leave full screen was told this run
 	phoneWatch                            bool       // a phone's screen shows the watchlist, not the chart
 	phoneDraw                             bool       // a phone's row of drawing tools is up
 	watchBand                             ui.Rect    // the watchlist's band under the charts, as the last frame had it
@@ -441,6 +443,7 @@ func newApplication(set settings, file string, bin market.Binance, post func(fun
 		twelve: market.TwelveData{HTTP: bin.HTTP, Key: set.TwelveData.key()},
 		dps:    market.PSX{HTTP: bin.HTTP},
 		dse:    market.DSE{HTTP: bin.HTTP},
+		fred:   market.Treasury{HTTP: bin.HTTP},
 		caps:   market.CryptoCap{HTTP: bin.HTTP},
 		iss:    market.MOEX{HTTP: bin.HTTP},
 		tw:     market.Taiwan{},
@@ -1541,6 +1544,10 @@ func (a *application) foundFor(query string) *foundCache {
 			if in, ok := market.B3Share(q); ok { // a B3 ticker: petr4
 				local = slices.Concat(local, []market.Instrument{in})
 			}
+			if in, ok := market.CanadaShare(q); ok {
+				in.Alias = strings.ReplaceAll(q, "-", "")
+				local = slices.Concat(local, []market.Instrument{in})
+			}
 			if in, ok := market.EuShare(q); ok { // a European ticker: sap.de, XETR:SAP
 				in.Alias = q // found by the ticker as it was written
 				local = slices.Concat(local, []market.Instrument{in})
@@ -1891,7 +1898,7 @@ func (a *application) searchUS(query string) {
 func (a *application) wholeCode(q string) bool {
 	return slices.ContainsFunc(a.foundFor(q).hits, func(t market.Ticker) bool {
 		_, code, _ := strings.Cut(t.Symbol, ":")
-		return strings.EqualFold(code, q) && (market.IsUSStock(t.Symbol) || market.IsEurope(t.Symbol))
+		return strings.EqualFold(code, q) && (market.IsUSStock(t.Symbol) || market.IsEurope(t.Symbol) || market.IsCanada(t.Symbol))
 	})
 }
 
@@ -2016,7 +2023,7 @@ var popularByID = func() map[string]market.Instrument {
 // localMarkets are the markets the search finds without asking anyone,
 // beside the pairs and the stocks: the futures, the currency pairs and the
 // indices, by code and by Chinese name.
-var localMarkets = slices.Concat(market.Futures, market.CnFutures, market.Forex, market.Indices, market.Europe)
+var localMarkets = slices.Concat(market.Futures, market.CnFutures, market.Forex, market.Indices, market.Europe, market.Canada)
 
 // feedOf is where sym's bars come from: Twelve Data, with the user's key,
 // for the pairs and the markets Yahoo has late; Sina for US stocks when the
@@ -2058,6 +2065,8 @@ func (a *application) feedOf(sym string) market.Feed {
 		return a.tdw
 	case market.IsDSE(sym):
 		return a.dse
+	case market.IsTreasury(sym):
+		return &a.fred
 	case market.IsCryptoCap(sym):
 		return a.caps
 	}
@@ -2118,7 +2127,7 @@ func (a *application) barFeedFor(sym, iv string) market.Feed {
 	f := a.barFeedOf(sym)
 	// MT5's are on this computer already, and what is kept of them would
 	// outlive a change of broker or of its server time; so are HIST:'s.
-	if a.icons.dir != "" && !market.IsMT5(sym) && !market.IsHistory(sym) {
+	if a.icons.dir != "" && !market.IsMT5(sym) && !market.IsHistory(sym) && !market.IsTreasury(sym) {
 		a.syncKlinePolicy()
 		a.klines.setLimitMB(a.set.KlineCacheMB)
 		source, kind, profile := a.klineProfile(sym)
@@ -2187,6 +2196,8 @@ func byFeed(names []string) (groups [][]string) {
 			return "tadawul"
 		case market.IsDSE(n):
 			return "dse"
+		case market.IsTreasury(n):
+			return "fred"
 		case market.IsCryptoCap(n):
 			return "cryptocap"
 		}
@@ -2204,7 +2215,7 @@ func byFeed(names []string) (groups [][]string) {
 	for _, ex := range market.Exchanges {
 		order = append(order, ex.Name, ex.Name+".P")
 	}
-	for _, s := range append(order, "yahoo", "taiwan", "east", "cnfuture", "oanda", "biquote", "exness", "mt5", "psx", "moex", "tadawul", "dse", "cryptocap") {
+	for _, s := range append(order, "yahoo", "taiwan", "east", "cnfuture", "oanda", "biquote", "exness", "mt5", "psx", "moex", "tadawul", "dse", "fred", "cryptocap") {
 		if g := by[s]; len(g) > 0 {
 			groups = append(groups, g)
 		}
@@ -2483,6 +2494,9 @@ func (a *application) names(sym string) (base, quote string) {
 		return s.Base, s.Quote
 	}
 	if in, ok := a.instrumentOf(sym); ok {
+		if market.IsCanada(sym) {
+			return in.Code, in.Currency
+		}
 		return in.Code, ""
 	}
 	if code, ok := strings.CutPrefix(sym, "EXNESS:"); ok { // the account's own code: XAUUSD, XAUUSDm
@@ -2767,7 +2781,7 @@ func lateWhat(sym string) string {
 // Yahoo, are all 0.
 func hasVolume(sym string) bool {
 	in, _ := market.InstrumentOf(sym)
-	return !in.FX
+	return !in.FX && !market.IsTreasury(sym)
 }
 
 // volumeUnit is what a bar's volume counts: coins, contracts or shares.

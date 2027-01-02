@@ -139,7 +139,11 @@ func (a *application) history() market.History {
 // the history folder is an offline dataset, edited while OpenBar is closed.
 func (a *application) instrumentOf(sym string) (market.Instrument, bool) {
 	if !market.IsHistory(sym) {
-		return market.InstrumentOf(sym)
+		in, ok := market.InstrumentOf(sym)
+		if market.IsCanada(sym) && a.infos[sym].Quote != "" {
+			in.Currency = a.infos[sym].Quote
+		}
+		return in, ok
 	}
 	h := a.history()
 	key := h.Dir + "\x00" + sym

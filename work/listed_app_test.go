@@ -193,8 +193,8 @@ func TestSearchFindsListed(t *testing.T) {
 		{"usdron", nil, []string{"FX:USDRON"}},
 		{"usd/ron", nil, []string{"FX:USDRON"}},
 		{"eurron", nil, []string{"FX:EURRON"}},
-		{"spx", nil, []string{"TVC:SPX", "BVB:SPX", "LSE:CSPX"}},               // the index, Bucharest's SPX, and the UCITS fund holding it in its code
-		{"s&p", nil, []string{"TVC:SPX", "XETR:SXR8", "LSE:CSPX", "LSE:VUAA"}}, // the index, then the S&P 500 UCITS ETFs
+		{"spx", nil, []string{"TVC:SPX", "BVB:SPX", "LSE:CSPX"}},                          // the index, Bucharest's SPX, and the UCITS fund holding it in its code
+		{"s&p", nil, []string{"TVC:SPX", "XETR:SXR8", "LSE:CSPX", "LSE:VUAA", "TSX:VFV"}}, // the index, then the European and Canadian S&P 500 ETFs
 		{"sp500", nil, []string{"TVC:SPX"}},
 		{"nasdaq", nil, []string{"TVC:IXIC", "TVC:NDX"}},
 		{"dow", nil, []string{"TVC:DJI"}},

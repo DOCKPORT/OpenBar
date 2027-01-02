@@ -24,7 +24,7 @@ import (
 type watchSection struct{ key, label string }
 
 // sections are the markets the watchlist parts, in their first order.
-var sections = []watchSection{{"crypto", "加密货币"}, {"perp", "永续合约"}, {"futures", "期货"}, {"fx", "外汇"}, {"us", "美股"},
+var sections = []watchSection{{"crypto", "加密货币"}, {"perp", "永续合约"}, {"futures", "期货"}, {"fx", "外汇"}, {"us", "美股"}, {"ca", "加拿大股"},
 	{"cn", "A股"}, {"hk", "港股"}, {"tw", "台股"}, {"kr", "韩股"}, {"jp", "日股"}, {"in", "印股"}, {"br", "巴西股"}, {"uk", "英股"}, {"eu", "欧股"},
 	{"pk", "巴基斯坦股"}, {"ru", "俄股"}, {"sa", "沙特股"}, {"bd", "孟加拉股"}}
 
@@ -36,7 +36,7 @@ var indexSections = map[string]string{"TVC:NI225": "jp", "TVC:SPX": "us", "TVC:I
 // venueSections are the data sources that are no asset class of their own: a
 // market of theirs goes into a section of the source, which shows while one of
 // its markets is watched.
-var venueSections = []watchSection{{"oanda", "Oanda"}, {"bq", "Biquote"}, {"exness", "Exness"}, {"mt5", "MT5"}, {"cap", "加密市值"}}
+var venueSections = []watchSection{{"oanda", "Oanda"}, {"bq", "Biquote"}, {"exness", "Exness"}, {"mt5", "MT5"}, {"cap", "加密市值"}, {"fred", "美债"}}
 
 // sectionOf is the section a market goes in.
 func sectionOf(sym string) string {
@@ -50,6 +50,8 @@ func sectionOf(sym string) string {
 		return "fx"
 	case strings.HasPrefix(sym, "US:"), strings.HasPrefix(sym, "CBOE:"):
 		return "us"
+	case market.IsCanada(sym):
+		return "ca"
 	case strings.HasPrefix(sym, "SSE:"), strings.HasPrefix(sym, "SZSE:"):
 		return "cn"
 	case strings.HasPrefix(sym, "HKEX:"):
@@ -72,6 +74,8 @@ func sectionOf(sym string) string {
 		return "sa"
 	case market.IsDSE(sym):
 		return "bd"
+	case market.IsTreasury(sym):
+		return "fred"
 	case market.IsEurope(sym):
 		return market.EuropeSection(sym)
 	case market.IsOanda(sym):
