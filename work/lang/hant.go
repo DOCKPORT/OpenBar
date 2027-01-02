@@ -381,6 +381,7 @@ var hant = map[string]string{
 	"input.enum 的 options 要是 %s 的字段":                 "input.enum 的 options 要是 %s 的欄位",
 	"input.enum 的默认值要是 enum 的一个字段，如 tz.utc":          "input.enum 的預設值要是 enum 的一個欄位，如 tz.utc",
 	"linestyle 要是固定的，如 hline.style_dashed":           "linestyle 要是固定的，如 hline.style_dashed",
+	"linestyle 要是固定的，如 plot.linestyle_dashed":        "linestyle 要是固定的，如 plot.linestyle_dashed",
 	"linewidth 要是固定的数":                               "linewidth 要是固定的數",
 	"location 要是固定的，如 location.abovebar":             "location 要是固定的，如 location.abovebar",
 	"map 的值不能是数组、matrix 或 map":                       "map 的值不能是陣列、matrix 或 map",

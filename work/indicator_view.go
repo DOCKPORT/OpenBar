@@ -1604,7 +1604,7 @@ func (a *application) indicatorStylePage(t *ui.Theme, k palette, kind *indKind, 
 			if sc != nil && j < len(sc.Plots) && !slices.Contains(strokedStyles, sc.Plots[j].Style) {
 				return
 			}
-			a.dropdown(key+"-style", lineStyles, strconv.Itoa(ind.lineStyle(j)), func(v string) {
+			a.dropdown(key+"-style", lineStyles, strconv.Itoa(ind.lineStyle(a.seriesFor(ind), j)), func(v string) {
 				st, _ := strconv.Atoi(v)
 				ind.setLineStyle(len(kind.plots), j, st)
 			}).Style(mygostyle.Width(96), mygostyle.MinWidth(96)).Label(lang.F("%s线型", title))

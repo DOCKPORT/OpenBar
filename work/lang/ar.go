@@ -2347,6 +2347,7 @@ var ar = map[string]string{
 	"offset 要是固定的数":                                "يجب أن يكون offset رقمًا ثابتًا",
 	"hline 的价格要是固定的数（可以是输入）":                       "سعر hline يجب أن يكون رقمًا ثابتًا (ويمكن أن يكون مدخلًا)",
 	"hline 的颜色只认固定的，这里用默认的灰色":                      "لون hline يجب أن يكون ثابتًا، ويُستخدم الرمادي هنا",
+	"linestyle 要是固定的，如 plot.linestyle_dashed":      "يجب أن يكون linestyle ثابتًا، مثل plot.linestyle_dashed",
 	"linestyle 要是固定的，如 hline.style_dashed":         "يجب أن يكون linestyle ثابتًا، مثل hline.style_dashed",
 	"fill 要两个 plot 或两个 hline":                      "يأخذ fill ناتجي plot أو ناتجي hline",
 	"fill 的前两个参数要都是 plot() 的结果，或都是 hline() 的结果":    "أول معاملين في fill يجب أن يكونا من plot() أو كلاهما من hline()",

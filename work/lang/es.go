@@ -2611,6 +2611,7 @@ var es = map[string]string{
 	"%s 的品种要是文字，如 \"BINANCE:ETHUSDT\"":                                  "El símbolo de %s debe ser texto, como \"BINANCE:ETHUSDT\"",
 	"MT5 里没有品种：请先登录账户":                                                  "MT5 no tiene símbolos: primero inicia sesión en una cuenta",
 	"OpenBar 还不支持 %s，会被跳过":                                              "OpenBar aún no es compatible con %s: se omite",
+	"linestyle 要是固定的，如 plot.linestyle_dashed":                           "linestyle debe ser fijo, como plot.linestyle_dashed",
 	"linestyle 要是固定的，如 hline.style_dashed":                              "el estilo de línea debe ser fijo, como hline.style_dasshed",
 	"两个 matrix 的大小不一样：%d×%d 和 %d×%d":                                    "Las matrices difieren en tamaño: %d×%d y %d×%d",
 	"交易客户端不支持此操作":                                                       "El cliente de trading no admite esta operación",

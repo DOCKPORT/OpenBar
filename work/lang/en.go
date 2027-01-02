@@ -1279,6 +1279,7 @@ var en = map[string]string{
 	"offset 要是固定的数":                                "offset must be a fixed number",
 	"hline 的价格要是固定的数（可以是输入）":                       "An hline's price must be a fixed number (an input will do)",
 	"hline 的颜色只认固定的，这里用默认的灰色":                      "An hline's color must be fixed: grey stands in here",
+	"linestyle 要是固定的，如 plot.linestyle_dashed":      "linestyle must be fixed, as plot.linestyle_dashed",
 	"linestyle 要是固定的，如 hline.style_dashed":         "linestyle must be fixed, as hline.style_dashed",
 	"fill 要两个 plot 或两个 hline":                      "fill takes two plots or two hlines",
 	"fill 的前两个参数要都是 plot() 的结果，或都是 hline() 的结果":    "fill's first two arguments must both come from plot(), or both from hline()",
