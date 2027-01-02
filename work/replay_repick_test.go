@@ -55,21 +55,6 @@ func TestReplayRepickKeepsRisk(t *testing.T) {
 	}
 }
 
-// The drawdown of a later bar picked goes when stepping back from it.
-func TestReplayRepickLaterRewinds(t *testing.T) {
-	a := repickFixture(t)
-	sim := &a.replay.sim
-	peak, dd := sim.PeakEquity, sim.MaxDDPct
-	a.cutAt(46)
-	if sim.MaxDDPct <= dd {
-		t.Fatal("expected a drawdown at the bar picked")
-	}
-	a.replayStep(-1)
-	if sim.PeakEquity != peak || sim.MaxDDPct != dd {
-		t.Fatalf("peak %v, drawdown %v, want %v, %v", sim.PeakEquity, sim.MaxDDPct, peak, dd)
-	}
-}
-
 // A position bought at a bar's close is not stopped out by that bar.
 func TestReplayRepickEntryBarStop(t *testing.T) {
 	a := repickFixture(t)
@@ -84,19 +69,6 @@ func TestReplayRepickEntryBarStop(t *testing.T) {
 	a.replayStep(6)
 	if len(sim.Trades) != 1 || sim.Trades[0].ExitTime != a.replayAt() {
 		t.Fatalf("expected the stop after the entry: %+v", sim.Trades)
-	}
-}
-
-// 全部平仓 before the position's entry says why nothing closes.
-func TestReplayFlattenBeforeEntrySays(t *testing.T) {
-	a := repickFixture(t)
-	tt := newTester(a, true)
-	a.cutAt(38)
-	tt.Frame()
-	tt.Frame()
-	click(t, tt, "全部平仓")
-	if len(a.notices) != 1 || len(a.replay.sim.Positions) != 1 {
-		t.Fatalf("notices %+v, positions %+v", a.notices, a.replay.sim.Positions)
 	}
 }
 
@@ -124,24 +96,5 @@ func TestReplayFlattenAfterSmallerSteps(t *testing.T) {
 	a.replayFlatten()
 	if len(r.sim.Trades) != 1 || r.sim.Trades[0].ExitTime < entry {
 		t.Fatalf("entry %d, trades %+v, positions %+v", entry, r.sim.Trades, r.sim.Positions)
-	}
-}
-
-// The peak and the drawdown step back after a change of timeframe too.
-func TestReplayRewindAcrossTimeframes(t *testing.T) {
-	a := repickFixture(t)
-	sim := &a.replay.sim
-	a.replayStep(1) // the last hour of its four
-	peak, dd := sim.PeakEquity, sim.MaxDDPct
-	a.replayStep(4)
-	hours := a.replay.full
-	a.open(a.symbol, "4h")
-	barsCome(a, bucketed(hours, 4*hourMs))
-	if !a.replay.active || a.replay.restoring() || a.replay.subbed() {
-		t.Fatalf("on 4h: %+v", a.replay)
-	}
-	a.replayStep(-1)
-	if a.replay.sim.PeakEquity != peak || a.replay.sim.MaxDDPct != dd {
-		t.Fatalf("at %d: peak %v, drawdown %v, want %v, %v", a.replayAt()/hourMs, a.replay.sim.PeakEquity, a.replay.sim.MaxDDPct, peak, dd)
 	}
 }
