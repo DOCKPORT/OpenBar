@@ -128,6 +128,7 @@ type application struct {
 	// The watchlist and the search.
 	infos          map[string]market.Symbol
 	quotes         map[string]market.Ticker
+	priceAt        map[string]time.Time // when each market's price last came in
 	all            []market.Ticker
 	allState       int             // 0 not asked, 1 loading, 2 loaded, 3 failed
 	perps          []market.Ticker // every perpetual, for the search
@@ -462,6 +463,7 @@ func newApplication(set settings, file string, bin market.Binance, post func(fun
 		spawn:          func(f func()) { go f() },
 		infos:          map[string]market.Symbol{},
 		quotes:         map[string]market.Ticker{},
+		priceAt:        map[string]time.Time{},
 		ptTimes:        map[string]*string{},
 		feeds:          map[string]*sharedFeed{},
 		nextID:         maxDrawingID(set.Drawings, set.Alerts),
@@ -1099,6 +1101,7 @@ func (a *application) feed(ctx context.Context, f *sharedFeed, feed market.Feed,
 		feed.Stream(ctx, sym, iv, func(bar market.Bar, closed bool, _ int64) {
 			heard = true
 			a.postStream(sym, nil, func() {
+				a.priceAt[sym] = time.Now()
 				a.receiveBars(f, []market.Bar{bar}, false)
 				var liveBars []market.Bar
 				a.each(f, func() {
@@ -1453,6 +1456,9 @@ func (a *application) follow(ctx context.Context, feed market.Feed, list []strin
 					return
 				}
 				maps.Copy(a.quotes, batch)
+				for sym := range batch {
+					a.priceAt[sym] = time.Now()
+				}
 				a.refreshWatch()
 				for _, t := range batch {
 					a.onPrice(t.Symbol, t.Last)

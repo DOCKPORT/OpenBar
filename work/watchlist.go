@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	mygostyle "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -1266,17 +1267,39 @@ func detailValue[T comparable](a *application, read func() T) *ui.Signal[T] {
 	return data
 }
 
-func (a *application) priceScreen(k palette) {
+// priceScreen is the last price across a window of its own, in the color of
+// its last move: above it the time now, below it when a price last came in
+// and whether they still do.
+func (a *application) priceScreen(t *ui.Theme, k palette) {
 	c := ui.Current()
 	type quote struct {
-		symbol, price, change string
-		ink                   mygostyle.Color
+		symbol, price, change, at, status string
+		tick, ink, dot                    mygostyle.Color
 	}
+	var symbol string
+	var prev float64
+	tick := k.text
 	data := detailValue(a, func() quote {
 		last, from, _, ok, moved := a.lastPrice()
+		if a.symbol != symbol {
+			symbol, prev, tick = a.symbol, 0, k.text
+		}
 		q := quote{symbol: a.symbol, price: "—", ink: k.text}
 		if ok {
+			if prev != 0 && last != prev {
+				tick = k.move(last - prev)
+			}
+			prev = last
 			q.price = a.commaPrice(a.symbol, last)
+		}
+		q.tick = tick
+		if at, came := a.priceAt[a.symbol]; came {
+			st := &a.set.Chart
+			q.at = lang.F("最近报价 %s", clockSecondsText(at.In(st.loc()), st.Clock12))
+		}
+		q.status, q.dot = a.streamState(t, k)
+		if a.stream != live {
+			q.dot = paletteFor(t.Dark).down // red whichever way the bars are colored
 		}
 		if moved && from > 0 {
 			change := last/from - 1
@@ -1289,9 +1312,22 @@ func (a *application) priceScreen(k palette) {
 		return min(s.Height*0.32, s.Width*1.3/float32(max(6, len(data.Get().price))))
 	}
 	ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Grow(1), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center)).Children(func() {
+		ui.Box().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(func() float32 { return size() * 0.3 })).Draw(func(p *ui.Painter, r ui.Rect) {
+			st, now := &a.set.Chart, p.Now()
+			day := now.In(st.loc())
+			text := p.ShapeText(weekday(day)+" "+day.Format(st.DateFormat)+"  "+a.clockLabel(now), mygostyle.Of(mygostyle.FontSize(r.H*0.6), mygostyle.FontFeatures("tnum")), 0)
+			p.Text(text, r.X+(r.W-text.Width)/2, r.Y, k.text)
+			p.RepaintAfter(now.Truncate(time.Second).Add(time.Second).Sub(now))
+		})
 		ui.Text(func() string { return data.Get().symbol }).Style(mygostyle.FontSize(func() float32 { return size() * 0.24 }), mygostyle.TextColor(k.muted))
-		ui.Text(func() string { return data.Get().price }).Style(mygostyle.FontSize(size), mygostyle.FontWeight(700), mygostyle.FontFeatures("tnum"), mygostyle.SingleLine(true))
+		ui.Text(func() string { return data.Get().price }).Style(mygostyle.FontSize(size), mygostyle.FontWeight(700), mygostyle.FontFeatures("tnum"), mygostyle.SingleLine(true), mygostyle.TextColor(func() mygostyle.Color { return data.Get().tick }))
 		ui.Text(func() string { return data.Get().change }).Style(mygostyle.FontSize(func() float32 { return size() * 0.38 }), mygostyle.TextColor(func() mygostyle.Color { return data.Get().ink }))
+		ui.Row().Style(mygostyle.Gap(8), mygostyle.Align(mygostyle.Center), mygostyle.Margin(16, 0, 0, 0)).Children(func() {
+			small := mygostyle.Of(mygostyle.FontSize(func() float32 { return max(12, size()*0.12) }), mygostyle.TextColor(k.muted), mygostyle.FontFeatures("tnum"), mygostyle.SingleLine(true))
+			ui.Box().Style(mygostyle.Width(10), mygostyle.Height(10), mygostyle.Radius(5), mygostyle.Background(func() mygostyle.Color { return data.Get().dot }))
+			ui.Text(func() string { return data.Get().status }).Style(small)
+			ui.Text(func() string { return data.Get().at }).Style(small)
+		})
 	})
 }
 

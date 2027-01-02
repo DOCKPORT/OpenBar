@@ -1909,6 +1909,7 @@ var en = map[string]string{
 	"当前权益 %s · 基准 %s": "Equity %s · Initial %s",
 	"成交明细":            "Trade list",
 	"回测区间":            "Backtest range",
+	"最近报价 %s":         "Last update %s",
 	"最近30天":           "Last 30 days",
 	"最近60天":           "Last 60 days",
 	"最近180天":          "Last 180 days",

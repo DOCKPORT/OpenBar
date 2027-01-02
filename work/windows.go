@@ -546,7 +546,7 @@ func (a *application) renderPanel(p *panelWindow) {
 			ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Grow(1), mygostyle.MinHeight(0)).Children(func() {
 				if p.kind == "price" {
 					ui.Shortcut(0, ui.KeyEscape, func() { a.post(p.os.Destroy) })
-					a.priceScreen(k)
+					a.priceScreen(t, k)
 					return
 				}
 				if p.kind == "screener" {

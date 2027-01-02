@@ -1,13 +1,19 @@
 package main
 
 import (
+	"bytes"
+	"context"
+	"image/color"
 	"image/png"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
 
+	mygostyle "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
+	"candle/market"
 )
 
 type testWindow struct {
@@ -225,6 +231,47 @@ func TestPriceScreen(t *testing.T) {
 	w.Frame()
 	if !w.HasText("84,000.00") || !w.HasText("+5.00%") {
 		t.Fatal("price and daily change did not update")
+	}
+	has := func(c mygostyle.Color) bool {
+		img := w.Image()
+		for i := 0; i < len(img.Pix); i += 4 {
+			if near8(color.RGBA{img.Pix[i], img.Pix[i+1], img.Pix[i+2], 255}, c, 2) {
+				return true
+			}
+		}
+		return false
+	}
+	red := paletteFor(false).down
+	before := w.Image()
+	w.Advance(time.Second)
+	if bytes.Equal(before.Pix, w.Image().Pix) {
+		t.Fatal("the clock stands still")
+	}
+	if has(red) || w.HasText("最近报价") {
+		t.Fatalf("red or a time before a lower price came: %v", w.Texts())
+	}
+	// A lower price comes in on the chart's stream, which then ends.
+	posted := make(chan func(), 9)
+	a.postModel = func(f func()) { posted <- f }
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	lower := a.bars[599]
+	lower.C = 83000
+	f := a.cell.share
+	go a.feed(ctx, f, fakeFeed{bars: []market.Bar{lower}}, a.symbol, a.interval, false)
+	(<-posted)() // the history
+	(<-posted)() // the bar streamed
+	w.Frame()
+	shot(t, w.Tester, "price-down")
+	if !has(red) || !w.HasText("最近报价") || !w.HasText("实时") {
+		t.Fatalf("after a lower price: red %v, %v", has(red), w.Texts())
+	}
+	a.stream = reconnecting
+	a.publishUI()
+	w.Frame()
+	shot(t, w.Tester, "price-lost")
+	if !w.HasText("重连中") {
+		t.Fatalf("the stream lost: %v", w.Texts())
 	}
 	w.Key(0, ui.KeyEscape)
 	if !w.closed {
