@@ -1083,6 +1083,9 @@ func (a *application) drawPlot(cv canvas, ind *indicator, k *indKind, s *series,
 	p, vals, off := cv.p, s.out[j], plotShift(s, j)
 	i0, i1 := barSpan(len(vals), cv.from, cv.to, off)
 	i0 = max(i0, firstShown(s.vm, fmt.Sprintf("plot:%d", j)))
+	if i0 > i1 {
+		return
+	}
 	w := scriptWidth(ind, s, j)
 	base := cv.y(pl.Histbase)
 	switch pl.Style {
