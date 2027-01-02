@@ -324,6 +324,27 @@ func (a *application) switches(t *ui.Theme, k palette, ind *indicator, kind *ind
 	})
 }
 
+// legendMenu is 指标输入 and 指标数值 for every indicator on every chart: what
+// one was set to show or hide on its own gives way.
+func (a *application) legendMenu(m *ui.Menu) {
+	st := &a.set.Chart
+	item := func(label string, on *bool, follow func(ind *indicator)) {
+		m.Item(lang.T(label)).ID(label).Checked(*on).OnClick(func() {
+			*on = !*on
+			for _, c := range a.allCells() {
+				for i := range c.indicators {
+					follow(&c.indicators[i])
+				}
+			}
+			a.save()
+		})
+	}
+	if st.IndTitles { // the inputs are shown after the title
+		item("指标输入", &st.IndInputs, func(ind *indicator) { ind.LegendInputs = "" })
+	}
+	item("指标数值", &st.IndLegendValues, func(ind *indicator) { ind.NoStatusValues = false })
+}
+
 // legendRow is ind's row in a legend: its name, parameters and values at
 // bar i in its lines' colors and, on hover, its buttons. Hidden, it is
 // grey and keeps the button to show it. With drag, it drags its pane above
@@ -342,14 +363,18 @@ func (a *application) legendRow(t *ui.Theme, k palette, ind *indicator, kind *in
 	if drag {
 		row.Drag(paneDrag{id}).Style(mygostyle.Cursor(mygostyle.CursorGrab)).Tooltip(lang.T("拖动可上下调整副图顺序"))
 	}
-	if kind.stacks() {
-		row.ContextMenu(a.menu(func(m *ui.Menu) {
+	row.ContextMenu(a.menu(func(m *ui.Menu) {
+		if kind.stacks() {
 			a.on(owner, func() { a.stackMoveMenu(m, a.indicatorStack(), id, a.restackIndicator) })
 			m.Separator()
+		}
+		if kind.broken == "" {
 			m.Item(lang.T("指标设置")).ID("settings").OnClick(func() { a.on(owner, func() { a.openIndicator(id) }) })
-			m.Item(lang.T("删除指标")).ID("delete").OnClick(func() { a.on(owner, func() { a.deleteIndicator(id) }) })
-		}))
-	}
+		}
+		m.Item(lang.T("删除指标")).ID("delete").OnClick(func() { a.on(owner, func() { a.deleteIndicator(id) }) })
+		m.Separator()
+		a.legendMenu(m)
+	}))
 	hovered := a.legendHeld(k, row, fmt.Sprintf("ind-%d", id), ind.Hidden)
 	if len(kind.times) > 0 {
 		sel := func() {
@@ -982,8 +1007,9 @@ const (
 	indStarW  = 20
 	indNameW  = 120
 	indCatW   = 56
-	indPaneW  = 40
-	indAddedW = 112 // count, delete and edit: a custom kind shows all three at once
+	indPaneW  = 56
+	indAddedW = 112            // count, delete and edit: a custom kind shows all three at once
+	indMineW  = indAddedW + 26 // and the button that deletes the script
 )
 
 // indicatorsDialog lists the kinds to add, as TradingView's: a sidebar of
@@ -1172,6 +1198,10 @@ func (a *application) indPane(t *ui.Theme, k palette, hits []*indKind, searching
 	}
 	mine := a.indPage == indPageMine && !searching
 	mixed := searching || a.indPage == indPageFav // the categories mixed: a column says which
+	addedW := float32(indAddedW)
+	if mine {
+		addedW = indMineW
+	}
 	ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(30), mygostyle.NoShrink(true), mygostyle.Padding(0, 12, 0, 12), mygostyle.Gap(12), mygostyle.Align(mygostyle.Center)).Children(func() {
 		head := func(s string, w float32) ui.Element {
 			e := ui.Text(lang.T(s)).Style(mygostyle.FontSize(12), mygostyle.TextColor(t.TextMuted), mygostyle.SingleLine(true), mygostyle.NoShrink(true))
@@ -1195,7 +1225,7 @@ func (a *application) indPane(t *ui.Theme, k palette, hits []*indKind, searching
 			head("分类", indCatW)
 		}
 		head("位置", indPaneW)
-		ui.Box().Style(mygostyle.Width(indAddedW), mygostyle.NoShrink(true))
+		ui.Box().Style(mygostyle.Width(addedW), mygostyle.NoShrink(true))
 	})
 	ui.ScrollView().Key("ind-kinds").Style(mygostyle.Grow(1), mygostyle.Width(mygostyle.Fill), mygostyle.MinHeight(0)).Children(func() {
 		ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Padding(0, 0, 16, 0)).Children(func() {
@@ -1205,7 +1235,7 @@ func (a *application) indPane(t *ui.Theme, k palette, hits []*indKind, searching
 					cat = kind.category
 					ui.Text(lang.T(cat)).Style(mygostyle.FontSize(12), mygostyle.TextColor(t.TextMuted), mygostyle.Padding(14, 12, 6, 12), mygostyle.SingleLine(true))
 				}
-				a.kindRow(t, k, kind, i == a.indIdx, mixed, mine)
+				a.kindRow(t, k, kind, i == a.indIdx, mixed, mine, addedW)
 			}
 		})
 	})
@@ -1225,7 +1255,7 @@ func kindListName(kind *indKind) (name, desc string) {
 	return kind.short, lang.T(kind.name)
 }
 
-func (a *application) kindRow(t *ui.Theme, k palette, kind *indKind, selected, mixed, mine bool) {
+func (a *application) kindRow(t *ui.Theme, k palette, kind *indKind, selected, mixed, mine bool, addedW float32) {
 	count := 0
 	for _, ind := range a.indicators {
 		if ind.Kind == kind.key {
@@ -1316,7 +1346,7 @@ func (a *application) kindRow(t *ui.Theme, k palette, kind *indKind, selected, m
 			ui.Text(lang.T(cmp.Or(map[string]string{"自定义": indPageMine}[kind.category], kind.category))).Style(mygostyle.FontSize(13), mygostyle.TextColor(t.TextMuted), mygostyle.Width(indCatW), mygostyle.NoShrink(true), mygostyle.SingleLine(true))
 		}
 		ui.Text(map[bool]string{false: lang.T("主图"), true: lang.T("副图")}[kind.pane]).Style(mygostyle.FontSize(13), mygostyle.TextColor(t.TextMuted), mygostyle.Width(indPaneW), mygostyle.NoShrink(true), mygostyle.SingleLine(true))
-		ui.Row().Style(mygostyle.Width(indAddedW), mygostyle.NoShrink(true), mygostyle.Gap(4), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.End)).Children(func() {
+		ui.Row().Style(mygostyle.Width(addedW), mygostyle.NoShrink(true), mygostyle.Gap(4), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.End)).Children(func() {
 			if count > 0 {
 				fixedText(span(lang.F("已添加 %d", count), 12, k.accent, 0))
 				// Takes the one added last off the chart, the list left open.
@@ -1335,9 +1365,34 @@ func (a *application) kindRow(t *ui.Theme, k palette, kind *indKind, selected, m
 					a.openEditor(kind.key, "")
 				})
 			}
+			if mine {
+				a.scriptTrash(t, k, kind.key, listName)
+			}
 		})
 	})
 	row.OnClick(func() { a.chooseKind(kind) })
+}
+
+// scriptTrash moves the script key to the trash at a second click, asked for
+// in red for four seconds as the editor's 删除 does.
+func (a *application) scriptTrash(t *ui.Theme, k palette, key, name string) {
+	c := ui.Current()
+	armed := ui.NewSignal(false)
+	ui.DynamicOn(armed.Get, func(on bool) {
+		b := legendButton(t, k, "trash-"+key, lang.F("删除脚本 %s", name), trashIcon)
+		if !on {
+			b.OnClick(func() { armed.Set(true) })
+			return
+		}
+		ui.OnCleanup(c.After(4*time.Second, func() { armed.Set(false) }))
+		red := mygostyle.Background(paletteFor(t.Dark).down.Alpha(0.4)) // whichever way the bars are colored
+		b.Style(red, mygostyle.Hover(red)).Tooltip(lang.T("再点一次删除")).OnClick(func() {
+			if err := a.deleteScript(key); err != nil {
+				a.notify(lang.F("没删掉：%s", err.Error()), "")
+			}
+			a.publishUI()
+		})
+	})
 }
 
 func (a *application) chooseKind(kind *indKind) {
@@ -2218,10 +2273,10 @@ func (a *application) timeControl(kind *indKind, ind *indicator, key, label stri
 // from the clipboard, and open the folder they are in.
 func (a *application) customButtons(t *ui.Theme, k palette) {
 	ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.NoShrink(true), mygostyle.Padding(mygostyle.Pad(2, 0, 8, 12).Logical()), mygostyle.Gap(8), mygostyle.Align(mygostyle.Center)).Children(func() {
-		ui.Row().Style(mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.Gap(8), mygostyle.Align(mygostyle.Baseline)).Children(func() {
-			ui.Text(lang.T("我的脚本")).Style(mygostyle.FontSize(15), mygostyle.FontWeight(600), mygostyle.SingleLine(true), mygostyle.NoShrink(true))
-			ui.Text("Pine Script").Style(mygostyle.FontSize(13), mygostyle.TextColor(t.TextMuted), mygostyle.SingleLine(true))
+		ui.PrimaryButton(lang.T("新建")).Label(lang.T("新建指标")).OnClick(func() {
+			a.openEditor("", newScript())
 		})
+		ui.Box().Style(mygostyle.Grow(1))
 		ui.Button(lang.T("从剪贴板导入")).OnClick(func() {
 			a.importClipboard()
 		})
@@ -2232,9 +2287,6 @@ func (a *application) customButtons(t *ui.Theme, k palette) {
 				writeReadme(dir)
 				openPath(dir)
 			}
-		})
-		ui.PrimaryButton(lang.T("新建")).Label(lang.T("新建指标")).OnClick(func() {
-			a.openEditor("", newScript())
 		})
 	})
 }

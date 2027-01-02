@@ -1916,6 +1916,10 @@ func (a *application) results(t *ui.Theme, k palette) {
 	}
 	f := a.filter(q)
 	groups := a.searchGroups(f)
+	var historyErrors []historySearchError
+	if (f.kind == "" || f.kind == "futures") && (f.exchange == "" || f.exchange == "HIST") {
+		historyErrors = a.foundFor(q).historyErrors
+	}
 	mt5 := f.exchange == "MT5" && (a.mt5Err != "" || a.mt5List == nil)
 	if mt5 {
 		a.mt5Note(t)
@@ -1938,7 +1942,7 @@ func (a *application) results(t *ui.Theme, k palette) {
 		selected = shown[a.searchIdx].Symbol
 	}
 	a.qb.selected = ui.NewSignal(selected)
-	if len(shown) == 0 {
+	if len(shown) == 0 && len(historyErrors) == 0 {
 		switch {
 		case mt5:
 		case q == "":
@@ -1955,6 +1959,9 @@ func (a *application) results(t *ui.Theme, k palette) {
 	// what it is.
 
 	ui.ScrollView().Key("results").Style(mygostyle.Grow(1), mygostyle.Width(mygostyle.Fill), mygostyle.MinHeight(0)).Children(func() {
+		for _, failure := range historyErrors {
+			ui.Text(lang.F("读不了 %s：%s", failure.symbol, failure.err)).Style(mygostyle.Width(mygostyle.Fill), mygostyle.FontSize(12), mygostyle.TextColor(k.amber), mygostyle.Padding(4, 28))
+		}
 		for _, g := range groups {
 			count := min(n, len(g.hits))
 			for _, h := range shown[:count] {

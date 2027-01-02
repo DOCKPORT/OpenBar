@@ -42,16 +42,24 @@ func historyOf(id string) (Instrument, bool) {
 	return Instrument{ID: id, Code: code, Name: code, Alias: "HIST", Venue: "本地历史", Tick: 0.01, Future: true}, true
 }
 
-// Markets are the markets Dir has, for the search.
-func (h History) Markets() []Instrument {
+// Markets are the markets Dir has, for the search, along with metadata
+// errors keyed by symbol for markets that cannot be opened.
+func (h History) Markets() ([]Instrument, map[string]error) {
 	dirs, _ := os.ReadDir(h.Dir)
 	var out []Instrument
+	failures := map[string]error{}
 	for _, d := range dirs {
-		if in, err := h.Instrument(historyPrefix + d.Name()); err == nil && d.IsDir() && len(h.months(in.Code)) > 0 {
-			out = append(out, in)
+		in, ok := historyOf(historyPrefix + d.Name())
+		if !ok || !d.IsDir() || len(h.months(in.Code)) == 0 {
+			continue
+		}
+		if market, err := h.Instrument(in.ID); err != nil {
+			failures[in.ID] = err
+		} else {
+			out = append(out, market)
 		}
 	}
-	return out
+	return out, failures
 }
 
 // A historyMonth is a file of minutes: those opening in [from, to).

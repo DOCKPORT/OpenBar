@@ -50,6 +50,37 @@ func TestLegendInputVisibilityOverrides(t *testing.T) {
 	}
 }
 
+// The legend's right-click menu shows or hides the inputs and the values of
+// every indicator, those set on their own too (#390).
+func TestLegendMenuSetsEveryIndicator(t *testing.T) {
+	a := withIndicators("ma", "rsi")
+	a.indicators[0].LegendInputs, a.indicators[0].NoStatusValues = "show", true
+	tt := newTester(a, true)
+	choose := func(row, item string) {
+		t.Helper()
+		if err := tt.RightClick(row); err != nil {
+			t.Fatal(err)
+		}
+		if err := tt.ChooseMenuItem(item); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+	}
+	choose("RSI 14", "指标输入")
+	if tt.HasText("MA 5") || tt.HasText("RSI 14") {
+		t.Fatalf("inputs still shown: %v", tt.Texts())
+	}
+	choose("RSI", "指标输入")
+	if !tt.HasText("MA 5") || !tt.HasText("RSI 14") {
+		t.Fatalf("inputs still hidden: %v", tt.Texts())
+	}
+	choose("RSI 14", "指标数值")
+	choose("RSI 14", "指标数值")
+	if !a.set.Chart.IndLegendValues || a.indicators[0].NoStatusValues {
+		t.Fatal("指标数值 left an indicator's values hidden")
+	}
+}
+
 func TestLegendInputVisibilityModePersists(t *testing.T) {
 	a := withIndicators("ma")
 	a.set.Chart.IndInputs = false
