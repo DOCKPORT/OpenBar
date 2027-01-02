@@ -191,6 +191,7 @@ type application struct {
 	uiReaders                        map[any]uiReader
 	foldSignal                       *ui.Signal[int]
 	found                            foundCache
+	searchHistory                    func() ([]market.Instrument, map[string]error)
 	dayOpens                         map[string]dayOpen  // Binance's markets' prices as the day began, by symbol
 	ext                              map[string]extState // US stocks' pre-market and after-hours prices, by symbol
 	sizes                            watchSizes          // the watchlist's turnovers and market caps
@@ -1517,27 +1518,55 @@ func (a *application) foundFor(query string) *foundCache {
 	}
 	if !f.done || f.q != typed || f.gen != a.searchGen || !slices.Equal(f.watch, watch) {
 		pairs := slices.Concat(a.all, a.perps, a.others)
+		var history []market.Instrument
+		var failures map[string]error
+		if q != "" || slices.ContainsFunc(watch, market.IsHistory) {
+			load := a.history().Markets
+			if a.symSearch {
+				if a.searchHistory == nil {
+					a.searchHistory = sync.OnceValues(load)
+				}
+				load = a.searchHistory
+			}
+			history, failures = load()
+		}
+		var hits []market.Ticker
 		if q == "" {
-			hits := browseHits(pairs, watch, a.oandaList, a.bqList, a.exnessList, a.mt5List)
-			*f = foundCache{done: true, gen: a.searchGen, watch: slices.Clone(watch), hits: hits, groups: groupHits(hits, a.oandaKinds, a.bqKinds)}
-			return f
+			hits = browseHits(pairs, watch, a.oandaList, a.bqList, a.exnessList, a.mt5List)
+		} else {
+			local := localMarkets
+			if in, ok := market.CnContract(q); ok { // a month of China's futures: au2606
+				local = slices.Concat(local, []market.Instrument{in})
+			}
+			if in, ok := market.B3Share(q); ok { // a B3 ticker: petr4
+				local = slices.Concat(local, []market.Instrument{in})
+			}
+			if in, ok := market.EuShare(q); ok { // a European ticker: sap.de, XETR:SAP
+				in.Alias = q // found by the ticker as it was written
+				local = slices.Concat(local, []market.Instrument{in})
+			}
+			// Include broken history symbols in matching, but not in the
+			// selectable results. Local metadata does not alter search names.
+			for _, id := range slices.Sorted(maps.Keys(failures)) {
+				in, _ := market.InstrumentOf(id)
+				history = append(history, in)
+			}
+			hits = searchAll(q, pairs, slices.Concat(local, a.oandaList, a.bqList, a.exnessList, a.mt5List, history, a.taiwan.list, a.nse.list, a.psx.list, a.moex.list, a.saudi.list, market.Dhaka), a.stocksFor(q), a.zhFound[q], math.MaxInt)
 		}
-		local := localMarkets
-		if in, ok := market.CnContract(q); ok { // a month of China's futures: au2606
-			local = slices.Concat(local, []market.Instrument{in})
+		var historyErrors []historySearchError
+		if len(failures) > 0 {
+			hits = slices.DeleteFunc(hits, func(hit market.Ticker) bool {
+				if err := failures[hit.Symbol]; err != nil {
+					historyErrors = append(historyErrors, historySearchError{hit.Symbol, err})
+					return true
+				}
+				return false
+			})
 		}
-		if in, ok := market.B3Share(q); ok { // a B3 ticker: petr4
-			local = slices.Concat(local, []market.Instrument{in})
-		}
-		if in, ok := market.EuShare(q); ok { // a European ticker: sap.de, XETR:SAP
-			in.Alias = q // found by the ticker as it was written
-			local = slices.Concat(local, []market.Instrument{in})
-		}
-		hits := searchAll(q, pairs, slices.Concat(local, a.oandaList, a.bqList, a.exnessList, a.mt5List, a.history().Markets(), a.taiwan.list, a.nse.list, a.psx.list, a.moex.list, a.saudi.list, market.Dhaka), a.stocksFor(q), a.zhFound[q], math.MaxInt)
 		if typed != q { // 台積電, as Taipei lists it, before New York's
 			slices.SortStableFunc(hits, func(x, y market.Ticker) int { return a.taiwanNamed(y.Symbol, typed) - a.taiwanNamed(x.Symbol, typed) })
 		}
-		*f = foundCache{done: true, q: typed, gen: a.searchGen, hits: hits, groups: groupHits(hits, a.oandaKinds, a.bqKinds)}
+		*f = foundCache{done: true, q: typed, gen: a.searchGen, watch: watch, hits: hits, groups: groupHits(hits, a.oandaKinds, a.bqKinds), historyErrors: historyErrors}
 	}
 	return f
 }
@@ -1926,12 +1955,18 @@ func codeQuery(q string) bool {
 // foundCache is the search's last results, for the query, the generation of
 // what it looked through and how many it wanted.
 type foundCache struct {
-	done   bool
-	q      string
-	gen    int
-	watch  []string
-	hits   []market.Ticker
-	groups []hitGroup
+	done          bool
+	q             string
+	gen           int
+	watch         []string
+	hits          []market.Ticker
+	groups        []hitGroup
+	historyErrors []historySearchError
+}
+
+type historySearchError struct {
+	symbol string
+	err    error
 }
 
 // A hitGroup is the search's findings in a section of the watchlist's.
