@@ -1254,6 +1254,28 @@ func (a *application) latestButton(k palette, steps *ui.Signal[float32]) {
 	b.OnClick(a.showLatest)
 }
 
+// onChartView runs change with the chart's bar count, then clamps the view,
+// syncs its time and repaints, when there are bars.
+func (a *application) onChartView(cl *cell, change func(n int)) {
+	a.on(cl, func() {
+		bs, _ := a.displayBars()
+		n := len(bs)
+		if n == 0 {
+			return
+		}
+		change(n)
+		a.clampView(&a.view, a.plotW, n)
+		a.syncTime()
+		cl.repaintData()
+	})
+}
+
+// panChart shifts the chart by bars: positive shows older bars, negative
+// newer ones.
+func (a *application) panChart(bars int) {
+	a.onChartView(a.activeCell(), func(int) { a.view.pan(float32(bars) * a.view.spacing) })
+}
+
 // showLatest goes back to the newest bar, the zoom and the prices as they are.
 func (a *application) showLatest() {
 	a.gotoAt, a.leftAt = 0, 0
@@ -1347,17 +1369,7 @@ func (a *application) zoomBar(k palette, chart ui.Element, near *ui.Signal[bool]
 	action := func(button ui.Element, change func(n int)) {
 		button.OnClick(func() {
 			a.setActive(slices.Index(a.cells, cl))
-			a.on(cl, func() {
-				bars, _ := a.displayBars()
-				n := len(bars)
-				if n == 0 {
-					return
-				}
-				change(n)
-				a.clampView(&a.view, a.plotW, n)
-				a.syncTime()
-				cl.chartEl.Repaint()
-			})
+			a.onChartView(cl, change)
 		})
 	}
 	action(in, func(n int) { a.view.zoom(zoomPerNotch, a.plotW/2, a.plotW, n, a.widest()) })

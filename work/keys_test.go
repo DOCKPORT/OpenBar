@@ -27,6 +27,24 @@ func record(t *testing.T, tt *ui.Tester, a *application, c cmdID, k ui.KeyShortc
 
 var altJ = ui.KeyShortcut{Mods: ui.Alt, Key: ui.KeyJ}
 
+// Left and Right arrows shift the chart one bar, older left and newer right.
+func TestChartArrowKeysPanOneBar(t *testing.T) {
+	a := testApp()
+	tt := newTester(a, true)
+	defer tt.Close()
+	start := a.view.offset
+	tt.Key(0, ui.KeyLeft)
+	tt.Frame()
+	if got := a.view.offset; got != start-1 {
+		t.Fatalf("left arrow: offset %v, want %v", got, start-1)
+	}
+	tt.Key(0, ui.KeyRight)
+	tt.Frame()
+	if got := a.view.offset; got != start {
+		t.Fatalf("right arrow: offset %v, want %v", got, start)
+	}
+}
+
 func TestKeysPageListsEveryShortcut(t *testing.T) {
 	a := testApp()
 	tt := newTester(a, false)

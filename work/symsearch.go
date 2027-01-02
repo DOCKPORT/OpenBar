@@ -655,6 +655,8 @@ func (a *application) navShortcuts() {
 		}
 		keyNextSymbol.on(func() { step(1) })
 		keyPrevSymbol.on(func() { step(-1) })
+		keyChartLeft.on(func() { a.panChart(1) })
+		keyChartRight.on(func() { a.panChart(-1) })
 		extend := func(by int) {
 			if a.chartWindow.menu == nil {
 				a.extendPick(by)
