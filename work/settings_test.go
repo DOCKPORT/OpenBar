@@ -62,22 +62,31 @@ func TestLoadSettingsKeepsNewDefaults(t *testing.T) {
 }
 
 // A settings file from when the chart type was shared carries it to every
-// chart of every tab, not just the shown tab's screens.
+// chart of every tab, window and saved workspace, not just the shown screens.
+// Fields a chart already has of its own are kept.
 func TestLegacyChartTypeCarriedToEveryChart(t *testing.T) {
 	data := []byte(`{
-		"Chart":{"Type":"heikin","RenkoBox":250,"RenkoWicks":true},
+		"Chart":{"Type":"renko","RenkoBox":25,"RenkoWicks":true},
 		"Charts":[{"Symbol":"BTCUSDT"},{"Symbol":"ETHUSDT"}],
 		"Tabs":[
 			{"ID":1,"Charts":[{"Symbol":"BTCUSDT"},{"Symbol":"ETHUSDT"}]},
 			{"ID":2,"Layout":"2v","Charts":[{"Symbol":"BNBUSDT"},{"Symbol":"XRPUSDT"}]}
 		],
-		"Windows":[{"Key":"w1","Charts":[{"Symbol":"SOLUSDT"}]}]
+		"Windows":[{"Key":"w1","Charts":[{"Symbol":"SOLUSDT"}]}],
+		"Workspaces":[{"Name":"two panes","Layout":"2v","Charts":[
+			{"Symbol":"BTCUSDT"},
+			{"Symbol":"ETHUSDT","RenkoBox":9}
+		]}]
 	}`)
 	s := parseSettings(data)
-	check := func(where string, charts []chartSettings) {
-		for _, c := range charts {
-			if c.Type != "heikin" || c.RenkoBox != 250 || !c.RenkoWicks {
-				t.Fatalf("%s chart %s: type %q box %v wicks %v", where, c.Symbol, c.Type, c.RenkoBox, c.RenkoWicks)
+	check := func(where string, charts []chartSettings, boxes ...float64) {
+		for i, c := range charts {
+			box := 25.0
+			if i < len(boxes) {
+				box = boxes[i]
+			}
+			if c.Type != "renko" || c.RenkoBox != box || !c.RenkoWicks {
+				t.Fatalf("%s chart %s: type %q box %v wicks %v, want box %v", where, c.Symbol, c.Type, c.RenkoBox, c.RenkoWicks, box)
 			}
 		}
 	}
@@ -91,6 +100,10 @@ func TestLegacyChartTypeCarriedToEveryChart(t *testing.T) {
 		t.Fatalf("windows: %d", len(s.Windows))
 	}
 	check("window", s.Windows[0].Charts)
+	if len(s.Workspaces) != 1 {
+		t.Fatalf("workspaces: %d", len(s.Workspaces))
+	}
+	check("workspace", s.Workspaces[0].Charts, 25, 9)
 }
 
 func openSettings(t *testing.T, tt *ui.Tester, page string) {
@@ -137,6 +150,139 @@ func TestSettingsCancelAndConfirm(t *testing.T) {
 	click(t, tt, "确认")
 	if a.set.Chart.Scale != "log" || a.scale.manual || a.dialog {
 		t.Fatalf("after 确认: scale %q, prices by hand %v, open %v", a.set.Chart.Scale, a.scale.manual, a.dialog)
+	}
+}
+
+// The top bar can change the actual light/dark appearance without opening
+// settings. It follows the current appearance until an explicit choice is
+// made and persists that choice through the same theme setting.
+func TestQuickThemeToggle(t *testing.T) {
+	a := savedApp(t)
+	var applied []string
+	applyTheme = func(key string) { applied = append(applied, key) }
+	t.Cleanup(func() { applyTheme = func(string) {} })
+	tt := newTester(a, true)
+	t.Cleanup(tt.Close)
+	for _, width := range []float32{1320, 1080, 960} {
+		tt.Resize(width, 820)
+		tt.Frame()
+		tt.Frame()
+		b := findBounds(t, tt, "切换到浅色主题")
+		gear := findBounds(t, tt, "图表设置")
+		if b.W != 32 || b.H != 32 || b.X+b.W != gear.X || gear.X+gear.W > width {
+			t.Fatalf("theme button %+v is not beside Settings %+v at width %v", b, gear, width)
+		}
+	}
+	click(t, tt, "切换到浅色主题")
+	if a.dialog || a.set.Chart.Theme != "light" || loadSettings(a.file).Chart.Theme != "light" || !slices.Equal(applied, []string{"light"}) {
+		t.Fatalf("toggle did not apply and save light: %q, applied %v", a.set.Chart.Theme, applied)
+	}
+	// The native theme source updates the window; the Tester models that
+	// update separately, because applyTheme is stubbed in UI tests.
+	tt.SetDark(false)
+	click(t, tt, "切换到深色主题")
+	if a.dialog || a.set.Chart.Theme != "dark" || loadSettings(a.file).Chart.Theme != "dark" || !slices.Equal(applied, []string{"light", "dark"}) {
+		t.Fatalf("toggle did not apply and save dark: %q, applied %v", a.set.Chart.Theme, applied)
+	}
+	tt.SetDark(true)
+	openSettings(t, tt, "外观")
+	click(t, tt, "深色")
+	click(t, tt, "跟随系统")
+	click(t, tt, "取消")
+	if a.set.Chart.Theme != "dark" || loadSettings(a.file).Chart.Theme != "dark" || !slices.Equal(applied, []string{"light", "dark", "", "dark"}) {
+		t.Fatalf("settings did not see or restore the toggled theme: %q, applied %v", a.set.Chart.Theme, applied)
+	}
+}
+
+func TestQuickThemeToggleSystemLightAndBlack(t *testing.T) {
+	for _, tc := range []struct {
+		name, theme string
+		dark        bool
+		label, want string
+	}{
+		{"system light", "", false, "切换到深色主题", "dark"},
+		{"pure black", "black", true, "切换到浅色主题", "light"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a := savedApp(t)
+			a.set.Chart.Theme = tc.theme
+			var applied string
+			applyTheme = func(key string) { applied = key }
+			t.Cleanup(func() { applyTheme = func(string) {} })
+			tt := newTester(a, tc.dark)
+			t.Cleanup(tt.Close)
+			click(t, tt, tc.label)
+			if a.set.Chart.Theme != tc.want || applied != tc.want || loadSettings(a.file).Chart.Theme != tc.want {
+				t.Fatalf("theme %q, applied %q, want %q", a.set.Chart.Theme, applied, tc.want)
+			}
+		})
+	}
+}
+
+// An English A-share toolbar has a long adjustment selector. Even at 720
+// pixels the Settings gear stays accessible, and the quick theme action
+// goes to Tools until there is room for the icon again.
+func TestQuickThemeToggleCompactToolbar(t *testing.T) {
+	lang.Set("en")
+	t.Cleanup(func() { lang.Set("") })
+	a := savedApp(t)
+	a.lang.choose("en")
+	a.open("SSE:600795", "1d")
+	a.loading, a.bars = false, fakeBars(100, 86_400_000)
+	var applied string
+	applyTheme = func(key string) { applied = key }
+	t.Cleanup(func() { applyTheme = func(string) {} })
+	tt := newTester(a, true)
+	t.Cleanup(tt.Close)
+	tt.Resize(720, 820)
+	for range 8 {
+		tt.Frame()
+	}
+	assertFits := func() {
+		t.Helper()
+		for _, key := range []string{"图表设置", "图表截图", "自选列表的位置"} {
+			button, ok := tt.AccessByRole(ui.RoleButton, lang.T(key))
+			r := button.UnclippedBounds
+			if !ok || button.Offscreen || r.W != 32 || r.X < 0 || r.X+r.W > 720 {
+				t.Fatalf("toolbar button %q inaccessible: %+v", key, button)
+			}
+		}
+		// Need is the full combined width, not the clipped accessible boxes.
+		if need := a.bar.need[a.bar.fold]; need <= 0 || need > 720 {
+			t.Fatalf("toolbar takes %.1f pixels at 720 pixels wide", need)
+		}
+	}
+	assertFits()
+	label := lang.T("切换到浅色主题")
+	if _, ok := tt.Find(label); ok {
+		t.Fatal("the theme icon still occupies space in the compact toolbar")
+	}
+	click(t, tt, lang.T("工具"))
+	click(t, tt, label)
+	if a.toolsMenu || a.dialog || a.set.Chart.Theme != "light" || applied != "light" || loadSettings(a.file).Chart.Theme != "light" {
+		t.Fatalf("compact theme action did not apply and save light: %q, applied %q", a.set.Chart.Theme, applied)
+	}
+	tt.SetDark(false)
+	for range 8 {
+		tt.Frame()
+	}
+	assertFits()
+	// The Settings gear can actually be clicked, not just seen in the tree.
+	click(t, tt, lang.T("图表设置"))
+	click(t, tt, lang.T("取消"))
+	tt.Resize(1320, 820)
+	for range 8 {
+		tt.Frame()
+	}
+	label = lang.T("切换到深色主题")
+	b := findBounds(t, tt, label)
+	g := findBounds(t, tt, lang.T("图表设置"))
+	if b.W != 32 || b.X+b.W != g.X {
+		t.Fatalf("the theme icon did not return beside Settings: %+v, %+v", b, g)
+	}
+	click(t, tt, label)
+	if a.dialog || a.set.Chart.Theme != "dark" || applied != "dark" || loadSettings(a.file).Chart.Theme != "dark" {
+		t.Fatalf("theme icon after widening did not apply and save dark: %q, applied %q", a.set.Chart.Theme, applied)
 	}
 }
 

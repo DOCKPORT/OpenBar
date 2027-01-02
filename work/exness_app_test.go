@@ -62,13 +62,13 @@ func TestExnessAccountChartsAndSearch(t *testing.T) {
 	if a.trading.Config.Exchange != trading.Exness || !tt.HasText("差价合约（CFD）") || !tt.HasText("Gateway 地址") {
 		t.Fatalf("picked %q, or the dialog shows no Exness fields", a.trading.Config.Exchange)
 	}
+	tt.Wheel(testPoint(660, 500), 0, 600, false, 0) // bring the rest of the Exness fields and the save button into view
+	tt.Advance(time.Second)
 	for _, f := range [][2]string{{"Exness Gateway 地址", creds.Gateway}, {"Exness 账户 ID", creds.AccountID}, {"API Key", creds.APIKey}, {"签名私钥", creds.Secret}} {
 		click(t, tt, f[0])
 		tt.Type(f[1])
 		tt.Frame()
 	}
-	tt.Wheel(testPoint(660, 500), 0, 600, false, 0) // the dialog's foot, under the Exness fields
-	tt.Advance(time.Second)
 	click(t, tt, "保存账户配置")
 	cfg, ok := a.exnessProfile()
 	if !ok || cfg.Gateway != creds.Gateway || cfg.AccountID != "123456" || cfg.Secret != creds.Secret {

@@ -56,6 +56,7 @@ type settings struct {
 	// Adjustment prices A shares' and Hong Kong's daily and longer bars.
 	Adjustment   market.PriceAdjustment `json:",omitempty"`
 	AShareSource market.AShareSource    `json:",omitempty"`
+	USSource     market.USSource        `json:",omitempty"`
 	// TqUser and TqPass are the 快期 account China's futures come with.
 	// With a credential store (vault) the file keeps the password there:
 	// TqPassIn names it, TqPass blank. In memory TqPassIn is set only while
@@ -463,6 +464,7 @@ func parseSettings(data []byte) settings {
 	json.Unmarshal(data, &saved)
 	s := saved.settings
 	s.AShareSource = s.AShareSource.Normalized()
+	s.USSource = s.USSource.Normalized()
 	var legacy struct {
 		Unadjusted bool
 		Adjustment *market.PriceAdjustment
@@ -490,8 +492,15 @@ func parseSettings(data []byte) settings {
 	if lc := legacy.Chart; lc.Type != "" || lc.RenkoBox != 0 || lc.RenkoWicks {
 		adopt := func(charts []chartSettings) {
 			for i := range charts {
-				if cs := &charts[i]; cs.Type == "" && !cs.RenkoWicks {
-					cs.Type, cs.RenkoBox, cs.RenkoWicks = lc.Type, lc.RenkoBox, lc.RenkoWicks
+				cs := &charts[i]
+				if cs.Type == "" {
+					cs.Type = lc.Type
+				}
+				if cs.RenkoBox == 0 {
+					cs.RenkoBox = lc.RenkoBox
+				}
+				if !cs.RenkoWicks {
+					cs.RenkoWicks = lc.RenkoWicks
 				}
 			}
 		}
@@ -501,6 +510,9 @@ func parseSettings(data []byte) settings {
 		}
 		for i := range s.Windows {
 			adopt(s.Windows[i].Charts)
+		}
+		for i := range s.Workspaces {
+			adopt(s.Workspaces[i].Charts)
 		}
 	}
 	for i := range s.Charts {
