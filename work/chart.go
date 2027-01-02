@@ -595,8 +595,8 @@ var minuteLabels = func() string {
 	return labels.String()
 }()
 
-// A dayBreak is where a day begins among the bars: in bar i, frac of the way
-// from its open to its close.
+// A dayBreak is where a day, or another period, begins among the bars: in
+// bar i, frac of the way from its open to its close.
 type dayBreak struct {
 	i    int
 	frac float32

@@ -26,6 +26,7 @@ var (
 	gearIcon    = svg("<path d='M4.5 1.938h7L15 8l-3.5 6.062h-7L1 8z'/><circle cx='8' cy='8' r='2.5'/>")
 	lookIcon    = svg("<circle cx='8' cy='8' r='5.5'/><path d='M8 2.5a5.5 5.5 0 0 1 0 11z' fill='currentColor'/>")
 	scaleIcon   = svg("<path d='M2.5 2v11.5H14'/><path d='m5 10 3-3 2 2 3.5-4.5'/>")
+	sepIcon     = svg("<path d='M3 2.5v11M13 2.5v11'/><path d='M8 2.5v11' stroke-dasharray='2 2'/>")
 	chartIcon   = svg("<rect x='2.5' y='2.5' width='11' height='11' rx='1.5'/><path d='M2.5 8h11M8 2.5v11'/>")
 	dataIcon    = svg("<path d='M3 4.5c0-1.2 2.5-2 5-2s5 .8 5 2-2.5 2-5 2-5-.8-5-2z'/><path d='M3 4.5v3c0 1.2 2.5 2 5 2s5-.8 5-2v-3'/><path d='M3 7.5v3c0 1.2 2.5 2 5 2s5-.8 5-2v-3'/>")
 	cacheIcon   = svg("<rect x='2' y='3' width='12' height='3.5' rx='1'/><path d='M3 6.5V12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V6.5M6.5 9.5h3'/>")
@@ -46,6 +47,7 @@ var settingsPages = []struct {
 	{"外观", lookIcon, (*application).lookPage, (*application).resetStyle},
 	{"K线", candleIcon, (*application).candlesPage, (*application).resetStyle},
 	{"图表", chartIcon, (*application).chartPage, (*application).resetStyle},
+	{"分隔线", sepIcon, (*application).separatorsPage, (*application).resetStyle},
 	{"坐标", scaleIcon, (*application).scalesPage, (*application).resetStyle},
 	{"数据源", dataIcon, (*application).dataPage, nil},
 	{"网络", networkIcon, (*application).networkPage, nil},
@@ -552,11 +554,6 @@ func (a *application) chartPage(t *ui.Theme, k palette) {
 	a.checkRow(&st.HorzGrid, "水平网格线", func() {
 		a.well("水平网格线颜色", func() (s.Color, hexColor) { return st.HorzColor.or(k.grid), st.HorzColor }, func(h hexColor) { st.HorzColor = h })
 	})
-	a.checkRow(&st.Breaks, "交易日分隔线", func() {
-		a.well("分隔线颜色", func() (s.Color, hexColor) { return st.BreakColor.or(k.breaks()), st.BreakColor }, func(h hexColor) { st.BreakColor = h })
-		a.dropdown("分隔线线型", crossStyles, st.BreakStyle, func(v string) { st.BreakStyle = v }).Style(s.Width(120))
-		a.dropdown("分隔线粗细", lineWidths, strconv.Itoa(st.BreakWidth), func(v string) { st.BreakWidth, _ = strconv.Atoi(v) }).Style(s.Width(96))
-	})
 	row("十字光标", func() {
 		a.well("十字光标颜色", func() (s.Color, hexColor) { return st.Cross.or(k.cross), st.Cross }, func(h hexColor) { st.Cross = h })
 		a.dropdown("十字光标线型", crossStyles, st.CrossStyle, func(v string) { st.CrossStyle = v }).Style(s.Width(120))
@@ -602,6 +599,20 @@ func (a *application) chartPage(t *ui.Theme, k palette) {
 	margin("底部", &st.BottomMargin, 60, "%")
 	margin("右侧", &st.RightBars, 200, "根 K 线")
 	a.checkRow(&st.LockEdges, "拖动和缩放不越过首尾 K 线", nil)
+}
+
+// separatorsPage is the lines where each hour, day, week… begins.
+func (a *application) separatorsPage(t *ui.Theme, k palette) {
+	section(t, "周期分隔线")
+	sectionNote(t, "画在各周期 K 线的开始时间，只画比图表周期大的；几个周期同时开始时，只画最大的那个")
+	for _, sep := range slices.Backward(a.set.Chart.separators()) {
+		label := lang.T(sep.label)
+		a.checkRow(sep.on, sep.label, func() {
+			a.well("sep-color-"+sep.key, func() (s.Color, hexColor) { return sep.color.or(k.breaks()), *sep.color }, func(h hexColor) { *sep.color = h }).Label(lang.F("%s分隔线颜色", label))
+			a.dropdown("sep-style-"+sep.key, crossStyles, *sep.style, func(v string) { *sep.style = v }).Style(s.Width(120)).Label(lang.F("%s分隔线线型", label))
+			a.dropdown("sep-width-"+sep.key, lineWidths, strconv.Itoa(*sep.width), func(v string) { *sep.width, _ = strconv.Atoi(v) }).Style(s.Width(96)).Label(lang.F("%s分隔线粗细", label))
+		})
+	}
 }
 
 // scalesPage is the price and time axes: how they scale, what they label,
@@ -658,7 +669,7 @@ func (a *application) scalesPage(t *ui.Theme, k palette) {
 	a.checkRow(&st.KeepLeftTime, "切换周期时保留图表左侧时间", nil)
 }
 
-// dayStarts are when a day may begin for the day lines. UTC's midnight
+// dayStarts are when a day may begin for the changes. UTC's midnight
 // reads in the chart's time too, unless the chart tells time in UTC.
 func dayStarts(st *style) []option {
 	utc := lang.T("UTC 0 点")

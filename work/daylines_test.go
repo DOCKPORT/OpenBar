@@ -8,6 +8,7 @@ import (
 	"time"
 
 	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
 
 	"candle/market"
 )
@@ -74,7 +75,7 @@ func lineColumns(img *image.RGBA, a *application, c s.Color) (xs []int) {
 
 // The day lines go on the left edge of the bar each daily bar opens with,
 // midnight UTC for a pair whatever 一天的起点 says, and only on bars under a
-// day, when turned on.
+// day, when turned on. Another period's leave them the places they share.
 func TestDayLines(t *testing.T) {
 	a := testApp()
 	st := &a.set.Chart
@@ -85,14 +86,14 @@ func TestDayLines(t *testing.T) {
 		t.Fatalf("lines at %v while turned off", xs)
 	}
 	st.Breaks = true
-	// where is where the days begin, at offset hours past midnight UTC.
-	where := func(offset int64) (xs []int) {
+	// where is where every hours hours begin, the days left out of less.
+	where := func(hours int64) (xs []int) {
 		v := a.view
 		n := len(a.bars)
 		v.clamp(a.plotW, n, maxSpacing)
 		from, to := v.span(a.plotW, n)
 		for i := from; i <= to; i++ {
-			if (a.bars[i].T/3_600_000+offset)%24 == 0 {
+			if h := a.bars[i].T / 3_600_000; h%hours == 0 && (hours == 24 || h%24 != 0) {
 				x := chartLeft(a) + v.x(i, a.plotW, n) - v.spacing/2
 				if x >= chartLeft(a) && x <= chartLeft(a)+a.plotW-1 {
 					xs = append(xs, int(math.Floor(float64(x))))
@@ -101,16 +102,18 @@ func TestDayLines(t *testing.T) {
 		}
 		return xs
 	}
+	col4 := s.Hex("#00ffff")
+	st.Hour4Breaks = breakLine{On: true, Color: hexColor(col4), Style: "solid", Width: 1}
+	a.view.spacing = 8
+	a.publishUI()
+	tt.Frame()
 	for _, c := range []struct {
-		zone   string
-		offset int64
-	}{{"", 0}, {"utc", 0}} {
-		st.BreakZone = c.zone
-		a.publishUI()
-		tt.Frame()
-		got, want := lineColumns(tt.Image(), a, col), where(c.offset)
+		col   s.Color
+		hours int64
+	}{{col, 24}, {col4, 4}} {
+		got, want := lineColumns(tt.Image(), a, c.col), where(c.hours)
 		if len(want) < 2 || !slices.Equal(got, want) {
-			t.Fatalf("day beginning %q: lines at %v, want %v", c.zone, got, want)
+			t.Fatalf("every %d hours: lines at %v, want %v", c.hours, got, want)
 		}
 	}
 	shot(t, tt, "day-lines")
@@ -169,10 +172,15 @@ func TestDayLineSettings(t *testing.T) {
 	a := testApp()
 	a.set.Chart.Zone = "Asia/Shanghai"
 	tt := newTester(a, true)
-	openSettings(t, tt, "图表")
-	click(t, tt, "交易日分隔线")
-	click(t, tt, "1 像素")
+	openSettings(t, tt, "分隔线")
+	click(t, tt, "4 小时")
+	click(t, tt, "1 天")
+	click(t, tt, "1 天分隔线粗细")
 	click(t, tt, "3 像素")
+	openDrawingColors(t, tt, "1 天分隔线颜色")
+	click(t, tt, "#F23645")
+	press(tt, 0, ui.KeyEscape)
+	shot(t, tt, "separator-settings")
 	click(t, tt, "坐标")
 	// The drop-down sits at the page's foot: with Linux's taller fonts it is
 	// below the fold, so scroll to it as a user would.
@@ -181,8 +189,8 @@ func TestDayLineSettings(t *testing.T) {
 	click(t, tt, "图表时区 0 点")
 	click(t, tt, "UTC 0 点（图表时间 08:00）")
 	click(t, tt, "确认")
-	if st := a.set.Chart; !st.Breaks || st.BreakWidth != 3 || st.BreakZone != "utc" {
-		t.Fatalf("after 确认: on %v, width %d, day from %q", st.Breaks, st.BreakWidth, st.BreakZone)
+	if st := a.set.Chart; !st.Breaks || !st.Hour4Breaks.On || st.WeekBreaks.On || st.BreakWidth != 3 || st.BreakColor != hx("#f236458c") || st.BreakZone != "utc" {
+		t.Fatalf("after 确认: %+v", st)
 	}
 }
 
