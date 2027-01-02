@@ -519,7 +519,6 @@ func (y Yahoo) Klines(ctx context.Context, symbol, interval string, end int64, l
 		return y.backup().Klines(ctx, symbol, interval, end, limit)
 	}
 	got, err := y.klines(ctx, symbol, interval, end, limit)
-
 	if y.failedOver(ctx, err) && y.Backup.Has(symbol) {
 		y.failed()
 		return y.backup().Klines(ctx, symbol, interval, end, limit)
@@ -774,7 +773,6 @@ func (y Yahoo) stream(ctx context.Context, symbol, interval string, fn func(bar 
 		}
 		if n := len(got); n > 0 {
 			got = got[max(n-2, 0):]
-
 			last = got[len(got)-1].T
 			for _, b := range got {
 				fn(b, false, now.UnixMilli())

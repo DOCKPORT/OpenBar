@@ -441,7 +441,7 @@ func (a *application) toolbarLeft(t *ui.Theme, k palette) {
 	divider(k)
 	a.intervalBar(t, k)
 	divider(k)
-	ui.DynamicOn(modelValue(a, func() string { return a.set.Chart.Type }).Get, func(string) { a.chartTypeButton(t, k) })
+	ui.DynamicOn(modelValue(a, a.chartType).Get, func(string) { a.chartTypeButton(t, k) })
 	divider(k)
 	if hasSessions(a.symbol) { // ETH or RTH
 		ui.DynamicOn(modelValue(a, func() bool {
@@ -2212,10 +2212,19 @@ func (a *application) priceText(sym string, p float64) string {
 
 // commaPrice is priceText with its thousands apart, as the watchlist, the
 // top bar and the market's detail read: 80,076.68.
-func (a *application) commaPrice(sym string, p float64) string { return commas(a.priceText(sym, p)) }
+func (a *application) commaPrice(sym string, p float64) string {
+	price := commas(a.priceText(sym, p))
+	if market.IsTreasury(sym) {
+		return price + "%"
+	}
+	return price
+}
 
 // signedPrice is a move in price, signed: +7.22, -214.50.
 func (a *application) signedPrice(sym string, d float64) string {
+	if market.IsTreasury(sym) {
+		return lang.Signed(fmt.Sprintf("%+.0f bp", d*100))
+	}
 	if d < 0 {
 		return lang.Signed("-" + a.commaPrice(sym, -d))
 	}

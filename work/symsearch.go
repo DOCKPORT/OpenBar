@@ -80,7 +80,7 @@ func sectionLabel(key string) string {
 	case "mt5":
 		return "MT5"
 	}
-	for _, list := range [][]watchSection{sections, oandaSections, bqSections} {
+	for _, list := range [][]watchSection{sections, venueSections, oandaSections, bqSections} {
 		if i := slices.IndexFunc(list, func(s watchSection) bool { return s.key == key }); i >= 0 {
 			return list[i].label
 		}
@@ -125,6 +125,7 @@ var searchVenues = slices.Concat([]searchVenue{
 	{option{"MOEX", "莫斯科交易所"}, "ru"},
 	{option{"TADAWUL", "沙特交易所"}, "sa"},
 	{option{"DSEBD", "达卡证券交易所"}, "bd"},
+	{option{"FRED", "FRED"}, "fred"},
 }, europeVenues(), []searchVenue{
 	{option{"Oanda", "Oanda"}, "oanda"},
 	{option{"Biquote", "Biquote"}, "bq"},

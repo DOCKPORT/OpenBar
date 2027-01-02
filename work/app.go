@@ -63,6 +63,7 @@ type application struct {
 	tdw       market.Tadawul    // the Saudi Exchange's shares and TASI, from CNBC
 	caps      market.CryptoCap  // the coins' market caps, from CoinMarketCap
 	dse       market.DSE        // Dhaka's shares and indices, from DSE Intelligence
+	fred      market.Treasury   // US Treasury yields, from FRED
 	postModel func(func())      // dispatch on the main thread without requesting a window frame
 	post      func(func())      // runs fn on the main thread
 	spawn     func(func())      // starts background work; the tests drop it
@@ -441,6 +442,7 @@ func newApplication(set settings, file string, bin market.Binance, post func(fun
 		twelve: market.TwelveData{HTTP: bin.HTTP, Key: set.TwelveData.key()},
 		dps:    market.PSX{HTTP: bin.HTTP},
 		dse:    market.DSE{HTTP: bin.HTTP},
+		fred:   market.Treasury{HTTP: bin.HTTP},
 		caps:   market.CryptoCap{HTTP: bin.HTTP},
 		iss:    market.MOEX{HTTP: bin.HTTP},
 		tw:     market.Taiwan{},
@@ -2062,6 +2064,8 @@ func (a *application) feedOf(sym string) market.Feed {
 		return a.tdw
 	case market.IsDSE(sym):
 		return a.dse
+	case market.IsTreasury(sym):
+		return &a.fred
 	case market.IsCryptoCap(sym):
 		return a.caps
 	}
@@ -2122,7 +2126,7 @@ func (a *application) barFeedFor(sym, iv string) market.Feed {
 	f := a.barFeedOf(sym)
 	// MT5's are on this computer already, and what is kept of them would
 	// outlive a change of broker or of its server time; so are HIST:'s.
-	if a.icons.dir != "" && !market.IsMT5(sym) && !market.IsHistory(sym) {
+	if a.icons.dir != "" && !market.IsMT5(sym) && !market.IsHistory(sym) && !market.IsTreasury(sym) {
 		a.syncKlinePolicy()
 		a.klines.setLimitMB(a.set.KlineCacheMB)
 		source, kind, profile := a.klineProfile(sym)
@@ -2191,6 +2195,8 @@ func byFeed(names []string) (groups [][]string) {
 			return "tadawul"
 		case market.IsDSE(n):
 			return "dse"
+		case market.IsTreasury(n):
+			return "fred"
 		case market.IsCryptoCap(n):
 			return "cryptocap"
 		}
@@ -2208,7 +2214,7 @@ func byFeed(names []string) (groups [][]string) {
 	for _, ex := range market.Exchanges {
 		order = append(order, ex.Name, ex.Name+".P")
 	}
-	for _, s := range append(order, "yahoo", "taiwan", "east", "cnfuture", "oanda", "biquote", "exness", "mt5", "psx", "moex", "tadawul", "dse", "cryptocap") {
+	for _, s := range append(order, "yahoo", "taiwan", "east", "cnfuture", "oanda", "biquote", "exness", "mt5", "psx", "moex", "tadawul", "dse", "fred", "cryptocap") {
 		if g := by[s]; len(g) > 0 {
 			groups = append(groups, g)
 		}
@@ -2774,7 +2780,7 @@ func lateWhat(sym string) string {
 // Yahoo, are all 0.
 func hasVolume(sym string) bool {
 	in, _ := market.InstrumentOf(sym)
-	return !in.FX
+	return !in.FX && !market.IsTreasury(sym)
 }
 
 // volumeUnit is what a bar's volume counts: coins, contracts or shares.
