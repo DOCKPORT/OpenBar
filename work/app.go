@@ -1523,6 +1523,10 @@ func (a *application) foundFor(query string) *foundCache {
 		if in, ok := market.B3Share(q); ok { // a B3 ticker: petr4
 			local = slices.Concat(local, []market.Instrument{in})
 		}
+		if in, ok := market.CanadaShare(q); ok {
+			in.Alias = strings.ReplaceAll(q, "-", "")
+			local = slices.Concat(local, []market.Instrument{in})
+		}
 		if in, ok := market.EuShare(q); ok { // a European ticker: sap.de, XETR:SAP
 			in.Alias = q // found by the ticker as it was written
 			local = slices.Concat(local, []market.Instrument{in})
@@ -1856,7 +1860,7 @@ func (a *application) searchUS(query string) {
 func (a *application) wholeCode(q string) bool {
 	return slices.ContainsFunc(a.foundFor(q).hits, func(t market.Ticker) bool {
 		_, code, _ := strings.Cut(t.Symbol, ":")
-		return strings.EqualFold(code, q) && (market.IsUSStock(t.Symbol) || market.IsEurope(t.Symbol))
+		return strings.EqualFold(code, q) && (market.IsUSStock(t.Symbol) || market.IsEurope(t.Symbol) || market.IsCanada(t.Symbol))
 	})
 }
 
@@ -1975,7 +1979,7 @@ var popularByID = func() map[string]market.Instrument {
 // localMarkets are the markets the search finds without asking anyone,
 // beside the pairs and the stocks: the futures, the currency pairs and the
 // indices, by code and by Chinese name.
-var localMarkets = slices.Concat(market.Futures, market.CnFutures, market.Forex, market.Indices, market.Europe)
+var localMarkets = slices.Concat(market.Futures, market.CnFutures, market.Forex, market.Indices, market.Europe, market.Canada)
 
 // feedOf is where sym's bars come from: Twelve Data, with the user's key,
 // for the pairs and the markets Yahoo has late; Sina for US stocks when the
@@ -2442,6 +2446,9 @@ func (a *application) names(sym string) (base, quote string) {
 		return s.Base, s.Quote
 	}
 	if in, ok := a.instrumentOf(sym); ok {
+		if market.IsCanada(sym) {
+			return in.Code, in.Currency
+		}
 		return in.Code, ""
 	}
 	if code, ok := strings.CutPrefix(sym, "EXNESS:"); ok { // the account's own code: XAUUSD, XAUUSDm

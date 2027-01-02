@@ -23,7 +23,7 @@ import (
 type watchSection struct{ key, label string }
 
 // sections are the markets the watchlist parts, in their first order.
-var sections = []watchSection{{"crypto", "加密货币"}, {"perp", "永续合约"}, {"futures", "期货"}, {"fx", "外汇"}, {"us", "美股"},
+var sections = []watchSection{{"crypto", "加密货币"}, {"perp", "永续合约"}, {"futures", "期货"}, {"fx", "外汇"}, {"us", "美股"}, {"ca", "加拿大股"},
 	{"cn", "A股"}, {"hk", "港股"}, {"tw", "台股"}, {"kr", "韩股"}, {"jp", "日股"}, {"in", "印股"}, {"br", "巴西股"}, {"uk", "英股"}, {"eu", "欧股"},
 	{"pk", "巴基斯坦股"}, {"ru", "俄股"}, {"sa", "沙特股"}, {"bd", "孟加拉股"}}
 
@@ -49,6 +49,8 @@ func sectionOf(sym string) string {
 		return "fx"
 	case strings.HasPrefix(sym, "US:"), strings.HasPrefix(sym, "CBOE:"):
 		return "us"
+	case market.IsCanada(sym):
+		return "ca"
 	case strings.HasPrefix(sym, "SSE:"), strings.HasPrefix(sym, "SZSE:"):
 		return "cn"
 	case strings.HasPrefix(sym, "HKEX:"):

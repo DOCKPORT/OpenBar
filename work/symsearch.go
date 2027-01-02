@@ -110,6 +110,8 @@ var searchVenues = slices.Concat([]searchVenue{
 	{option{"INE", "上期能源"}, "futures"},
 	{option{"US", "美股"}, "us"},
 	{option{"CBOE", "Cboe"}, "us"},
+	{option{"TSX", "多伦多证券交易所"}, "ca"},
+	{option{"NEO", "Cboe Canada"}, "ca"},
 	{option{"SSE", "上交所"}, "cn"},
 	{option{"SZSE", "深交所"}, "cn"},
 	{option{"HKEX", "港交所"}, "hk"},
