@@ -537,18 +537,19 @@ func (a *application) cellFrame(k palette, i int, hovered *ui.Signal[bool]) {
 	if a.maxed >= 0 {
 		label, icon = lang.T("还原布局"), restoreIcon
 	}
-	chart := a.cells[i].chartEl
+	cl := a.cells[i]
+	chart := cl.chartEl
 	favorites := modelValue(a, a.favRect)
 	top := func() float32 {
 		chart.Size().Get()
 		r := chart.Bounds()
-		at := ui.Rect{X: r.X + r.W - axisW - 30, Y: r.Y + 6, W: 24, H: 24}
+		at := ui.Rect{X: r.X + r.W - cl.axisWidth() - 30, Y: r.Y + 6, W: 24, H: 24}
 		if f := favorites.Get(); meets(at, f) {
 			return f.Y + f.H + 6 - r.Y
 		}
 		return 6
 	}
-	b := ui.ButtonBase().Hidden(func() bool { return a.maxed < 0 && !a.mobile && !hovered.Get() }).Key("maximize").Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Top(top), mygostyle.Right(axisW+6), mygostyle.Width(24), mygostyle.Height(24), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(label).Tooltip(label)
+	b := ui.ButtonBase().Hidden(func() bool { return a.maxed < 0 && !a.mobile && !hovered.Get() }).Key("maximize").Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Top(top), mygostyle.Right(func() float32 { return cl.axisWidth() + 6 }), mygostyle.Width(24), mygostyle.Height(24), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(label).Tooltip(label)
 	b.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
 	b.Children(func() {
 		ui.Icon(icon).Style(mygostyle.Width(14), mygostyle.Height(14), mygostyle.TextColor(k.muted))
@@ -719,11 +720,11 @@ func drawSplit(p *ui.Painter, r ui.Rect, sp *split, col mygostyle.Color) {
 // fitLegend keeps a legend on a chart of a layout of more off the price
 // axis: what does not fit is cut off at it.
 func (a *application) fitLegend(el ui.Element) ui.Element {
-	chart := a.cell.chartEl
+	cl, chart := a.cell, a.cell.chartEl
 	constrained := modelValue(a, func() bool { return a.shownCells() > 1 || a.set.OrderBook || a.set.GEX })
 	return el.Style(mygostyle.Dynamic(func() mygostyle.Attr {
 		if constrained.Get() {
-			return mygostyle.Of(mygostyle.MaxWidth(max(0, chart.Size().Get().Width-axisW-14)), mygostyle.Overflow(mygostyle.ClipX))
+			return mygostyle.Of(mygostyle.MaxWidth(max(0, chart.Size().Get().Width-cl.axisWidth()-14)), mygostyle.Overflow(mygostyle.ClipX))
 		}
 		return mygostyle.Attr{}
 	}))

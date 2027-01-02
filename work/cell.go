@@ -65,6 +65,7 @@ type cell struct {
 	axis             axis   // how the last frame laid them out
 	scaleMode        string // the scale the prices were set by hand on
 	homeShown        float32
+	axisWide         *ui.Signal[float32]
 	funding          market.Funding // the perpetual on the chart's, once in
 	fundingOf        string         // whose funding is in funding
 

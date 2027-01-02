@@ -54,7 +54,7 @@ func (a *application) legendReadout(read func(int) []ui.Span) ui.Element {
 	}, nil)
 	wrap := float32(0) // one line, but a phone's or tablet's chart may be narrower than the values
 	if a.mobile {
-		wrap = max(cl.chartEl.Size().Peek().Width-a.edges.left-axisW-18, 0)
+		wrap = max(cl.chartEl.Size().Peek().Width-a.edges.left-cl.axisWidth()-18, 0)
 	}
 	size := ui.Current().ShapeRichText(spans.Peek(), mygostyle.Attr{}, wrap)
 	line := ui.Box().Style(mygostyle.Width(float32(math.Ceil(float64(size.Width)))+1), mygostyle.Height(max(size.Height, 16))).PassThrough(true)
@@ -246,7 +246,7 @@ func (a *application) paneDrops(k palette, panes []paneBox, dragging *ui.Signal[
 	for _, pn := range panes {
 		id := a.indicators[pn.idx].ID
 		kind, _ := kindOf(a.indicators[pn.idx].Kind)
-		drop := ui.Box().Key(fmt.Sprintf("pane-drop-%d", id)).Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Top(pn.y), mygostyle.Height(pn.h), mygostyle.Left(0), mygostyle.Right(axisW)).
+		drop := ui.Box().Key(fmt.Sprintf("pane-drop-%d", id)).Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Top(pn.y), mygostyle.Height(pn.h), mygostyle.Left(0), mygostyle.Right(a.cell.axisWidth)).
 			Label(lang.F("放到 %s 的位置", kind.short))
 		drop.IgnoreInput(func() bool { return !dragging.Get() })
 		direction := ui.NewSignal(0)

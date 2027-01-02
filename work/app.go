@@ -121,6 +121,7 @@ type application struct {
 	island                                islandSide
 	edges                                 phoneEdges // as the chart drawn has them: chartEdges
 	phone                                 bool       // the window is laid out as a phone's
+	fullHinted                            bool       // how to leave full screen was told this run
 	phoneWatch                            bool       // a phone's screen shows the watchlist, not the chart
 	phoneDraw                             bool       // a phone's row of drawing tools is up
 	watchBand                             ui.Rect    // the watchlist's band under the charts, as the last frame had it

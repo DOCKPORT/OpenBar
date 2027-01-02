@@ -240,7 +240,9 @@ func (a *application) saveLayoutKey() {
 	switch {
 	case a.set.Workspace != "":
 		a.saveWorkspace(a.set.Workspace)
-		a.notify(lang.F("已保存布局「%s」", a.set.Workspace), "")
+		if a.saveErr == "" {
+			a.notify(lang.F("已保存布局「%s」", a.set.Workspace), "")
+		}
 	case a.chartWindow == a.mainWindow(): // the layout menu is its
 		a.nameWorkspace(wsSave, a.freeWorkspaceName(lang.F("我的布局 %d", len(a.set.Workspaces)+1)))
 		a.setPopup(&a.layoutMenu, true)

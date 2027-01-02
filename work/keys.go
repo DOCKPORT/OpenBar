@@ -272,7 +272,7 @@ type fixedGroup struct {
 var fixedKeys []fixedGroup
 
 func init() {
-	window := []fixedKey{keyZoomIn, keyZoomOut, keyZoomReset, keyShowTab, keyPrevTab, keyNextTab}
+	window := append([]fixedKey{fullScreenKey}, keyZoomIn, keyZoomOut, keyZoomReset, keyShowTab, keyPrevTab, keyNextTab)
 	if runtime.GOOS == "darwin" {
 		// The menu shows redo as the Mac writes it.
 		keyRedo.keys[0], keyRedo.keys[1] = keyRedo.keys[1], keyRedo.keys[0]

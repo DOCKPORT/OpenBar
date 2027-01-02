@@ -179,6 +179,10 @@ func (a *application) toolsButton(t *ui.Theme, k palette) {
 			{key: "tool-history", label: "下载历史 K 线…", icon: downloadIcon, active: a.histDown.Open, do: a.openHistoryDownload},
 			{key: "tool-api", label: "本地 AI / API", icon: apiIcon, dot: a.api != nil, do: func() { a.openSettingsPage("本地接口") }},
 		}
+		if !a.mobile && a.bar.fold >= foldMore {
+			full := modelValue(a, func() bool { return a.chartWindow.fullScreen }).Get()
+			items = append([]toolItem{{key: "tool-fullscreen", label: "全屏", icon: fullScreenIcon, active: full, shortcut: fullScreenKey.String(), do: a.toggleFullScreen}}, items...)
+		}
 		if a.bar.fold >= foldTheme {
 			label, icon, toggle := a.themeToggle(t)
 			items = append([]toolItem{{key: "tool-theme", label: label, icon: icon, do: toggle}}, items...)

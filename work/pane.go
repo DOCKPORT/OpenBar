@@ -658,10 +658,10 @@ func spreadTags(tags []axisTag, top, bottom float32) []axisTag {
 	return tags
 }
 
-func drawTags(p *ui.Painter, x float32, tags []axisTag, size float32) {
+func drawTags(p *ui.Painter, x, w float32, tags []axisTag, size float32) {
 	for _, t := range tags {
-		p.Fill(ui.Rect{X: x, Y: t.y - 10, W: axisW, H: 20}, t.c, 2)
-		label(p, x+8, t.y, span(t.text, size, onColor(t.c), 0), alignStart)
+		p.Fill(ui.Rect{X: x, Y: t.y - 10, W: w, H: 20}, t.c, 2)
+		label(p, x+axisPad(w), t.y, span(t.text, size, onColor(t.c), 0), alignStart)
 	}
 }
 
@@ -770,14 +770,14 @@ func (a *application) drawPane(p *ui.Painter, r ui.Rect, ind *indicator, x func(
 		if kind.decimals == -2 {
 			text = formatVolume(v)
 		}
-		label(p, r.X+r.W+8, yy, span(text, size, textCol, 0), alignStart)
+		label(p, r.X+r.W+axisPad(a.axisWidth()), yy, span(text, size, textCol, 0), alignStart)
 	}
 	if s == nil {
 		return paneScale{pv, kind, sc, ax, ind.precision(kind), mapper{pane: noPane}}
 	}
 	m, _ := a.mapperIn(ind.ID)
 	labels := func() {
-		drawTags(p, r.X+r.W, tags, size+0.5)
+		drawTags(p, r.X+r.W, a.axisWidth(), tags, size+0.5)
 		a.drawDrawingLabels(p, r, m, k, func(v float64) string { return a.valueTextPrec(kind, v, ind.precision(kind)) }, size, bottom)
 	}
 	if kind.script != nil {
