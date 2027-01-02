@@ -6,7 +6,7 @@
 
 **The Best Open-Source Native TradingView Alternative for Desktop Charting (Windows, macOS &amp; Linux)**
 
-**English** · [简体中文](README.zh-CN.md) · [Website](https://margbug01.github.io/OpenBar/) · [中文官网](https://margbug01.github.io/OpenBar/zh.html) · [Download Latest](https://github.com/margbug01/OpenBar/releases/latest) · [Changelog](CHANGELOG.md)
+**English** · [简体中文](README.zh-CN.md) · [Tiếng Việt](README.vi.md) · [Website](https://margbug01.github.io/OpenBar/) · [中文官网](https://margbug01.github.io/OpenBar/zh.html) · [Download Latest](https://github.com/margbug01/OpenBar/releases/latest) · [Changelog](CHANGELOG.md)
 
 [![Windows 10 / 11](https://img.shields.io/badge/Windows-10%20%2F%2011-23272e?style=flat-square&logo=windows&logoColor=white)](https://github.com/margbug01/OpenBar/releases/latest)
 [![macOS 13+ Apple Silicon and Intel](https://img.shields.io/badge/macOS-13%2B%20Apple%20Silicon%20%7C%20Intel-23272e?style=flat-square&logo=apple&logoColor=white)](https://github.com/margbug01/OpenBar/releases/latest)
@@ -210,7 +210,7 @@ Download `v0.20.18` from [GitHub Releases](https://github.com/margbug01/OpenBar/
 - **iPhone / iPad (iOS 17+, beta)**: `OpenBar-v0.20.18-ios-unsigned.ipa` is not signed, so it does not install by itself: sign and install it with your own Apple account through a tool such as AltStore or Sideloadly. A free account's signature lasts 7 days, then it has to be signed again. It does not update itself.
 - **Windows 10 / 11 (x64)**: Download `OpenBar-v0.20.18-windows-x64.zip`, extract to a user-writable folder (avoid `Program Files` so in-app updates can replace the binary), and launch `OpenBar.exe`.
 - **Linux (x64, GTK 4.14+)**: Install `OpenBar-v0.20.18-linux-amd64.deb` (Debian 13+, Ubuntu 24.04+) or `OpenBar-v0.20.18-linux-amd64.rpm` (Fedora, openSUSE), which pull in GTK and add the `openbar` command; on Arch Linux, download `PKGBUILD` and run `makepkg -si`; or install for your user in `~/.local`, where in-app updates work, with `curl -fsSL https://github.com/margbug01/OpenBar/releases/latest/download/install.sh | sh`. Packages from deb, rpm or the PKGBUILD update with the next package, not in the app.
-- **Language & self-updates**: Follows OS locale automatically (English, Simplified or Traditional Chinese; switchable under **Settings › Appearance › Language**, which also has Spanish and right-to-left Arabic in beta: what is not translated yet shows in English). Checks GitHub on startup and every 12 hours, applying Ed25519-verified binary delta patches via **Settings › About**.
+- **Language & self-updates**: Follows OS locale automatically (English, Simplified or Traditional Chinese, Vietnamese; switchable under **Settings › Appearance › Language**, which also has Spanish and right-to-left Arabic in beta: what is not translated yet shows in English). Checks GitHub on startup and every 12 hours, applying Ed25519-verified binary delta patches via **Settings › About**.
 
 ### MetaTrader 5
 

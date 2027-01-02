@@ -98,6 +98,10 @@ func TestEnglishForEveryText(t *testing.T) {
 // those it lacks.
 func TestSpanish(t *testing.T) { testWords(t, "Spanish", es) }
 
+// Vietnamese has words of OpenBar's only, taking the same arguments. -v lists
+// those it lacks.
+func TestVietnamese(t *testing.T) { testWords(t, "Vietnamese", vi) }
+
 // Arabic too; and its words start with one of Arabic, which has the line read
 // from the right: not with API or VWAP.
 func TestArabic(t *testing.T) {
@@ -161,7 +165,7 @@ func TestSet(t *testing.T) {
 	for _, c := range []struct {
 		tag  string
 		want string
-	}{{"zh-Hans", "zh"}, {"zh-CN", "zh"}, {"zh-Hans-HK", "zh"}, {"zh-Hant", "zh-Hant"}, {"zh-Hant-TW", "zh-Hant"}, {"zh-TW", "zh-Hant"}, {"zh-HK", "zh-Hant"}, {"en", "en"}, {"", "zh"}, {"es", "es"}, {"es-MX", "es"}, {"ar", "ar"}, {"ar-SA", "ar"}, {"de", "en"}} {
+	}{{"zh-Hans", "zh"}, {"zh-CN", "zh"}, {"zh-Hans-HK", "zh"}, {"zh-Hant", "zh-Hant"}, {"zh-Hant-TW", "zh-Hant"}, {"zh-TW", "zh-Hant"}, {"zh-HK", "zh-Hant"}, {"en", "en"}, {"", "zh"}, {"es", "es"}, {"es-MX", "es"}, {"vi", "vi"}, {"vi-VN", "vi"}, {"ar", "ar"}, {"ar-SA", "ar"}, {"de", "en"}} {
 		Set(c.tag)
 		if Shown() != c.want {
 			t.Errorf("Set(%q) shows %s, want %s", c.tag, Shown(), c.want)
@@ -173,6 +177,13 @@ func TestSet(t *testing.T) {
 	defer func() { es["确认"] = ok }()
 	if T("取消") != "Cancelar" || T("确认") != en["确认"] {
 		t.Errorf("T in Spanish: %q, and %q for one it lacks", T("取消"), T("确认"))
+	}
+	Set("vi")
+	okVi := vi["确认"]
+	delete(vi, "确认")
+	defer func() { vi["确认"] = okVi }()
+	if T("取消") != "Hủy" || T("确认") != en["确认"] {
+		t.Errorf("T in Vietnamese: %q, and %q for one it lacks", T("取消"), T("确认"))
 	}
 	Set("en")
 	if T("取消") != "Cancel" || T("比特币之外的名字") != "比特币之外的名字" {
