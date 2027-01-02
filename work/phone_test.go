@@ -126,6 +126,39 @@ func TestPhonePriceAxisFitsItsPrices(t *testing.T) {
 	}
 }
 
+// The arrows in the chart's bottom corners go through the watchlist, the zoom
+// kept, clear of the axes and of the button to the newest bar.
+func TestPhoneStepsThroughTheWatchlist(t *testing.T) {
+	a, tt := phoneApp(393, 759)
+	a.view.spacing, a.view.offset = 12, -40
+	a.publishUI()
+	tt.Frame()
+	tt.Frame()
+	shot(t, tt, "phone-steps")
+	chart, latest := a.chartEl.Bounds(), findBounds(t, tt, "回到最新")
+	for _, label := range []string{"上一个自选品种", "下一个自选品种"} {
+		r := findBounds(t, tt, label)
+		if r.H < 44 || meets(r, latest) || r.X+r.W > chart.X+a.plotW || r.Y+r.H > chart.Y+chart.H-timeH {
+			t.Errorf("%s is at %+v, the chart at %+v, the newest bar's button at %+v", label, r, chart, latest)
+		}
+	}
+	first := a.symbol
+	click(t, tt, "下一个自选品种")
+	if syms := a.shownSyms(); a.symbol != syms[1] || a.view.spacing != 12 {
+		t.Fatalf("next: %s, a bar %v wide; the watchlist is %v", a.symbol, a.view.spacing, syms)
+	}
+	click(t, tt, "上一个自选品种")
+	if a.symbol != first {
+		t.Fatalf("back: %s, want %s", a.symbol, first)
+	}
+	a.set.Watch = []string{first}
+	a.publishUI()
+	tt.Frame()
+	if _, ok := tt.Find("下一个自选品种"); ok {
+		t.Error("the arrows show with one market in the watchlist")
+	}
+}
+
 func TestPhoneWatchlistPicksAMarketAndShowsItsChart(t *testing.T) {
 	a, tt := phoneApp(393, 759)
 	if err := tt.Click("自选"); err != nil {

@@ -1047,6 +1047,8 @@ var es = map[string]string{
 	"盈亏金额":           "Importe del PnL",
 	"显示盘前盘后":         "Premercado y postmercado",
 	"显示夜盘":           "Sesión nocturna",
+	"上一个自选品种":        "Anterior de la lista",
+	"下一个自选品种":        "Siguiente de la lista",
 	"盘前":             "Premercado",
 	"真实交易 %s %s":     "Real %s %s",
 	"策略":             "Estrategias",

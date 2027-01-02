@@ -110,6 +110,40 @@ func axisPad(w float32) float32 {
 	return 8
 }
 
+const phoneStepSize = 44
+
+// phoneStepRoom is how high the arrows through the watchlist stand at a
+// phone's chart's foot: nothing where there is no other market to go to, or a
+// trade bar, a replay or drawing needs the place.
+func (a *application) phoneStepRoom() float32 {
+	if !a.phone || a.phoneDraw || a.set.Paper.On || a.realTrade.On || a.replay.active || a.replay.picking || len(a.shownSyms()) < 2 {
+		return 0
+	}
+	return phoneStepSize
+}
+
+// phoneSteps are the arrows in the chart's bottom corners to the market above
+// and below in the watchlist.
+func (a *application) phoneSteps(k palette, room *ui.Signal[float32]) {
+	cl := a.cell
+	ui.Show(func() bool { return room.Get() > 0 }, func() {
+		step := func(key, label string, icon *ui.SVG, side mygostyle.Attr, by int) {
+			b := ui.ButtonBase().Key(key).Style(mygostyle.Position(mygostyle.Absolute), side, mygostyle.Bottom(timeH+4), mygostyle.Width(phoneStepSize), mygostyle.Height(phoneStepSize), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center)).Label(lang.T(label))
+			b.Children(func() {
+				ui.Box().Style(mygostyle.Width(34), mygostyle.Height(34), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(17), mygostyle.Background(k.field.Alpha(0.85)), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line)).Children(func() {
+					ui.Icon(icon).Style(mygostyle.Width(16), mygostyle.Height(16), mygostyle.TextColor(k.text))
+				})
+			})
+			b.OnClick(func() {
+				a.stepWatch(by)
+				a.publishUI()
+			})
+		}
+		step("step-prev", "上一个自选品种", chevronLeftIcon, mygostyle.Left(4+a.edges.left), -1)
+		step("step-next", "下一个自选品种", chevronIcon, mygostyle.Right(func() float32 { return cl.axisWidth() + 4 }), 1)
+	})
+}
+
 // phoneBar is a bar across a phone h high, its line from edge to edge and what
 // is in it inside the safe area.
 func phoneBar(h float32, line mygostyle.Attr) ui.Element {

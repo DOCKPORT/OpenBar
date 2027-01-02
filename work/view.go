@@ -1089,6 +1089,7 @@ func (a *application) chart(t *ui.Theme, k palette) {
 		timer.paint(p, r, left)
 		p.RepaintAfter(time.Duration(left%1000+1) * time.Millisecond)
 	})
+	steps := modelValue(a, a.phoneStepRoom)
 	type chartStatus struct {
 		empty, away bool
 		message     string
@@ -1116,7 +1117,7 @@ func (a *application) chart(t *ui.Theme, k palette) {
 					ui.Text(lang.F("正在加载 %s …", base+a.after(a.symbol))).Style(mygostyle.FontSize(13), mygostyle.TextColor(t.TextMuted))
 				})
 			case a.view.offset < -1:
-				a.latestButton(k)
+				a.latestButton(k, steps)
 			}
 		})
 	})
@@ -1168,8 +1169,9 @@ func (a *application) chart(t *ui.Theme, k palette) {
 			a.realTradingOverlay(t, k)
 		})
 	})
+	a.phoneSteps(k, steps)
 	ui.Show(modelValue(a, func() bool { return cl.older }), func() {
-		ui.Text(lang.T("正在加载更早的 K 线…")).Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Left(14+a.edges.left), mygostyle.Bottom(timeH+10), mygostyle.FontSize(12), mygostyle.TextColor(t.TextMuted)).PassThrough(true)
+		ui.Text(lang.T("正在加载更早的 K 线…")).Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Left(14+a.edges.left), mygostyle.Bottom(func() float32 { return timeH + 10 + steps.Get() }), mygostyle.FontSize(12), mygostyle.TextColor(t.TextMuted)).PassThrough(true)
 	})
 }
 
@@ -1190,7 +1192,7 @@ func (a *application) noticeBar(t *ui.Theme, k palette) {
 	if len(a.notices) == 0 && a.saveErr == "" {
 		return
 	}
-	ui.Column().Key("notices").Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Left(0), mygostyle.Right(a.cell.axisWidth), mygostyle.Bottom(timeH+52), mygostyle.Align(mygostyle.Center), mygostyle.Gap(6)).PassThrough(true).Children(func() {
+	ui.Column().Key("notices").Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Left(0), mygostyle.Right(a.cell.axisWidth), mygostyle.Bottom(timeH+52+a.phoneStepRoom()), mygostyle.Align(mygostyle.Center), mygostyle.Gap(6)).PassThrough(true).Children(func() {
 		if a.saveErr != "" {
 			ui.Row().Key("save-failed").Style(mygostyle.Height(34), mygostyle.Padding(0, 14), mygostyle.Align(mygostyle.Center), mygostyle.MaxWidth(640), mygostyle.Radius(6), mygostyle.Background(k.field), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.down), mygostyle.Shadow(mygostyle.BoxShadow{X: 0, Y: 4, Blur: 14, Spread: 0, Color: mygostyle.RGBA(0, 0, 0, 0.25)})).Children(func() {
 				ui.Text(lang.F("设置没存上，正在重试；现在关掉会丢掉刚才的改动：%s", a.saveErr)).Style(mygostyle.FontSize(12), mygostyle.SingleLine(true), mygostyle.MinWidth(0), mygostyle.Shrink(1))
@@ -1224,11 +1226,12 @@ func (a *application) overlay() ui.Element {
 	return ui.Column().Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Top(0), mygostyle.Left(0), mygostyle.Right(a.cell.axisWidth), mygostyle.Bottom(timeH), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Gap(10))
 }
 
-// latestButton goes back to the newest bar, while that is out of sight.
-func (a *application) latestButton(k palette) {
+// latestButton goes back to the newest bar, while that is out of sight, above
+// a phone's arrows, steps high.
+func (a *application) latestButton(k palette, steps *ui.Signal[float32]) {
 	cl := a.cell
 	tip := modelValue(a, func() string { return a.tip(lang.T("回到最新"), cmdLatest) })
-	b := ui.ButtonBase().Key("latest").Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Right(func() float32 { return cl.axisWidth() + 14 }), mygostyle.Bottom(timeH+14), mygostyle.Width(28), mygostyle.Height(28), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("回到最新")).Tooltip(tip.Get)
+	b := ui.ButtonBase().Key("latest").Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Right(func() float32 { return cl.axisWidth() + 14 }), mygostyle.Bottom(func() float32 { return timeH + 14 + steps.Get() }), mygostyle.Width(28), mygostyle.Height(28), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("回到最新")).Tooltip(tip.Get)
 	b.Style(mygostyle.Background(k.label), mygostyle.Hover(mygostyle.Background(k.accent))).Children(func() {
 		ui.Icon(latestIcon).Style(mygostyle.Width(16), mygostyle.Height(16), mygostyle.TextColor(k.onLabel))
 	})

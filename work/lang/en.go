@@ -214,6 +214,8 @@ var en = map[string]string{
 	"常规时段：纽约时间 9:30–16:00（你这里 %s）":                                               "RTH: 9:30–16:00 New York time (%s here)",
 	"显示盘前盘后":     "Pre-market and after-hours",
 	"显示夜盘":       "Overnight session",
+	"上一个自选品种":    "Previous in the watchlist",
+	"下一个自选品种":    "Next in the watchlist",
 	"盘前":         "Pre-market",
 	"盘后":         "After-hours",
 	"交易中":        "Market open",
