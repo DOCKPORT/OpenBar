@@ -306,10 +306,10 @@ func (a *application) shortcuts() {
 	w := a.chartWindow
 	replayKeys := modelValue(a, func() [3]bool { return [3]bool{a.replay.active, a.replay.picking, a.modalOpen() || a.typing()} })
 	ui.DynamicOn(replayKeys.Get, func([3]bool) { a.in(w, a.replayShortcuts) })
-	drawingKeys := modelValue(a, func() [8]bool {
-		return [8]bool{a.modalOpen() || a.typing(), a.sel != 0, a.indSel != 0 || a.tool != "" || a.creating != nil || a.ruler.state != rulerOff, a.creating != nil && a.creating.Kind == "path", len(a.undo) > 0, len(a.redo) > 0, a.clip != nil && a.clipSym == a.symbol, a.replay.picking}
+	drawingKeys := modelValue(a, func() [9]bool {
+		return [9]bool{a.modalOpen() || a.typing(), a.sel != 0, a.indSel != 0 || a.tool != "" || a.creating != nil || a.ruler.state != rulerOff, a.creating != nil && a.creating.Kind == "path", len(a.undo) > 0, len(a.redo) > 0, a.clip != nil && a.clipSym == a.symbol, a.replay.picking, a.picksPoints()}
 	})
-	ui.DynamicOn(drawingKeys.Get, func([8]bool) { a.in(w, a.drawingShortcuts) })
+	ui.DynamicOn(drawingKeys.Get, func([9]bool) { a.in(w, a.drawingShortcuts) })
 	a.zoomShortcuts()
 	a.navShortcuts()
 }
@@ -906,6 +906,7 @@ func (a *application) chart(t *ui.Theme, k palette) {
 				_, onTime = a.timeAnchorAt(hx, hy)
 			}
 			switch {
+			case a.drag == dragNone && over && hx <= a.plotW && a.picksPoints():
 			case a.drag == dragTime || onTime:
 				cursor = mygostyle.CursorResizeEW
 			case a.drag == dragSep || a.drag == dragNone && over && len(a.bars) > 0 && a.sepAt(hy) >= 0:
@@ -1172,6 +1173,11 @@ func (a *application) chart(t *ui.Theme, k palette) {
 				if (r.active || r.picking) && !a.phone { // a phone's is under the charts
 					w := box.Size().Get().Width - axisW
 					a.on(cl, func() { a.replayBar(t, k, w) })
+				}
+			})
+			ui.DynamicOn(modelValue(a, func() (hint string) { a.on(cl, func() { hint = a.pointHint() }); return }).Get, func(hint string) {
+				if hint != "" {
+					a.on(cl, func() { a.pointBar(k, hint) })
 				}
 			})
 			a.paperBar(t, k)
@@ -1543,7 +1549,13 @@ func (a *application) chartInput(ev ui.PointerEvent) bool {
 	if picking && ev.Y < a.boxH-timeH && a.pickInput(ev) {
 		return true
 	}
-	if a.timeAnchorInput(ev) || a.paperInput(ev) || a.alertInput(ev) || a.paneInput(ev) || a.drawInput(ev, !onAxis) {
+	// Or a script's points: a click goes to no line under it.
+	if !onAxis && a.picksPoints() {
+		picking = true
+		if ev.Y < a.boxH-timeH && a.pointInput(ev) {
+			return true
+		}
+	} else if a.timeAnchorInput(ev) || a.paperInput(ev) || a.alertInput(ev) || a.paneInput(ev) || a.drawInput(ev, !onAxis) {
 		return true
 	}
 

@@ -110,6 +110,10 @@ type cell struct {
 	// which of them is dragged.
 	indSel   int64
 	timeGrab int
+	// The indicator whose points are being picked on the chart, and how many
+	// of them are done: see pointsLeft.
+	pointInd int64
+	pointN   int
 
 	// What waits for the bars: a range of the bottom bar's to fit, by
 	// key, and a time to go to (Unix ms, 0 for none).

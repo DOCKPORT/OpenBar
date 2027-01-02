@@ -110,6 +110,9 @@ func (a *application) deleteIndicator(ids ...int64) {
 		if a.indSel == id {
 			a.indSel = 0
 		}
+		if a.pointInd == id {
+			a.pointInd = 0
+		}
 	}
 	a.save()
 }
@@ -370,6 +373,9 @@ func (a *application) legendRow(t *ui.Theme, k palette, ind *indicator, kind *in
 		}
 		if kind.broken == "" {
 			m.Item(lang.T("指标设置")).ID("settings").OnClick(func() { a.on(owner, func() { a.openIndicator(id) }) })
+		}
+		if len(kind.points()) > 0 {
+			m.Item(lang.T("重新选点…")).ID("points").OnClick(func() { a.on(owner, func() { a.startPoints(id) }) })
 		}
 		m.Item(lang.T("删除指标")).ID("delete").OnClick(func() { a.on(owner, func() { a.deleteIndicator(id) }) })
 		m.Separator()
@@ -1402,7 +1408,7 @@ func (a *application) chooseKind(kind *indKind) {
 	if kind.broken != "" {
 		a.openEditor(kind.key, "")
 	} else {
-		a.addIndicator(kind)
+		a.addByHand(kind)
 	}
 }
 

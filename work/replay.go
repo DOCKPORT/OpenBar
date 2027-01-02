@@ -307,6 +307,7 @@ func (a *application) startPicking() {
 		return
 	}
 	a.clearRuler()
+	a.pointInd = 0
 	a.tool, a.creating, a.textMenu, a.brushMenu, a.fibMenu, a.shapeMenu = "", nil, false, false, false, false
 	was := r.picking
 	r.picking, r.playing, r.menu, r.pickAt = true, false, false, 0
