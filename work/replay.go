@@ -57,6 +57,7 @@ type replayState struct {
 	menu             bool         // the menu of speeds is open
 	// modeMenu is that the menu of the ways to pick the start is open.
 	modeMenu bool
+	risk     []replayRisk
 	sim      paperAccount // paper trading in the replay, at the prices it shows
 	// step is the bar size it steps by, "" for the chart's; sub are those
 	// bars from the cut's on, once they came, subCut the newest shown.
@@ -404,6 +405,7 @@ func (a *application) cutAt(i int) {
 	r.active, r.picking, r.playing, r.pickAt = true, false, false, 0
 	r.loopFrom, r.loopTo = 0, 0
 	a.bars = slices.Clone(r.full[:r.cut+1])
+	r.risk = nil
 	r.sim.mark("", a.bars[len(a.bars)-1].C)
 	a.view.offset, a.scale = a.home(), prices{}
 	for _, pv := range a.paneViews {
@@ -660,6 +662,7 @@ func (a *application) restoreReplay() {
 		}
 		a.showSub()
 	}
+	r.risk = nil
 	r.sim.mark("", a.bars[len(a.bars)-1].C)
 	a.view.offset, a.scale = a.home(), prices{}
 	for _, pv := range a.paneViews {
@@ -1030,8 +1033,12 @@ func (a *application) replayStep(by int) bool {
 			}
 			return false
 		}
-		for _, b := range r.sub[min(r.subCut+1, i+1) : i+1] {
-			r.sim.onBar("", b)
+		if i < r.subCut {
+			r.rewindAccount(r.sub[i])
+		} else {
+			for _, b := range r.sub[r.subCut+1 : i+1] {
+				r.advanceAccount(b)
+			}
 		}
 		r.subCut = i
 		a.showSub()
@@ -1043,10 +1050,11 @@ func (a *application) replayStep(by int) bool {
 	}
 	if cut > r.cut {
 		for _, b := range r.full[r.cut+1 : cut+1] {
-			r.sim.onBar("", b)
+			r.advanceAccount(b)
 		}
 		a.bars = append(a.bars, r.full[r.cut+1:cut+1]...)
 	} else {
+		r.rewindAccount(r.full[cut])
 		a.bars = a.bars[:cut+1]
 	}
 	r.cut = cut
