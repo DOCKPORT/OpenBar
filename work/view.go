@@ -139,8 +139,6 @@ func (a *application) publishUI() {
 func (a *application) render() {
 	c := ui.Current()
 	a.chartContext = c
-	a.watchFullScreenBarTheme(c)
-	a.watchWindowFullScreen(a.mainWindow())
 	sk := a.skin(c)
 	paletteState := sk.palette
 	a.foldSignal = ui.NewSignal(a.bar.fold)
@@ -302,10 +300,9 @@ func (a *application) skin(c *ui.Context) skin {
 
 // shortcuts are a window's keys.
 func (a *application) shortcuts() {
-	// Registered first: MyGo runs the last matching shortcut of a key, so
-	// the drawing, replay and dialog Esc handlers all get Esc before the
-	// leave-full-screen one does.
-	a.windowShortcuts()
+	// First, as MyGo runs the last shortcut made of a key: every other Esc
+	// comes before the one leaving full screen.
+	a.fullScreenShortcuts()
 	w := a.chartWindow
 	replayKeys := modelValue(a, func() [3]bool { return [3]bool{a.replay.active, a.replay.picking, a.modalOpen() || a.typing()} })
 	ui.DynamicOn(replayKeys.Get, func([3]bool) { a.in(w, a.replayShortcuts) })

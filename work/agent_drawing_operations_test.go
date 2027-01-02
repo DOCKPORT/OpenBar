@@ -309,7 +309,6 @@ func (w *drawingSettingsWindow) Focus() {
 func (w *drawingSettingsWindow) Destroy()                        {}
 func (w *drawingSettingsWindow) SetTitle(string)                 {}
 func (w *drawingSettingsWindow) SetFullScreen(bool)              {}
-func (w *drawingSettingsWindow) ToggleFullScreen()               {}
 func (w *drawingSettingsWindow) IsFullScreen() bool              { return false }
 func (w *drawingSettingsWindow) OnEnterFullScreen(func()) func() { return func() {} }
 func (w *drawingSettingsWindow) OnLeaveFullScreen(func()) func() { return func() {} }

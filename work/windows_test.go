@@ -52,7 +52,6 @@ func (w *testWindow) SetFullScreen(v bool) {
 	}
 }
 
-func (w *testWindow) ToggleFullScreen()  { w.SetFullScreen(!w.full) }
 func (w *testWindow) IsFullScreen() bool { return w.full }
 
 func (w *testWindow) OnEnterFullScreen(fn func()) func() {

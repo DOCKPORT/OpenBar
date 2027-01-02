@@ -118,14 +118,13 @@ type application struct {
 	winW                                  float32 // the window's width in the content's DIPs, as the last frame had it
 	mobile                                bool    // on iOS or Android, taken in by finger
 	island                                islandSide
-	edges                                 phoneEdges           // as the chart drawn has them: chartEdges
-	phone                                 bool                 // the window is laid out as a phone's
-	uiTheme                               ui.Reader[*ui.Theme] // effective UI theme (mobile bar icon colors)
-	barStyleWatch                         bool                 // system bar icon style watches the UI theme once
-	phoneWatch                            bool                 // a phone's screen shows the watchlist, not the chart
-	phoneDraw                             bool                 // a phone's row of drawing tools is up
-	watchBand                             ui.Rect              // the watchlist's band under the charts, as the last frame had it
-	clock                                 int64                // Binance's clock minus this machine's, ms
+	edges                                 phoneEdges // as the chart drawn has them: chartEdges
+	phone                                 bool       // the window is laid out as a phone's
+	fullHinted                            bool       // how to leave full screen was told this run
+	phoneWatch                            bool       // a phone's screen shows the watchlist, not the chart
+	phoneDraw                             bool       // a phone's row of drawing tools is up
+	watchBand                             ui.Rect    // the watchlist's band under the charts, as the last frame had it
+	clock                                 int64      // Binance's clock minus this machine's, ms
 
 	// The watchlist and the search.
 	infos          map[string]market.Symbol
