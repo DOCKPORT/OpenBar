@@ -1665,7 +1665,7 @@ func (a *application) indicatorStylePage(t *ui.Theme, k palette, kind *indKind, 
 			}).Style(mygostyle.Width(96), mygostyle.MinWidth(96)).Label(lang.F("%s线型", title))
 		}
 		width := func() {
-			widthButtons(t, k, key+"-width", ind.Widths[j], func(w float64) {
+			widthButtons(t, k, key+"-width", float64(scriptWidth(ind, a.seriesFor(ind), j)), func(w float64) {
 				ind.Widths[j] = w
 				a.cell.repaintData()
 			})

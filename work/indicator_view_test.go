@@ -1067,14 +1067,16 @@ plot(close, "Dots", color=#ff0000, style=plot.style_circles)
 	}
 }
 
-// A script's linestyle, picked by its input, is drawn and shown in the
-// settings, until a style is set there: solid too, which is kept.
+// A script's linestyle and linewidth, picked by its inputs, are drawn and
+// shown in the settings, until others are set there: a solid line and the
+// script's own width too, which are kept.
 func TestScriptLineStyle(t *testing.T) {
 	a, dir := customApp(t)
 	write(t, filepath.Join(dir, "dashes.pine"), `//@version=6
 indicator("Dashes")
 pick = input.string("DASH", "Pick", options = ["SOLID", "DASH"])
-plot(1, "Flat", color=#00ff00, linewidth=2, linestyle = pick == "SOLID" ? plot.linestyle_solid : plot.linestyle_dashed)
+wide = input.int(2, "Width")
+plot(1, "Flat", color=#00ff00, linewidth=wide, linestyle = pick == "SOLID" ? plot.linestyle_solid : plot.linestyle_dashed)
 `)
 	files, _ := readScripts(dir, nil)
 	a.takeScripts(files, true)
@@ -1110,6 +1112,23 @@ plot(1, "Flat", color=#00ff00, linewidth=2, linestyle = pick == "SOLID" ? plot.l
 	ind.Params[0] = 0
 	if n := green(); n != solid {
 		t.Fatalf("the input's solid line covers %d pixels, want %d", n, solid)
+	}
+	ind.Widths, ind.WidthsSet = []float64{1}, false // a file from before WidthsSet
+	ind.fix()
+	ind.Params[1] = 4
+	if n := green(); n != 2*solid {
+		t.Fatalf("the input's 4 wide line covers %d pixels, want %d", n, 2*solid)
+	}
+	a.openIndicator(ind.ID)
+	tt.Frame()
+	tt.Frame()
+	click(t, tt, "样式")
+	click(t, tt, "线宽 2")
+	click(t, tt, lang.T("确认"))
+	ind = findInd(a, "pine:dashes")
+	ind.fix()
+	if n := green(); n != solid {
+		t.Fatalf("the line set 2 wide covers %d pixels, want %d", n, solid)
 	}
 }
 

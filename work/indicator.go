@@ -246,12 +246,15 @@ type indicator struct {
 	Times   []float64       `json:",omitempty"` // by input.time, in ms, pine.DefaultTime for the script's own; nil, all so
 	Colors  []hexColor      // by plot; unset, the kind's
 	Downs   []hexColor      // by plot, a bar plot's second color
-	Widths  []float64       // by plot
+	Widths  []float64       // by plot; 0 on a script's, as the script has it
 	Styles  []int           `json:",omitempty"` // by plot: lineSolid, lineDashed, lineDotted or lineAsScript; nil, all lineAsScript
 	PlotOff []bool          `json:",omitempty"` // by plot; true hides plot j
 	Hide    map[string]bool `json:",omitempty"` // script layer keys hidden
 	Hidden  bool
 	HideOn  []string `json:",omitzero"` // the intervals it is hidden on, as TradingView's 可见范围
+	// WidthsSet is whether a script's Widths are those set by hand. A file from
+	// before it also holds the script's own, written in for every plot.
+	WidthsSet bool `json:",omitempty"`
 	// ShapeLocs are the shapes' locations over the script's own, encoded as
 	// the location plus one; zero leaves the script's.
 	ShapeLocs []int `json:",omitempty"`
@@ -583,11 +586,13 @@ func (ind *indicator) fix() bool {
 			ds[j] = ind.Downs[j]
 		}
 		ws[j] = min(max(math.Round(k.plots[j].width), 1), maxLineWidth)
-		if j < len(ind.Widths) && ind.Widths[j] >= 1 && ind.Widths[j] <= maxLineWidth {
+		if j < len(ind.Widths) && ind.Widths[j] >= 1 && ind.Widths[j] <= maxLineWidth && math.Round(ind.Widths[j]) != ws[j] {
 			ws[j] = math.Round(ind.Widths[j])
+		} else if k.script != nil && (!ind.WidthsSet || j >= len(ind.Widths) || ind.Widths[j] == 0) {
+			ws[j] = 0
 		}
 	}
-	ind.Colors, ind.Downs, ind.Widths = cs, ds, ws
+	ind.Colors, ind.Downs, ind.Widths, ind.WidthsSet = cs, ds, ws, k.script != nil
 	if len(ind.Styles) > 0 {
 		st := make([]int, len(k.plots))
 		for j := range st {

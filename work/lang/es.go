@@ -5,6 +5,19 @@ package lang
 // translate what is right of the colon, keeping %s, %d and the like; `go test
 // ./lang -run Spanish -v` checks them and lists those still missing.
 var es = map[string]string{
+	"分隔线":   "Separadores",
+	"周期分隔线": "Separadores de intervalos",
+	"画在各周期 K 线的开始时间，只画比图表周期大的；几个周期同时开始时，只画最大的那个": "Se dibujan donde abren las velas de cada intervalo, solo para intervalos mayores que el del gráfico; si varios abren a la vez, solo se dibuja el mayor",
+	"1 小时":    "1 hora",
+	"4 小时":    "4 horas",
+	"1 天":     "1 día",
+	"1 周":     "1 semana",
+	"1 个月":    "1 mes",
+	"%s分隔线颜色": "Color del separador de %s",
+	"%s分隔线线型": "Estilo del separador de %s",
+	"%s分隔线粗细": "Grosor del separador de %s",
+	"自选和顶栏里币安交易对的涨跌幅从这个时刻的价格算起（搜索结果是 24 小时）；美股、期货、A 股、港股跟昨收比，不看这里。分隔线画在各周期 K 线的开始时间，也不看这里，只有 MT5 的品种按这里分日": "Las variaciones de los pares de Binance en la lista de seguimiento y en la barra superior se cuentan desde el precio a esta hora (en la búsqueda son de 24 horas); las acciones de EE. UU., futuros, acciones A y de Hong Kong se comparan con el cierre anterior. Los separadores se dibujan donde abren las velas de cada intervalo, sin depender de este ajuste, salvo los símbolos de MT5, cuyo día empieza a esta hora",
+
 	"新建标签":             "Nueva pestaña",
 	"克隆当前标签":           "Duplicar la pestaña actual",
 	"本地历史":             "Historial local",
@@ -154,11 +167,7 @@ var es = map[string]string{
 	"垂直网格线颜色":          "Color de las líneas verticales",
 	"水平网格线":            "Líneas horizontales",
 	"水平网格线颜色":          "Color de las líneas horizontales",
-	"交易日分隔线":           "Separadores de sesión",
-	"分隔线颜色":            "Color del separador",
-	"分隔线线型":            "Estilo del separador",
 	"虚线":               "Discontinua",
-	"分隔线粗细":            "Grosor del separador",
 	"1 像素":             "1 px",
 	"十字光标":             "Cruz",
 	"十字光标颜色":           "Color de la cruz",
@@ -3083,7 +3092,6 @@ var es = map[string]string{
 	"{{live_amount}}/{{live_position_size}} 按真实账户可开仓保证金与杠杆计算，余额未刷新时输出 0；{{strategy.order.contracts}} 是策略脚本回测数量，跟单请用前者。":                         "{{live_amount}}/{{live_position_size}} se calculan con el margen disponible y el apalancamiento de la cuenta real, y son 0 mientras el saldo esté desactualizado; {{strategy.order.contracts}} es la cantidad del backtest del script: usa los primeros para copy trading.",
 	"填上你自己的 Twelve Data API Key，外汇和免费源晚到的市场（欧股、日股、韩股、巴西股）就改从 Twelve Data 取：实时价格和更长的历史 K 线。不填或不勾选时，一切照旧用免费行情源。":                                  "Con tu propia clave API de Twelve Data, el forex y los mercados que las fuentes gratuitas ofrecen con retraso (acciones europeas, japonesas, coreanas y brasileñas) vienen de Twelve Data: precios en tiempo real e historial de velas más largo. Sin clave o con la opción desactivada, todo sigue en las fuentes gratuitas.",
 	"允许后，AI 可以新建和改写你的 Pine 脚本。改写前的版本留在脚本文件夹的 backup 里；编译不过的不会保存；正在自动交易或往 Webhook 发信号的脚本不能改。以前添加过 OpenBar 的，要先删掉再用上面的命令重新添加。":                    "La IA puede entonces crear y reescribir tus scripts Pine. La versión anterior a un cambio queda en la carpeta de copias de seguridad de tu carpeta de scripts. Un script que no compila no se guarda, y uno que opere automáticamente o envíe señales a un webhook no se puede cambiar. Si ya añadiste OpenBar antes, quítalo y vuelve a añadirlo con el comando de arriba.",
-	"自选和顶栏里币安交易对的涨跌幅从这个时刻的价格算起（搜索结果是 24 小时）；交易日分隔线也画在这个时刻，只在 1 天以下的周期画。美股、期货、A 股、港股跟昨收比，分隔线按各自的交易时段画，不看这里；OANDA 和 biquote 的贵金属、指数 CFD、美油和天然气（以及 OANDA 的铜）按纽约 18:00 的交易时段画，布伦特原油（UKOIL、BCOUSD）和 biquote 的 LME 工业金属（铜、铝、锌、铅、镍）按伦敦 01:00 开盘画，货币对按各自日线的开盘时刻画（OANDA 是伦敦 0:00，biquote 是 UTC 0:00）": "Las variaciones de los pares de Binance en la lista de seguimiento y en la barra superior se cuentan desde el precio actual (en la búsqueda son de 24 horas); los cortes de sesión también se dibujan ahí en intervalos inferiores a un día. Las acciones de EE. UU., futuros, acciones A y de Hong Kong se comparan con el cierre anterior y sus cortes siguen sus propias sesiones; los metales preciosos, CFD de índices, WTI y gas natural (y el cobre de OANDA) de OANDA y biquote siguen la sesión de las 18:00 de Nueva York, el Brent (UKOIL, BCOUSD) y los metales LME de biquote (cobre, aluminio, zinc, plomo, níquel) abren a la 01:00 de Londres, y sus pares de divisas siguen la apertura de sus propias velas diarias (medianoche en Londres para OANDA, medianoche UTC para biquote)",
 	"给这条线添加警报…": "Añadir alerta en esta línea…",
 	"声音":        "Sonido",
 	"日期区间":      "Rango de fechas",
@@ -3161,4 +3169,8 @@ var es = map[string]string{
 	"删除画线（%d 可删除，%d 已锁定）":        "Eliminar dibujos (%d eliminables, %d bloqueados)",
 	"删除画线（%d 可删除，%d 已锁定）和指标（%d）": "Eliminar dibujos (%d eliminables, %d bloqueados) e indicadores (%d)",
 	"勾选下方选项可删除锁定画线":              "Marca la opción de abajo para eliminar los dibujos bloqueados",
+
+	"加拿大股":                    "Acciones canadienses",
+	"多伦多证券交易所":                "Bolsa de Toronto",
+	"Yahoo Finance 行情，数据可能延迟": "Cotizaciones de Yahoo Finance; los datos pueden tener retraso",
 }
