@@ -1028,13 +1028,13 @@ func (a *application) indicatorsDialog(t *ui.Theme, k palette) {
 	size := c.Size()
 	dialogBase(&a.indList, func(backdrop, panel ui.Element) {
 		backdrop.Style(mygostyle.Background(mygostyle.RGBA(0, 0, 0, 0.45)))
-		ring, shade := mygostyle.RGBA(0, 0, 0, 0.06), float32(0.2)
+		ring, shade := mygostyle.RGBA(0, 0, 0, 0.06), mygostyle.RGBA(0, 0, 0, 0.2)
 		if t.Dark {
-			ring, shade = mygostyle.RGBA(255, 255, 255, 0.07), 0.55
+			ring, shade = mygostyle.RGBA(255, 255, 255, 0.07), mygostyle.RGBA(0, 0, 0, 0.55)
 		}
 
 		a.dialogSize(panel, size, 860, 680, 18)
-		panel.Style(mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(ring), a.dropShadow(16, 48, shade)).Label(lang.T("添加指标"))
+		panel.Style(mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(ring), mygostyle.Shadow(mygostyle.BoxShadow{Y: 16, Blur: 48, Color: shade})).Label(lang.T("添加指标"))
 		query := modelValue(a, func() string { return a.indQuery })
 		page := modelValue(a, func() string { return a.indPage })
 		selected := modelValue(a, func() int { return a.indIdx })
@@ -1487,7 +1487,7 @@ func (a *application) indicatorDialog(t *ui.Theme, k palette) {
 			return max(0, h)
 		}
 
-		panel.Style(mygostyle.Width(540), mygostyle.MaxHeight(height), mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), a.dropShadow(12, 40, 0.35)).Label(lang.F("%s 设置", kind.short))
+		panel.Style(mygostyle.Width(540), mygostyle.MaxHeight(height), mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Shadow(mygostyle.BoxShadow{Y: 12, Blur: 40, Color: mygostyle.RGBA(0, 0, 0, 0.35)})).Label(lang.F("%s 设置", kind.short))
 		if a.phone {
 			panel.Style(mygostyle.Width(func() float32 { return size.Get().Width - 16 }))
 		}

@@ -151,7 +151,7 @@ func (a *application) editorDialog(t *ui.Theme, k palette) {
 	dialogBase(&open, func(backdrop, panel ui.Element) {
 		backdrop.Style(mygostyle.Background(mygostyle.RGBA(0, 0, 0, 0.45)))
 
-		panel.Style(mygostyle.Width(func() float32 { return min(980, size.Get().Width-60) })).Style(mygostyle.Height(func() float32 { return min(760, size.Get().Height-40) })).Style(mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), a.dropShadow(12, 40, 0.35)).Label(title)
+		panel.Style(mygostyle.Width(func() float32 { return min(980, size.Get().Width-60) })).Style(mygostyle.Height(func() float32 { return min(760, size.Get().Height-40) })).Style(mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Shadow(mygostyle.BoxShadow{Y: 12, Blur: 40, Color: mygostyle.RGBA(0, 0, 0, 0.35)})).Label(title)
 		ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(mygostyle.Fill)).Children(func() {
 			dialogHeader(t, k, title, "关闭编辑器", func() { a.closeEditor(false) }, func() {
 				find := func() { ed.st.Run(editor.FindReplace) }

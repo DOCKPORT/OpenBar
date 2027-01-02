@@ -257,21 +257,6 @@ func (a *application) undoButtons(t *ui.Theme, k palette) {
 	})
 }
 
-// pineScriptButton opens 添加指标 on 我的脚本, where the user's own Pine
-// scripts are listed, new and edited.
-func (a *application) pineScriptButton(t *ui.Theme, k palette) {
-	b := ui.ButtonBase().Key("pine-script").Style(s.Width(32), s.Height(32), s.NoShrink(true), s.Margin(s.Pad(0, 4, 0, 0).Logical()), s.Align(s.Center), s.Justify(s.Center), s.Radius(6), s.Cursor(s.CursorPointer)).
-		Label(lang.T("我的脚本")).Tooltip(lang.T("打开「添加指标」的我的脚本，新建或编辑自己的指标"))
-	b.Group().Style(s.Hover(s.Background(k.hover)))
-	b.Children(func() {
-		ui.Icon(pineIcon).Style(s.Width(19), s.Height(19), s.TextColor(t.TextMuted))
-	})
-	b.OnClick(func() {
-		a.indList, a.indPage, a.indFocus, a.indQuery = true, indPageMine, true, ""
-		a.publishUI()
-	})
-}
-
 // snapshotButton, by the watchlist's, copies the chart as a picture or
 // saves it to a file, as TradingView's camera does.
 func (a *application) snapshotButton(t *ui.Theme, k palette) {

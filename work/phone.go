@@ -301,13 +301,13 @@ func phoneDialogHeader(t *ui.Theme, k palette, title, closeLabel string, close f
 
 // phoneSegments is tradeSegments a finger's size, the choices sharing the
 // width given.
-func phoneSegments(a *application, t *ui.Theme, k palette, key string, opts []tradeOption, cur string, choose func(string)) {
+func phoneSegments(t *ui.Theme, k palette, key string, opts []tradeOption, cur string, choose func(string)) {
 	ui.Row().Style(mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.Padding(2), mygostyle.Gap(2), mygostyle.Radius(8), mygostyle.Background(k.field)).Children(func() {
 		for _, o := range opts {
 			b := ui.ButtonBase().Key(key+"-"+o.id).Style(mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.Height(36), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6)).Label(o.label).AccessSelected(o.id == cur)
 			ink, weight := t.TextMuted, mygostyle.Weight(500)
 			if o.id == cur {
-				b.Style(mygostyle.Background(k.bg), a.dropShadow(1, 2, 0.12))
+				b.Style(mygostyle.Background(k.bg), mygostyle.Shadow(mygostyle.BoxShadow{Y: 1, Blur: 2, Color: mygostyle.RGBA(0, 0, 0, 0.12)}))
 				ink, weight = t.Text, 600
 			}
 			b.Children(func() {

@@ -171,8 +171,6 @@ func TestMailSettings(t *testing.T) {
 	a.set.Mail = mailSettings{Host: "smtp.example.com", User: "me@example.com"}
 	a.publishUI()
 	tt.Frame()
-	tt.Wheel(testPoint(660, 500), 0, 600, false, 0) // bring the mail buttons into view
-	tt.Advance(time.Second)
 	click(t, tt, "发送测试邮件")
 	tt.Frame()
 	if want := lang.F("没发出去：%s", "smtp.example.com says no"); !tt.HasText(want) {

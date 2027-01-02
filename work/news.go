@@ -203,7 +203,7 @@ func (a *application) newsDialog(t *ui.Theme, k palette) {
 	closeNews := func() { a.news.Open = false; a.publishUI() }
 	dialogBase(&a.news.Open, func(backdrop, panel ui.Element) {
 		backdrop.Style(mygostyle.Background(mygostyle.RGBA(0, 0, 0, 0.45)))
-		panel.Style(mygostyle.Width(640), mygostyle.Height(func() float32 { return min(640, size.Get().Height-48) })).Style(mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), a.dropShadow(12, 40, 0.35)).Label(lang.T("品种新闻"))
+		panel.Style(mygostyle.Width(640), mygostyle.Height(func() float32 { return min(640, size.Get().Height-48) })).Style(mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Shadow(mygostyle.BoxShadow{Y: 12, Blur: 40, Color: mygostyle.RGBA(0, 0, 0, 0.35)})).Label(lang.T("品种新闻"))
 		// The chart's market changed by any means, the list follows it.
 		ui.Watch(modelValue(a, func() string { return a.symbol }).Get, func(_, _ string) { a.refreshNews(false) })
 		ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(mygostyle.Fill)).Children(func() {

@@ -844,7 +844,7 @@ func (a *application) alertsDialog(t *ui.Theme, k palette) {
 		if !lang.Chinese() { // the names and choices are longer
 			width = 740
 		}
-		panel.Style(mygostyle.Width(width), mygostyle.Height(func() float32 { return min(720, size.Get().Height-48) })).Style(mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), a.dropShadow(12, 40, 0.35)).Label(lang.T("价格警报"))
+		panel.Style(mygostyle.Width(width), mygostyle.Height(func() float32 { return min(720, size.Get().Height-48) })).Style(mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Shadow(mygostyle.BoxShadow{Y: 12, Blur: 40, Color: mygostyle.RGBA(0, 0, 0, 0.35)})).Label(lang.T("价格警报"))
 		if a.phone {
 			a.dialogSize(panel, size, width, 720, 10)
 		}
@@ -955,10 +955,10 @@ func (a *application) alertControl(el ui.Element, w float32) ui.Element {
 // alertSegments are the form's choices of a few: a phone's share their row.
 func (a *application) alertSegments(t *ui.Theme, k palette, key string, opts []tradeOption, cur string, choose func(string)) {
 	if a.phone {
-		phoneSegments(a, t, k, key, opts, cur, choose)
+		phoneSegments(t, k, key, opts, cur, choose)
 		return
 	}
-	tradeSegments(a, t, k, key, opts, cur, false, choose)
+	tradeSegments(t, k, key, opts, cur, false, choose)
 }
 
 func (a *application) alertFormView(t *ui.Theme, k palette, f *alertForm) {

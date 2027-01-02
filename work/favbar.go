@@ -205,7 +205,7 @@ func (a *application) favBar(t *ui.Theme, k palette) {
 	}
 	position := func() ui.Point { x, y := a.favAt(); return ui.Point{X: x, Y: y} }
 	pos := modelValue(a, position)
-	bar := ui.Row().Key("fav-bar").Style(s.Position(s.Absolute), ui.LivePose(func() s.Transform { p := pos.Get(); return s.Transform{X: p.X, Y: p.Y} }), s.Height(toolBtn+8), s.Padding(0, 4), s.Gap(2), s.Align(s.Center), s.Radius(7), s.Background(k.field), s.BorderWidth(1), s.BorderColor(k.line), a.dropShadow(4, 14, 0.22)).Label(lang.T("常用工具栏"))
+	bar := ui.Row().Key("fav-bar").Style(s.Position(s.Absolute), ui.LivePose(func() s.Transform { p := pos.Get(); return s.Transform{X: p.X, Y: p.Y} }), s.Height(toolBtn+8), s.Padding(0, 4), s.Gap(2), s.Align(s.Center), s.Radius(7), s.Background(k.field), s.BorderWidth(1), s.BorderColor(k.line), s.Shadow(s.BoxShadow{X: 0, Y: 4, Blur: 14, Spread: 0, Color: s.RGBA(0, 0, 0, 0.22)})).Label(lang.T("常用工具栏"))
 	type placement struct {
 		size   ui.Size
 		legend int

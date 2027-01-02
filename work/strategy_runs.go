@@ -1637,7 +1637,7 @@ func (a *application) autoRunEditor(t *ui.Theme, k palette, run *autoTradeRuntim
 		field("方式", func() {
 			modes := []tradeOption{{"percent", lang.T("百分比")}, {"fixed", lang.T("固定数量")}}
 			ui.Dynamic(func() {
-				tradeSegments(a, t, k, "run-size-"+run.Key, modes, modeValue.Get(), false, func(m string) {
+				tradeSegments(t, k, "run-size-"+run.Key, modes, modeValue.Get(), false, func(m string) {
 					run.EditDraft.SizeMode = m
 					a.publishUI()
 				})
@@ -1666,7 +1666,7 @@ func (a *application) autoRunEditor(t *ui.Theme, k palette, run *autoTradeRuntim
 					return ""
 				})
 				ui.Dynamic(func() {
-					tradeSegments(a, t, k, "run-pct-"+run.Key, opts, pctValue.Get(), false, func(picked string) {
+					tradeSegments(t, k, "run-pct-"+run.Key, opts, pctValue.Get(), false, func(picked string) {
 						for _, p := range realSizes {
 							if sizeText(p) == picked {
 								run.EditDraft.SizePct = p

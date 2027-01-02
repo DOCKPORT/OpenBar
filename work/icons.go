@@ -51,15 +51,6 @@ const (
 	iconLimit  = 128
 )
 
-// iconCacheLimit is how many icons are kept at once: half in 低配模式, which
-// keeps less memory for them.
-func (a *application) iconCacheLimit() int {
-	if a.set.Chart.PerfMode {
-		return iconLimit / 2
-	}
-	return iconLimit
-}
-
 // icons is where the icons are at. Like the rest of application it belongs
 // to the main thread: the list and the icons come in with spawn and post.
 type icons struct {
@@ -232,7 +223,7 @@ func (a *application) icon(coin string) *ui.Bitmap {
 				return
 			}
 			delete(ic.failed, coin)
-			if len(ic.bitmaps) >= a.iconCacheLimit() {
+			if len(ic.bitmaps) >= iconLimit {
 				var oldest string
 				for key := range ic.bitmaps {
 					if oldest == "" || ic.used[key] < ic.used[oldest] {

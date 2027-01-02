@@ -295,12 +295,7 @@ type application struct {
 	// were, for 取消, the 快期 account's and local API's too.
 	dialog, editing bool
 	before          style
-	// typesBefore are each split screen's chart type and Renko settings as the
-	// dialog found them: the dialog edits the active screen, so 取消 puts every
-	// screen back, not only the style the settings share.
 	typesBefore []barStyle
-	// beforeScale is the price axis as the settings opened, for 取消.
-	beforeScale      prices
 	oandaBefore      oandaSettings // the OANDA account as the settings opened, for 取消
 	beforeTq         [2]string
 	ashareBefore     market.AShareSource
@@ -881,8 +876,7 @@ func (a *application) open(sym, iv string) {
 	a.bars, a.loading, a.older, a.atStart, a.err, a.stream, a.drag = nil, true, false, false, "", connecting, dragNone
 	a.replay, a.ruler, a.glide = replay, ruler{}, glide{}
 	// Held, the axis is fixed with no range yet: the first frame with bars gives it.
-	// 锁定价格标尺比率 holds the axis by hand too, so it keeps working after a switch.
-	a.scale = prices{manual: a.set.Chart.HoldScale || a.set.Chart.LockScaleRatio}
+	a.scale = prices{manual: a.set.Chart.HoldScale}
 	clear(a.paneViews)
 	a.sel, a.creating = 0, nil
 	a.olderFailed, a.olderFails = time.Time{}, 0

@@ -652,7 +652,7 @@ func (a *application) marketMapDialog(t *ui.Theme, k palette) {
 	size := c.Size()
 	dialogBase(&a.mkt.Open, func(backdrop, panel ui.Element) {
 		backdrop.Style(mygostyle.Background(mygostyle.RGBA(0, 0, 0, 0.45)))
-		panel.Style(mygostyle.Width(func() float32 { return min(1240, size.Get().Width-48) })).Style(mygostyle.Height(func() float32 { return min(820, size.Get().Height-48) })).Style(mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), a.dropShadow(12, 40, 0.35)).Label(lang.T("市场热力图"))
+		panel.Style(mygostyle.Width(func() float32 { return min(1240, size.Get().Width-48) })).Style(mygostyle.Height(func() float32 { return min(820, size.Get().Height-48) })).Style(mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Shadow(mygostyle.BoxShadow{Y: 12, Blur: 40, Color: mygostyle.RGBA(0, 0, 0, 0.35)})).Label(lang.T("市场热力图"))
 		ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(mygostyle.Fill)).Children(func() {
 			dialogHeader(t, k, "市场热力图", "关闭市场热力图", a.closeMarketMap)
 			type state struct {

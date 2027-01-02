@@ -258,10 +258,10 @@ func TestSeriesUpdatesOnlyTheTail(t *testing.T) {
 	}
 }
 
-// Working out every kind on 3000 bars takes a few tens of milliseconds; a
-// tick of the newest bar a few microseconds. Each is the fastest of three
-// rounds: CI's shared machines and slower CPUs, busy with the other packages'
-// tests, can stall a round several times over.
+// Working out every kind on 3000 bars takes a few milliseconds; a tick of
+// the newest bar a few microseconds. Each is the fastest of three rounds:
+// CI's shared machines, busy with the other packages' tests, can stall one
+// round several times over.
 func TestIndicatorsAreQuick(t *testing.T) {
 	bars := fakeBars(3000, 60_000)
 	list := allIndicators()
@@ -286,7 +286,7 @@ func TestIndicatorsAreQuick(t *testing.T) {
 		tick = min(tick, time.Since(t0)/ticks)
 	}
 	t.Logf("3000 bars, %d indicators: all %v, a tick %v", len(list), full, tick)
-	if full > slowdown*300*time.Millisecond || tick > slowdown*2*time.Millisecond {
+	if full > slowdown*100*time.Millisecond || tick > slowdown*2*time.Millisecond {
 		t.Fatalf("all %v, a tick %v", full, tick)
 	}
 }

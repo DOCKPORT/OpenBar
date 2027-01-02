@@ -441,7 +441,7 @@ func (a *application) strategyDialog(t *ui.Theme, k palette) {
 	a.tradingModal("strategy-report", func() { a.stratOpen = false; a.pickStrategyTrade(nil) }, func() bool { return a.stratOpen }, func(backdrop, panel ui.Element) {
 		backdrop.Style(mygostyle.Background(mygostyle.RGBA(0, 0, 0, 0.45)))
 
-		panel.Style(mygostyle.Width(func() float32 { return min(900, size.Get().Width-32) })).Style(mygostyle.Height(func() float32 { return min(680, size.Get().Height-48) })).Style(mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), a.dropShadow(12, 40, 0.35)).Label(lang.T("策略回测"))
+		panel.Style(mygostyle.Width(func() float32 { return min(900, size.Get().Width-32) })).Style(mygostyle.Height(func() float32 { return min(680, size.Get().Height-48) })).Style(mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Shadow(mygostyle.BoxShadow{Y: 12, Blur: 40, Color: mygostyle.RGBA(0, 0, 0, 0.35)})).Label(lang.T("策略回测"))
 		ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(mygostyle.Fill)).Children(func() {
 			dialogHeader(t, k, "策略回测", "关闭策略回测", func() { a.stratOpen, a.stratMenu = false, false; a.pickStrategyTrade(nil) })
 			tradeRegion(a, func() strategySelection { return strategySelection{a.stratID, len(a.indicators)} }, func() {
@@ -528,7 +528,7 @@ func (a *application) strategyDialog(t *ui.Theme, k palette) {
 										{"30d", lang.T("最近30天")}, {"60d", lang.T("最近60天")},
 										{"180d", lang.T("最近180天")}, {"1y", lang.T("最近1年")}, {strategyRangeAll, lang.T("全部")},
 									}
-									tradeSegments(a, t, k, "strat-range", presets, a.strategyPreset(), false, func(p string) {
+									tradeSegments(t, k, "strat-range", presets, a.strategyPreset(), false, func(p string) {
 										a.chooseStrategyRange(p, "", "")
 									})
 								})

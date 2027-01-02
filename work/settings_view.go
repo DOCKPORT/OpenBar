@@ -74,7 +74,6 @@ func (a *application) openSettings() {
 	a.refreshKlineCache()
 	defer a.publishUI()
 	a.before, a.editing, a.dialog = a.set.Chart, true, true
-	a.beforeScale = a.scale
 	a.typesBefore = a.typesBefore[:0]
 	for _, c := range a.cells {
 		a.typesBefore = append(a.typesBefore, c.barStyle())
@@ -164,7 +163,6 @@ func (a *application) closeSettings(keep bool) {
 			applyTheme(a.before.Theme)
 		}
 		a.set.Chart = a.before
-		a.scale = a.beforeScale
 		a.set.Oanda = a.oandaBefore
 		a.set.Proxy, a.set.Mail = a.proxyBefore, a.mailBefore
 		a.set.TqUser, a.set.TqPass = a.beforeTq[0], a.beforeTq[1]
@@ -262,7 +260,7 @@ func (a *application) settingsDialog(t *ui.Theme, k palette) {
 		if a.phone {
 			a.dialogSize(panel, c.Size(), 720, 680, 10)
 		}
-		panel.Style(s.Background(k.bg), s.BorderWidth(1), s.BorderColor(k.line), a.dropShadow(12, 40, 0.35)).Label(lang.T("图表设置"))
+		panel.Style(s.Background(k.bg), s.BorderWidth(1), s.BorderColor(k.line), s.Shadow(s.BoxShadow{Y: 12, Blur: 40, Color: s.RGBA(0, 0, 0, 0.35)})).Label(lang.T("图表设置"))
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			dialogHeader(t, k, "设置", "关闭设置", func() { a.closeSettings(false) })
 			// A phone has the pages over what they set, not beside it.
@@ -616,11 +614,6 @@ func (a *application) chartPage(t *ui.Theme, k palette) {
 	margin("底部", &st.BottomMargin, 60, "%")
 	margin("右侧", &st.RightBars, 200, "根 K 线")
 	a.checkRow(&st.LockEdges, "拖动和缩放不越过首尾 K 线", nil)
-
-	section(t, "性能")
-	a.checkRow(&st.PerfMode, "低配模式", func() {
-		ui.Text(lang.T("关掉弹窗和工具栏的阴影，图标缓存减半，显存和绘制都省一些")).Style(s.FontSize(12), s.TextColor(t.TextMuted), s.Grow(1), s.MinWidth(0))
-	})
 }
 
 // separatorsPage is the lines where each hour, day, week… begins.
@@ -650,15 +643,6 @@ func (a *application) scalesPage(t *ui.Theme, k palette) {
 
 		priceOnlyValue := ui.NewSignal(st.PriceOnly)
 		ui.Checkbox(priceOnlyValue, lang.T("仅缩放 K 线")).OnChange(func() { st.PriceOnly = priceOnlyValue.Peek(); a.publishUI(); a.cell.repaintData() }).Key("check-仅缩放 K 线").Style(s.Margin(s.Pad(0, 0, 0, 12).Logical()))
-	})
-	// The inverse of 自动缩放价格: a locked ratio keeps the two axes' proportions,
-	// an automatic axis refits itself, so turning one on turns the other off.
-	a.checkRow(&st.LockScaleRatio, "锁定价格标尺比率", func() {
-		ui.Text(lang.T("缩放时间轴时，价格轴按同一比例缩放，保持两个坐标的比率不变")).Style(s.FontSize(12), s.TextColor(t.TextMuted), s.Grow(1), s.MinWidth(0))
-	}, func() {
-		if st.LockScaleRatio && !a.manualScale() { // 自动缩放价格 off: the axis is held by hand
-			a.scale.manual = true // before the first frame has shown prices
-		}
 	})
 	row("自动和对数按钮", func() {
 		a.dropdown("自动和对数按钮", buttonModes, st.Buttons, func(v string) { st.Buttons = v })
@@ -948,7 +932,7 @@ func (a *application) syncPickDialog(t *ui.Theme, k palette) {
 	c := ui.Current()
 	dialogBase(&a.syncer.asks, func(backdrop, panel ui.Element) {
 		backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.45)))
-		panel.Style(s.Width(func() float32 { return min(440, c.Size().Get().Width-32) }), s.Radius(10), s.Background(k.bg), s.BorderWidth(1), s.BorderColor(k.line), a.dropShadow(12, 40, 0.35)).Label(lang.T("用哪一份配置？"))
+		panel.Style(s.Width(func() float32 { return min(440, c.Size().Get().Width-32) }), s.Radius(10), s.Background(k.bg), s.BorderWidth(1), s.BorderColor(k.line), s.Shadow(s.BoxShadow{Y: 12, Blur: 40, Color: s.RGBA(0, 0, 0, 0.35)})).Label(lang.T("用哪一份配置？"))
 		ui.Column().Style(s.Width(s.Fill)).Children(func() {
 			dialogHeader(t, k, "用哪一份配置？", "先不同步", a.stopSync)
 			ui.Column().Style(s.Width(s.Fill), s.Padding(0, 24, 24, 24)).Children(func() {

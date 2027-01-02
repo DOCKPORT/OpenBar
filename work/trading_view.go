@@ -1003,7 +1003,7 @@ func (a *application) tradingDialog(t *ui.Theme, k palette) {
 						} else if isCoinbaseGroup(s.Config.Exchange) {
 							activeExchange = string(trading.Coinbase)
 						}
-						tradeSegments(a, t, k, "trade-exchange", exchanges, activeExchange, s.Busy, func(ex string) {
+						tradeSegments(t, k, "trade-exchange", exchanges, activeExchange, s.Busy, func(ex string) {
 							a.chooseTradingProfileByTab(trading.Exchange(ex), s.Config.Market, s.Config.Demo)
 						})
 						ui.Box().Style(mygostyle.Grow(1))
@@ -1100,7 +1100,7 @@ type tradeOption struct{ id, label string }
 // tradeSegments is a segmented control: the choices side by side in one
 // field, the chosen one raised on it. It calls choose when a different choice is clicked.
 // Callers translate the labels.
-func tradeSegments(a *application, t *ui.Theme, k palette, key string, opts []tradeOption, cur string, off bool, choose func(string)) {
+func tradeSegments(t *ui.Theme, k palette, key string, opts []tradeOption, cur string, off bool, choose func(string)) {
 	ui.Row().Style(mygostyle.NoShrink(true), mygostyle.Padding(2), mygostyle.Gap(2), mygostyle.Radius(7), mygostyle.Background(k.field)).Children(func() {
 		for _, o := range opts {
 			b := ui.ButtonBase().Key(key+"-"+o.id).Style(mygostyle.Height(28), mygostyle.Padding(0, 14, 0, 14), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(5)).Label(o.label)
@@ -1110,7 +1110,7 @@ func tradeSegments(a *application, t *ui.Theme, k palette, key string, opts []tr
 				b.Disabled(true)
 				ink = t.TextMuted.Alpha(0.5)
 			case o.id == cur:
-				b.Style(mygostyle.Background(k.bg), a.dropShadow(1, 2, 0.12))
+				b.Style(mygostyle.Background(k.bg), mygostyle.Shadow(mygostyle.BoxShadow{Y: 1, Blur: 2, Color: mygostyle.RGBA(0, 0, 0, 0.12)}))
 				ink, weight = t.Text, 600
 			}
 			if !off {
@@ -1254,7 +1254,7 @@ func (a *application) tradeConfigView(t *ui.Theme, k palette) {
 			if s.Config.Exchange == trading.Bybit {
 				tradeField(t, "站点", func() {
 					sites := []tradeOption{{"", lang.T("国际站 bybit.com")}, {trading.SiteEU, lang.T("欧洲站 bybit.eu")}}
-					tradeSegments(a, t, k, "trade-site", sites, s.Config.Site, s.Busy, a.chooseTradingSite)
+					tradeSegments(t, k, "trade-site", sites, s.Config.Site, s.Busy, a.chooseTradingSite)
 				})
 				if s.Config.Site == trading.SiteEU {
 					ui.Text(lang.T("欧洲站的账户和 API 密钥是单独的，只有现货，交易对以 USDC、EUR 或 PLN 计价，没有 USDT。")).Style(mygostyle.FontSize(12), mygostyle.TextColor(t.TextMuted), mygostyle.Padding(mygostyle.Pad(0, 0, 0, 108).Logical()))
@@ -1267,7 +1267,7 @@ func (a *application) tradeConfigView(t *ui.Theme, k palette) {
 				} else if s.Config.Site == trading.SiteEU {
 					markets = markets[:1]
 				}
-				tradeSegments(a, t, k, "trade-market", markets, string(s.Config.Market), s.Busy, func(m string) {
+				tradeSegments(t, k, "trade-market", markets, string(s.Config.Market), s.Busy, func(m string) {
 					a.chooseTradingProfile(s.Config.Exchange, trading.Market(m), s.Config.Demo)
 				})
 			})
@@ -1277,14 +1277,14 @@ func (a *application) tradeConfigView(t *ui.Theme, k palette) {
 				if s.Config.Demo {
 					cur = "demo"
 				}
-				tradeSegments(a, t, k, "trade-env", envs, cur, s.Busy, func(env string) {
+				tradeSegments(t, k, "trade-env", envs, cur, s.Busy, func(env string) {
 					a.chooseTradingProfile(s.Config.Exchange, s.Config.Market, env == "demo")
 				})
 			})
 			if s.Config.Exchange == trading.Bitget {
 				tradeField(t, "账户类型", func() {
 					modes := []tradeOption{{"classic", lang.T("经典账户（v2）")}, {"unified", lang.T("UTA 统一账户（v3）")}}
-					tradeSegments(a, t, k, "trade-account-mode", modes, tradingAccountMode(s.Config), s.Busy, func(mode string) {
+					tradeSegments(t, k, "trade-account-mode", modes, tradingAccountMode(s.Config), s.Busy, func(mode string) {
 						a.chooseTradingAccountMode(mode)
 					})
 				})
@@ -1891,7 +1891,7 @@ func (a *application) tradeOrderView(t *ui.Theme, k palette) {
 	ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.MaxWidth(620), mygostyle.Gap(10)).Children(func() {
 		tradeField(t, "品种", func() { a.tradeSymbolInput(t, k) })
 		tradeField(t, "方向", func() {
-			tradeSegments(a, t, k, "trade-side", []tradeOption{{"buy", lang.T("买入")}, {"sell", lang.T("卖出")}}, s.Side, s.Busy, func(side string) {
+			tradeSegments(t, k, "trade-side", []tradeOption{{"buy", lang.T("买入")}, {"sell", lang.T("卖出")}}, s.Side, s.Busy, func(side string) {
 				s.Side = side
 				a.publishUI()
 			})
@@ -1901,7 +1901,7 @@ func (a *application) tradeOrderView(t *ui.Theme, k palette) {
 			if s.Config.Exchange == trading.Exness {
 				kinds = append(kinds, tradeOption{"stop", lang.T("止损挂单")})
 			}
-			tradeSegments(a, t, k, "trade-type", kinds, s.Kind, s.Busy, func(kind string) {
+			tradeSegments(t, k, "trade-type", kinds, s.Kind, s.Busy, func(kind string) {
 				s.Kind = kind
 				a.publishUI()
 			})
@@ -1910,7 +1910,7 @@ func (a *application) tradeOrderView(t *ui.Theme, k palette) {
 		if !exness {
 			tradeField(t, "数量单位", func() {
 				units := []tradeOption{{"base", lang.T("按基础币数量")}, {"quote", lang.T("按计价币金额")}}
-				tradeSegments(a, t, k, "trade-unit", units, s.QuantityUnit, s.Busy, func(unit string) {
+				tradeSegments(t, k, "trade-unit", units, s.QuantityUnit, s.Busy, func(unit string) {
 					s.QuantityUnit = unit
 					a.publishUI()
 				})
@@ -1938,14 +1938,14 @@ func (a *application) tradeOrderView(t *ui.Theme, k palette) {
 		if s.Config.Market == trading.Perpetual && !exness {
 			tradeField(t, "保证金模式", func() {
 				modes := []tradeOption{{"cross", lang.T("全仓")}, {"isolated", lang.T("逐仓")}}
-				tradeSegments(a, t, k, "trade-margin", modes, s.MarginMode, s.Busy, func(mode string) {
+				tradeSegments(t, k, "trade-margin", modes, s.MarginMode, s.Busy, func(mode string) {
 					s.MarginMode = mode
 					a.publishUI()
 				})
 			})
 			tradeField(t, "持仓方向", func() {
 				sides := []tradeOption{{"net", lang.T("单向")}, {"long", lang.T("多")}, {"short", lang.T("空")}}
-				tradeSegments(a, t, k, "trade-position-side", sides, s.PositionSide, s.Busy, func(side string) {
+				tradeSegments(t, k, "trade-position-side", sides, s.PositionSide, s.Busy, func(side string) {
 					s.PositionSide = side
 					a.publishUI()
 				})

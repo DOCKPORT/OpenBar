@@ -609,7 +609,7 @@ func (a *application) screenerDialog(t *ui.Theme, k palette) {
 	dialogBase(&a.scr.Open, func(backdrop, panel ui.Element) {
 		backdrop.Style(mygostyle.Background(mygostyle.RGBA(0, 0, 0, 0.45)))
 
-		panel.Style(mygostyle.Width(func() float32 { return min(920, size.Get().Width-48) })).Style(mygostyle.Height(func() float32 { return min(660, size.Get().Height-48) })).Style(mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), a.dropShadow(12, 40, 0.35)).Label(lang.T("技术扫描器"))
+		panel.Style(mygostyle.Width(func() float32 { return min(920, size.Get().Width-48) })).Style(mygostyle.Height(func() float32 { return min(660, size.Get().Height-48) })).Style(mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Shadow(mygostyle.BoxShadow{Y: 12, Blur: 40, Color: mygostyle.RGBA(0, 0, 0, 0.35)})).Label(lang.T("技术扫描器"))
 		ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(mygostyle.Fill)).Children(func() {
 			dialogHeader(t, k, "技术扫描器", "关闭扫描器", a.closeScreener)
 

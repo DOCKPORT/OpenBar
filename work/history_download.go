@@ -203,7 +203,7 @@ func (a *application) historyDownloadDialog(t *ui.Theme, k palette) {
 	shut := func() { d.Open = false; a.publishUI() }
 	dialogBase(&d.Open, func(backdrop, panel ui.Element) {
 		backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.45)))
-		panel.Style(s.Width(480), s.Radius(10), s.Background(k.bg), s.BorderWidth(1), s.BorderColor(k.line), a.dropShadow(12, 40, 0.35)).Label(lang.T("下载历史 K 线"))
+		panel.Style(s.Width(480), s.Radius(10), s.Background(k.bg), s.BorderWidth(1), s.BorderColor(k.line), s.Shadow(s.BoxShadow{Y: 12, Blur: 40, Color: s.RGBA(0, 0, 0, 0.35)})).Label(lang.T("下载历史 K 线"))
 		ui.Column().Style(s.Width(s.Fill)).Children(func() {
 			dialogHeader(t, k, "下载历史 K 线", "关闭", shut)
 			ui.Column().Style(s.Width(s.Fill), s.Padding(0, 24, 20, 24), s.Gap(12)).Children(func() {
