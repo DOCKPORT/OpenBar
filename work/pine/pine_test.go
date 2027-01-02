@@ -226,6 +226,25 @@ plot(mode == "Auto" and dir == "Long" ? len * pct * n : 0)
 	}
 }
 
+// plot's linestyle, which an input may pick, styles the lines and leaves the
+// other plots solid, as TradingView's.
+func TestPlotLineStyle(t *testing.T) {
+	_, m := run(t, `//@version=6
+indicator("x")
+pick = input.string("DOT", "Style", options = ["SOLID", "DASH", "DOT"])
+plot(close, linestyle = pick == "SOLID" ? plot.linestyle_solid : pick == "DOT" ? plot.linestyle_dotted : plot.linestyle_dashed)
+plot(close, style = plot.style_stepline_diamond, linestyle = plot.linestyle_dashed)
+plot(close, style = plot.style_areabr, linestyle = plot.linestyle_dashed)
+plot(close)
+`, closes(1, 2, 3))
+	if want := []int{LineDotted, LineDashed, LineSolid, LineSolid}; !slices.Equal(m.PlotLine, want) {
+		t.Fatalf("line styles %v, want %v", m.PlotLine, want)
+	}
+	if _, err := Compile("//@version=6\nindicator(\"x\")\nplot(close, linestyle = close > open ? plot.linestyle_solid : plot.linestyle_dashed)\n"); err == nil {
+		t.Fatal("a line style that changes from bar to bar compiled")
+	}
+}
+
 // The language: var, history, functions with their own state, if, switch,
 // for, while, tuples, strings, statements on one line.
 func TestLanguage(t *testing.T) {

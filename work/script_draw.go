@@ -1176,7 +1176,7 @@ func strokePlot(cv canvas, ind *indicator, k *indKind, s *series, j, style, i0, 
 	vals, off := s.out[j], plotShift(s, j)
 	breaks := style == pine.StyleLineBr || style == pine.StyleAreaBr
 	l := liner{p: cv.p, w: w}
-	l.on, l.off = dashOf(ind.lineStyle(j), w)
+	l.on, l.off = dashOf(ind.lineStyle(s, j), w)
 	open := false // a run in l.c has begun
 	flush := func() {
 		l.lift()
@@ -1240,7 +1240,7 @@ func strokeSteps(cv canvas, ind *indicator, k *indKind, s *series, j int, breaks
 		}
 	}
 	l := liner{p: cv.p, w: w}
-	l.on, l.off = dashOf(ind.lineStyle(j), w)
+	l.on, l.off = dashOf(ind.lineStyle(s, j), w)
 	held := false // there is a step to go on from, ended at px, py
 	px, py := float32(0), float32(0)
 	for i := i0; i <= i1; i++ {

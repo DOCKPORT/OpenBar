@@ -1188,7 +1188,7 @@ func init() {
 		builtinFuncs[name] = inputFn(kind)
 	}
 	builtinFuncs["indicator"] = &bfn{params: []string{"title", "shorttitle", "overlay", "format", "precision", "max_labels_count", "max_lines_count", "max_boxes_count", "max_polylines_count"}, global: true, compile: compileIndicator}
-	builtinFuncs["plot"] = &bfn{params: []string{"series", "title", "color", "linewidth", "style", "trackprice", "histbase", "offset", "join", "editable", "show_last", "display", "format", "precision", "force_overlay"}, global: true, compile: compilePlot}
+	builtinFuncs["plot"] = &bfn{params: []string{"series", "title", "color", "linewidth", "style", "trackprice", "histbase", "offset", "join", "editable", "show_last", "display", "format", "precision", "force_overlay", "linestyle"}, global: true, compile: compilePlot}
 	builtinFuncs["plotcandle"] = &bfn{params: []string{"open", "high", "low", "close", "title", "color", "wickcolor", "editable", "show_last", "bordercolor", "display", "format", "precision", "force_overlay"}, global: true, compile: compileCandle}
 	builtinFuncs["plotbar"] = &bfn{params: []string{"open", "high", "low", "close", "title", "color", "editable", "show_last", "display", "format", "precision", "force_overlay"}, global: true, compile: compileBar}
 	builtinFuncs["hline"] = &bfn{params: []string{"price", "title", "color", "linestyle", "linewidth", "editable", "display"}, global: true, compile: compileHline}

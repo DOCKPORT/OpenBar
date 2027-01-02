@@ -247,7 +247,7 @@ type indicator struct {
 	Colors  []hexColor      // by plot; unset, the kind's
 	Downs   []hexColor      // by plot, a bar plot's second color
 	Widths  []float64       // by plot
-	Styles  []int           `json:",omitempty"` // by plot: lineSolid, lineDashed or lineDotted; nil, all solid
+	Styles  []int           `json:",omitempty"` // by plot: lineSolid, lineDashed, lineDotted or lineAsScript; nil, all lineAsScript
 	PlotOff []bool          `json:",omitempty"` // by plot; true hides plot j
 	Hide    map[string]bool `json:",omitempty"` // script layer keys hidden
 	Hidden  bool
@@ -591,12 +591,13 @@ func (ind *indicator) fix() bool {
 	if len(ind.Styles) > 0 {
 		st := make([]int, len(k.plots))
 		for j := range st {
+			st[j] = lineAsScript
 			if j < len(ind.Styles) && ind.Styles[j] >= lineSolid && ind.Styles[j] <= lineDotted {
 				st[j] = ind.Styles[j]
 			}
 		}
 		ind.Styles = nil
-		if slices.ContainsFunc(st, func(s int) bool { return s != lineSolid }) {
+		if slices.ContainsFunc(st, func(s int) bool { return s != lineAsScript }) {
 			ind.Styles = st
 		}
 	}

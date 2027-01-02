@@ -3,6 +3,7 @@ package pine
 import (
 	"fmt"
 	"math"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -477,10 +478,15 @@ func compilePlot(c *compiler, a []cx, x *callX) (cx, error) {
 	s.plotColors = append(s.plotColors, col.kv)
 	c.s.Plots = append(c.s.Plots, p)
 	j := len(c.s.Plots) - 1
-	series, lw, off := a[0], a[3], or(a[7], 0)
+	series, lw, off, ls := a[0], a[3], or(a[7], 0), or(a[15], LineSolid)
 	if !off.simple {
 		return cx{}, errAt(a[7].tok, "offset 要是固定的数")
 	}
+	if !ls.simple {
+		return cx{}, errAt(a[15].tok, "linestyle 要是固定的，如 plot.linestyle_dashed")
+	}
+	// TradingView leaves the other styles solid.
+	styled := slices.Contains([]int{StyleLine, StyleLineBr, StyleStep, StyleArea}, p.Style)
 	return cx{k: kPlot, id: j, f: func(m *Machine) float64 {
 		m.Plots[j][m.i] = series.f(m)
 		if !s.uniformPlots[j] {
@@ -491,6 +497,9 @@ func compilePlot(c *compiler, a []cx, x *callX) (cx, error) {
 			m.PlotOffset[j] = int(math.Round(off.f(m)))
 			if given(lw) {
 				m.PlotWidth[j] = lw.f(m)
+			}
+			if styled {
+				m.PlotLine[j] = int(ls.f(m))
 			}
 		}
 		return nan
@@ -792,6 +801,7 @@ func init() {
 		"plot.style_stepline_diamond": StyleStep, "plot.style_steplinebr": StyleStepBr, "plot.style_histogram": StyleHistogram,
 		"plot.style_columns": StyleColumns, "plot.style_circles": StyleCircles, "plot.style_cross": StyleCross,
 		"plot.style_area": StyleArea, "plot.style_areabr": StyleAreaBr,
+		"plot.linestyle_solid": LineSolid, "plot.linestyle_dashed": LineDashed, "plot.linestyle_dotted": LineDotted,
 		"hline.style_solid": LineSolid, "hline.style_dashed": LineDashed, "hline.style_dotted": LineDotted,
 		"display.none": 0, "display.all": displayAll, "display.data_window": 2, "display.pane": DisplayPane,
 		"display.price_scale": DisplayPriceScale, "display.status_line": DisplayStatusLine,
