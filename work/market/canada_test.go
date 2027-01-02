@@ -84,7 +84,12 @@ func TestCanadaYahooHistoryAndQuotes(t *testing.T) {
 	// All fixture prices are invented; no vendor data or account information.
 	for _, tc := range []struct{ id, ticker, currency string }{{"TSX:HHL.B", "HHL-B.TO", "CAD"}, {"NEO:IBIT", "IBIT.NE", "CAD"}, {"TSX:XEC.U", "XEC-U.TO", "USD"}} {
 		t.Run(tc.id, func(t *testing.T) {
-			start := time.Now().Add(-time.Hour).Truncate(15 * time.Minute)
+			// Keep the fixture in Yahoo's rolling intraday history window.
+			now := time.Now().In(toronto).AddDate(0, 0, -1)
+			for now.Weekday() == time.Saturday || now.Weekday() == time.Sunday {
+				now = now.AddDate(0, 0, -1)
+			}
+			start := time.Date(now.Year(), now.Month(), now.Day(), 10, 0, 0, 0, toronto)
 			client := backupClient(t, func(r *http.Request) (*http.Response, error) {
 				q := r.URL.Query()
 				if strings.HasSuffix(r.URL.Path, "/spark") {

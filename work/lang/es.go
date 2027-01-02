@@ -3161,4 +3161,8 @@ var es = map[string]string{
 	"删除画线（%d 可删除，%d 已锁定）":        "Eliminar dibujos (%d eliminables, %d bloqueados)",
 	"删除画线（%d 可删除，%d 已锁定）和指标（%d）": "Eliminar dibujos (%d eliminables, %d bloqueados) e indicadores (%d)",
 	"勾选下方选项可删除锁定画线":              "Marca la opción de abajo para eliminar los dibujos bloqueados",
+
+	"加拿大股":                    "Acciones canadienses",
+	"多伦多证券交易所":                "Bolsa de Toronto",
+	"Yahoo Finance 行情，数据可能延迟": "Cotizaciones de Yahoo Finance; los datos pueden tener retraso",
 }

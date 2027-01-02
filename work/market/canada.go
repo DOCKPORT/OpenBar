@@ -115,7 +115,12 @@ var Canada = func() []Instrument {
 // Reject a provider response for a different listing or known denomination.
 func checkCanadaMeta(in Instrument, m yahooMeta) error {
 	for _, v := range canadaVenues {
-		if strings.HasPrefix(in.ID, v.prefix+":") && (m.Symbol != in.Ticker || m.Exchange != v.exchange || len(m.Currency) != 3 || strings.IndexFunc(m.Currency, func(r rune) bool { return r < 'A' || r > 'Z' }) >= 0 || in.Currency != "" && m.Currency != in.Currency) {
+		if !strings.HasPrefix(in.ID, v.prefix+":") {
+			continue
+		}
+		if m.Symbol != in.Ticker || m.Exchange != v.exchange ||
+			len(m.Currency) != 3 || strings.IndexFunc(m.Currency, func(r rune) bool { return r < 'A' || r > 'Z' }) >= 0 ||
+			in.Currency != "" && m.Currency != in.Currency {
 			return fmt.Errorf("yahoo %s: unexpected listing or currency (%s, %s, %s)", in.ID, m.Symbol, m.Exchange, m.Currency)
 		}
 	}
