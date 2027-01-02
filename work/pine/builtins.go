@@ -13,10 +13,11 @@ import (
 // bfn is a built-in function: its parameters by name, in order, and how a
 // call of it compiles.
 type bfn struct {
-	params  []string
-	pure    bool // the same arguments give the same value: constant for constants
-	global  bool // only at the top level of the script
-	compile func(c *compiler, a []cx, x *callX) (cx, error)
+	params    []string
+	pure      bool // the same arguments give the same value: constant for constants
+	global    bool // only at the top level of the script
+	compile   func(c *compiler, a []cx, x *callX) (cx, error)
+	byOptions *bfn // input.float(1, "Step", [0.5, 1, 2]): options third, in their place
 }
 
 var nan = math.NaN()

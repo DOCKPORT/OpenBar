@@ -115,6 +115,14 @@ func inputFn(kind string) *bfn {
 	case "string", "timeframe", "enum":
 		params = []string{"defval", "title", "options", "tooltip", "display", "group", "inline"}
 	}
+	b := inputWith(kind, params)
+	if kind == "int" || kind == "float" {
+		b.byOptions = inputWith(kind, []string{"defval", "title", "options", "tooltip", "inline", "group", "confirm", "display"})
+	}
+	return b
+}
+
+func inputWith(kind string, params []string) *bfn {
 	return &bfn{params: params, compile: func(c *compiler, a []cx, x *callX) (cx, error) {
 		get := func(n string) cx {
 			for i, p := range params {
