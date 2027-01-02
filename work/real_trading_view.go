@@ -1091,7 +1091,7 @@ func (a *application) buildRealTradingOverlay(t *ui.Theme, k palette) {
 			// The live position's PnL pill lives on the left of the chart.
 			row = row.Style(mygostyle.Left(8))
 		} else {
-			row = row.Style(mygostyle.Right(axisW + 8))
+			row = row.Style(mygostyle.Right(a.axisWidth() + 8))
 		}
 		if stopTag {
 			row.Style(mygostyle.Background(mygostyle.Transparent), mygostyle.BorderWidth(0), mygostyle.BorderColor(mygostyle.Transparent)).Children(children)

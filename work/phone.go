@@ -62,6 +62,53 @@ func (a *application) chartEdges(c *ui.Context) phoneEdges {
 	return e
 }
 
+// axisWidth is how wide the chart's price axis is. It is read as a signal is.
+func (cl *cell) axisWidth() float32 {
+	if cl.axisWide == nil {
+		return axisW
+	}
+	return cl.axisWide.Get()
+}
+
+// fitAxis is the width the price axis wants: on a phone what the longest of
+// the loaded bars' prices and the countdown take, which does not change as the
+// chart moves, and a computer's at most.
+func (a *application) fitAxis() float32 {
+	if !a.phone {
+		return axisW
+	}
+	bars, _ := a.displayBars()
+	if len(bars) == 0 { // as it was until the next market's come
+		return a.axisWidth()
+	}
+	st := &a.set.Chart
+	lo, hi := priceRange(bars)
+	price := formatPrice(hi+(hi-lo)*0.15, a.chartDecimals(bars[len(bars)-1].C)) // the axis goes on past the highest
+	if st.Scale == "percent" {
+		price = pctText((hi/lo-1)*100, 2)
+	}
+	size := float32(st.TextSize)
+	w := max(axisTextW(price, size+0.5, 600), axisTextW(countdown(max(a.intervalMs(), 86_400_000)-1000), size, 400))
+	if _, panes := a.layout(0); len(panes) > 0 {
+		w = max(w, axisTextW("-000.00M", size+0.5, 400))
+	}
+	return min(float32(math.Ceil(float64(w)))+8, axisW)
+}
+
+func axisTextW(text string, size float32, weight int) float32 {
+	glyphs := ui.Shape(text, ui.Font{Size: size, Weight: weight, Features: "tnum"})
+	last := glyphs[len(glyphs)-1]
+	return last.X + last.Advance
+}
+
+// axisPad is how far from the left of a price axis w wide its texts begin.
+func axisPad(w float32) float32 {
+	if w < axisW {
+		return 4
+	}
+	return 8
+}
+
 // phoneBar is a bar across a phone h high, its line from edge to edge and what
 // is in it inside the safe area.
 func phoneBar(h float32, line mygostyle.Attr) ui.Element {
@@ -212,7 +259,7 @@ func (a *application) phoneWatchPage(t *ui.Theme, k palette) {
 		a.watchTable(t, k, func() float32 { return float32(math.Floor(float64(a.winW))) }, false)
 		// The chart is not up to tell of an alert firing. noticeBar keeps
 		// right of it clear for a price axis, which there is none of here.
-		ui.Box().Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Top(0), mygostyle.Bottom(0), mygostyle.Left(0), mygostyle.Right(-axisW)).PassThrough(true).Children(func() {
+		ui.Box().Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Top(0), mygostyle.Bottom(0), mygostyle.Left(0), mygostyle.Right(func() float32 { return -a.axisWidth() })).PassThrough(true).Children(func() {
 			a.noticeRegion(t, k)
 		})
 	})

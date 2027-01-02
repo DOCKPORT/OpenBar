@@ -81,7 +81,7 @@ func TestPhoneChartReachesTheEdges(t *testing.T) {
 		tt.Frame()
 		tt.Frame()
 		shot(t, tt, "phone-island-"+c.name)
-		if r := a.chartEl.Bounds(); r.X != 0 || r.X+r.W != c.right || a.plotW != c.right-axisW {
+		if r := a.chartEl.Bounds(); r.X != 0 || r.X+r.W != c.right || a.plotW != c.right-a.axisWidth() {
 			t.Errorf("island %s: the chart is at %+v, its bars %v wide, want 0 to %v", c.name, r, a.plotW, c.right)
 		}
 		if r := findBounds(t, tt, "切换品种"); r.X < 62 {
@@ -97,6 +97,32 @@ func TestPhoneChartReachesTheEdges(t *testing.T) {
 	tt.Frame()
 	if r := a.chartEl.Bounds(); r.X != 0 || r.W != 440 {
 		t.Errorf("upright the chart is at %+v", r)
+	}
+}
+
+// Upright a phone's price axis is as wide as its prices, the chart having the
+// rest, and holds still as the chart moves.
+func TestPhonePriceAxisFitsItsPrices(t *testing.T) {
+	a, tt := phoneApp(393, 759)
+	w := a.axisWidth()
+	if w > 72 || a.plotW != 393-w {
+		t.Fatalf("the axis is %v wide, the bars %v", w, a.plotW)
+	}
+	a.view.offset = -300
+	a.publishUI()
+	tt.Frame()
+	if a.axisWidth() != w {
+		t.Fatalf("scrolled back the axis went from %v to %v", w, a.axisWidth())
+	}
+	for i := range a.bars {
+		b := &a.bars[i]
+		b.O, b.H, b.L, b.C = b.O/500, b.H/500, b.L/500, b.C/500
+	}
+	a.publishUI()
+	tt.Frame()
+	tt.Frame()
+	if a.axisWidth() >= w || a.plotW != 393-a.axisWidth() {
+		t.Fatalf("at prices of 160 the axis is %v wide, the bars %v", a.axisWidth(), a.plotW)
 	}
 }
 

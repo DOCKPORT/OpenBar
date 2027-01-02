@@ -1630,7 +1630,7 @@ func (a *application) phonePlusButton(k palette) func(float32, float32, bool) {
 	shown := ui.NewSignal(false)
 	y := ui.NewSignal(float32(0))
 	var at float32 // the crosshair's height
-	b := ui.ButtonBase().Key("price-plus").Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Right(axisW), mygostyle.Top(0), ui.LivePose(func() mygostyle.Transform { return mygostyle.Transform{Y: y.Get()} }), mygostyle.Width(size), mygostyle.Height(size), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center)).Label(lang.T("在这个价格添加警报"))
+	b := ui.ButtonBase().Key("price-plus").Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Right(cl.axisWidth), mygostyle.Top(0), ui.LivePose(func() mygostyle.Transform { return mygostyle.Transform{Y: y.Get()} }), mygostyle.Width(size), mygostyle.Height(size), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center)).Label(lang.T("在这个价格添加警报"))
 	b.Hidden(func() bool { return !shown.Get() })
 	b.Children(func() {
 		ui.Box().Style(mygostyle.Width(ring), mygostyle.Height(ring), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(ring/2), mygostyle.Background(k.label)).Children(func() {
@@ -1861,8 +1861,12 @@ var alertInk = mygostyle.Hex("#131722")
 
 // alertTag is an alert's label on the price axis at yy: a bell and its
 // price, on amber.
-func alertTag(p *ui.Painter, x, yy float32, text ui.Span, k palette) {
-	p.Fill(ui.Rect{X: x, Y: yy - 10, W: axisW, H: 20}, k.amber, 2)
+func alertTag(p *ui.Painter, x, w, yy float32, text ui.Span, k palette) {
+	p.Fill(ui.Rect{X: x, Y: yy - 10, W: w, H: 20}, k.amber, 2)
+	if w < axisW { // a phone's has room for the price alone
+		label(p, x+axisPad(w), yy, text, alignStart)
+		return
+	}
 	p.Icon(bellIcon, ui.Rect{X: x + 5, Y: yy - 6, W: 12, H: 12}, alertInk)
 	label(p, x+20, yy, text, alignStart)
 }

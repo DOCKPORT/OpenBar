@@ -559,7 +559,7 @@ type barCountdown struct {
 }
 
 func (c barCountdown) paint(p *ui.Painter, axis ui.Rect, left int64) {
-	paint := func() { label(p, axis.X+8, axis.Y+c.y, span(countdown(left), c.size, c.ink, 0), alignStart) }
+	paint := func() { label(p, axis.X+axisPad(axis.W), axis.Y+c.y, span(countdown(left), c.size, c.ink, 0), alignStart) }
 	if !c.covered {
 		paint()
 		return
@@ -701,7 +701,7 @@ func (a *application) installChartLayer(c *cell, state *chartRenderState) {
 				}
 			})
 			if left := timer.deadline - p.Now().UnixMilli(); timer.deadline != 0 && left > 0 {
-				timer.paint(p, ui.Rect{X: r.X + r.W - axisW, Y: r.Y, W: axisW, H: r.H}, left)
+				timer.paint(p, ui.Rect{X: r.X + r.W - c.axisWidth(), Y: r.Y, W: c.axisWidth(), H: r.H}, left)
 				p.RepaintAfter(time.Duration(left%1000+1) * time.Millisecond)
 			}
 		})
@@ -775,7 +775,7 @@ func (a *application) drawChartBase(p *ui.Painter, r ui.Rect, k palette, hx, hy 
 	st := &a.set.Chart
 	bottom := r.Y + r.H - timeH // the top of the time axis
 	mainH, panes := a.layout(r.H - timeH)
-	plot := ui.Rect{X: r.X, Y: r.Y, W: r.W - axisW, H: mainH}
+	plot := ui.Rect{X: r.X, Y: r.Y, W: r.W - a.axisWidth(), H: mainH}
 	a.plotW, a.plotH, a.boxH = plot.W, plot.H, r.H
 	s := p.Scale()
 	a.dpi = s
@@ -840,7 +840,7 @@ func (a *application) drawChartBase(p *ui.Painter, r ui.Rect, k palette, hx, hy 
 	last := bars[n-1]
 	d := a.chartDecimals(last.C)
 	ivMs := a.intervalMs()
-	axisX := plot.X + plot.W + 8
+	axisX := plot.X + plot.W + axisPad(a.axisWidth())
 	size, textCol := float32(st.TextSize), st.TextColor.or(k.muted)
 	priceText := func(price float64) string {
 		if pct {
@@ -850,10 +850,14 @@ func (a *application) drawChartBase(p *ui.Painter, r ui.Rect, k palette, hx, hy 
 	}
 
 	axisSize := size
-	if d > 8 && !pct {
-		w, _ := paintTextSize(p, 0, span(priceText(last.C), size+0.5, textCol, 600))
-		if w > axisW-12 {
-			axisSize = (size+0.5)*(axisW-12)/w - 0.5
+	if (d > 8 || a.phone) && !pct {
+		widest := last.C
+		if a.phone { // scaled by hand, the axis may reach longer prices than the bars have
+			widest = max(widest, priceAt(plot.Y))
+		}
+		w, _ := paintTextSize(p, 0, span(priceText(widest), size+0.5, textCol, 600))
+		if room := a.axisWidth() - axisPad(a.axisWidth()) - 4; w > room {
+			axisSize = (size+0.5)*room/w - 0.5
 		}
 	}
 
@@ -1107,20 +1111,20 @@ func (a *application) drawChartBase(p *ui.Painter, r ui.Rect, k palette, hx, hy 
 			a.drawRealTrading(p, plot, y, k)
 		})
 
-		drawTags(p, plot.X+plot.W, tags, size+0.5) // under the last price's label
+		drawTags(p, plot.X+plot.W, a.axisWidth(), tags, size+0.5) // under the last price's label
 		for _, e := range extremes {
 			yy := mid(y(e))
-			p.Fill(ui.Rect{X: plot.X + plot.W, Y: yy - 10, W: axisW, H: 20}, k.label, 2)
+			p.Fill(ui.Rect{X: plot.X + plot.W, Y: yy - 10, W: a.axisWidth(), H: 20}, k.label, 2)
 			label(p, axisX, yy, span(priceText(e), axisSize+0.5, k.onLabel, 0), alignStart)
 		}
 		for _, v := range alerts {
-			alertTag(p, plot.X+plot.W, mid(y(v)), span(priceText(v), axisSize+0.5, alertInk, 0), k)
+			alertTag(p, plot.X+plot.W, a.axisWidth(), mid(y(v)), span(priceText(v), axisSize+0.5, alertInk, 0), k)
 		}
 		if !a.barsHidden {
 			a.drawExtended(p, plot, axisX, y, mid, px, size, priceText)
 		}
 		if showValue {
-			p.Fill(ui.Rect{X: plot.X + plot.W, Y: ly - 10, W: axisW, H: lh}, lastCol, 2)
+			p.Fill(ui.Rect{X: plot.X + plot.W, Y: ly - 10, W: a.axisWidth(), H: lh}, lastCol, 2)
 			label(p, axisX, ly, span(priceText(last.C), axisSize+0.5, onColor(lastCol), 600), alignStart)
 		}
 		a.drawDrawingLabels(p, plot, dm, k, priceText, size, bottom)
@@ -1155,7 +1159,7 @@ func (a *application) drawCrosshair(p *ui.Painter, r ui.Rect, k palette, hx, hy 
 	}
 	a.drawTimeAnchors(p, r, m, k)
 	bottom := r.Y + r.H - timeH
-	axisX := plot.X + plot.W + 8
+	axisX := plot.X + plot.W + axisPad(a.axisWidth())
 	size, px := float32(st.TextSize), 1/p.Scale()
 	ivMs := m.iv
 	panes, scales := o.panes, o.scales
@@ -1186,7 +1190,7 @@ func (a *application) drawCrosshair(p *ui.Painter, r ui.Rect, k palette, hx, hy 
 			dash(p, plot.X, cy, plot.X+plot.W, cy, px, cross, st.CrossStyle)
 			cly := min(max(cy, top+10), top+h-10) // the label stays on the axis
 			coverTimer(cly)
-			p.Fill(ui.Rect{X: plot.X + plot.W, Y: cly - 10, W: axisW, H: 20}, k.label, 2)
+			p.Fill(ui.Rect{X: plot.X + plot.W, Y: cly - 10, W: a.axisWidth(), H: 20}, k.label, 2)
 			label(p, axisX, cly, span(text, size+0.5, k.onLabel, 0), alignStart)
 		}
 		if cy < plot.Y+plot.H {
@@ -1221,7 +1225,7 @@ func (a *application) drawCrosshair(p *ui.Painter, r ui.Rect, k palette, hx, hy 
 			if cy := mid(y(pr)); cy >= plot.Y && cy <= plot.Y+plot.H {
 				dash(p, plot.X, cy, plot.X+plot.W, cy, px, cross, st.CrossStyle)
 				coverTimer(cy)
-				p.Fill(ui.Rect{X: plot.X + plot.W, Y: cy - 10, W: axisW, H: 20}, k.label, 2)
+				p.Fill(ui.Rect{X: plot.X + plot.W, Y: cy - 10, W: a.axisWidth(), H: 20}, k.label, 2)
 				label(p, axisX, cy, span(priceText(pr), size+0.5, k.onLabel, 0), alignStart)
 			}
 		}
