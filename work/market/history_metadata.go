@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -84,7 +83,7 @@ func (h History) Instrument(symbol string) (Instrument, error) {
 	if closes <= opens {
 		return bad(errors.New("session_close must be after session_open on the same local day"))
 	}
-	if math.IsNaN(meta.Tick) || math.IsInf(meta.Tick, 0) || meta.Tick <= 0 {
+	if meta.Tick <= 0 {
 		return bad(errors.New("tick must be positive"))
 	}
 	if len(meta.Currency) != 3 || strings.IndexFunc(meta.Currency, func(r rune) bool { return r < 'A' || r > 'Z' }) >= 0 {
