@@ -324,6 +324,27 @@ func (a *application) switches(t *ui.Theme, k palette, ind *indicator, kind *ind
 	})
 }
 
+// legendMenu is 指标输入 and 指标数值 for every indicator on every chart: what
+// one was set to show or hide on its own gives way.
+func (a *application) legendMenu(m *ui.Menu) {
+	st := &a.set.Chart
+	item := func(label string, on *bool, follow func(ind *indicator)) {
+		m.Item(lang.T(label)).ID(label).Checked(*on).OnClick(func() {
+			*on = !*on
+			for _, c := range a.allCells() {
+				for i := range c.indicators {
+					follow(&c.indicators[i])
+				}
+			}
+			a.save()
+		})
+	}
+	if st.IndTitles { // the inputs are shown after the title
+		item("指标输入", &st.IndInputs, func(ind *indicator) { ind.LegendInputs = "" })
+	}
+	item("指标数值", &st.IndLegendValues, func(ind *indicator) { ind.NoStatusValues = false })
+}
+
 // legendRow is ind's row in a legend: its name, parameters and values at
 // bar i in its lines' colors and, on hover, its buttons. Hidden, it is
 // grey and keeps the button to show it. With drag, it drags its pane above
@@ -342,14 +363,18 @@ func (a *application) legendRow(t *ui.Theme, k palette, ind *indicator, kind *in
 	if drag {
 		row.Drag(paneDrag{id}).Style(mygostyle.Cursor(mygostyle.CursorGrab)).Tooltip(lang.T("拖动可上下调整副图顺序"))
 	}
-	if kind.stacks() {
-		row.ContextMenu(a.menu(func(m *ui.Menu) {
+	row.ContextMenu(a.menu(func(m *ui.Menu) {
+		if kind.stacks() {
 			a.on(owner, func() { a.stackMoveMenu(m, a.indicatorStack(), id, a.restackIndicator) })
 			m.Separator()
+		}
+		if kind.broken == "" {
 			m.Item(lang.T("指标设置")).ID("settings").OnClick(func() { a.on(owner, func() { a.openIndicator(id) }) })
-			m.Item(lang.T("删除指标")).ID("delete").OnClick(func() { a.on(owner, func() { a.deleteIndicator(id) }) })
-		}))
-	}
+		}
+		m.Item(lang.T("删除指标")).ID("delete").OnClick(func() { a.on(owner, func() { a.deleteIndicator(id) }) })
+		m.Separator()
+		a.legendMenu(m)
+	}))
 	hovered := a.legendHeld(k, row, fmt.Sprintf("ind-%d", id), ind.Hidden)
 	if len(kind.times) > 0 {
 		sel := func() {
