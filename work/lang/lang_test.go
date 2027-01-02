@@ -128,6 +128,18 @@ func testWords(t *testing.T, name string, words map[string]string) {
 	}
 }
 
+func TestPineArgumentOrder(t *testing.T) {
+	defer Set("")
+	Set("es")
+	if got := F("%s 取不到 %s 的 %s K 线：%s", "request.security", "BTC", "1h", "error"); !strings.Contains(got, "velas de 1h de BTC: error") {
+		t.Error(got)
+	}
+	Set("ar")
+	if got := F("%s 的参数 %s 要是数值", "ta.sma", "length"); !strings.Contains(got, "المعامل \u200elength في \u200eta.sma") {
+		t.Error(got)
+	}
+}
+
 // A number keeps its sign before it in a text read from the right.
 func TestSignedNumbers(t *testing.T) {
 	defer Set("")

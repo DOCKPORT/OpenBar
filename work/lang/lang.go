@@ -124,7 +124,7 @@ func Signed(s string) string {
 	return s
 }
 
-var verb = regexp.MustCompile(`%[-+# 0]*[0-9.*]*[a-zA-Z%]`)
+var verb = regexp.MustCompile(`%[-+# 0]*[0-9.*]*(?:\[\d+\])?[a-zA-Z%]`)
 
 // markVerbs is format, of a language written right to left, with each of its
 // arguments kept as it is written. The text still starts from the right where
