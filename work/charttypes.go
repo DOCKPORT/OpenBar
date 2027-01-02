@@ -413,11 +413,11 @@ type displayBarCache struct {
 	brickSize   float64
 }
 
-func (a *application) chartType() string {
+func (a *cell) chartType() string {
 	if market.IsTreasury(a.symbol) {
 		return "line"
 	}
-	return a.set.Chart.Type
+	return a.barType
 }
 
 // displayBars returns the bar series rendered for the current chart type,
@@ -436,7 +436,7 @@ func (a *application) displayBarsOf(bars []market.Bar) ([]market.Bar, float64) {
 	if typ != "heikin" && typ != "renko" {
 		return bars, 0
 	}
-	box, wicks := a.set.Chart.RenkoBox, a.set.Chart.RenkoWicks
+	box, wicks := a.renkoBox, a.renkoWicks
 	first, last := bars[0], bars[n-1]
 	c := &a.dispCache
 	if c.typ == typ && c.renkoBox == box && c.renkoWicks == wicks && c.gen == a.gen && c.n == n && c.first == first && c.last == last && len(c.bars) > 0 {
@@ -460,7 +460,7 @@ func (a *application) barsTag(brickSize float64) string {
 	case "heikin":
 		return "heikin"
 	case "renko":
-		return fmt.Sprintf("renko:%.12g:%t", brickSize, a.set.Chart.RenkoWicks)
+		return fmt.Sprintf("renko:%.12g:%t", brickSize, a.renkoWicks)
 	default:
 		return ""
 	}

@@ -53,12 +53,57 @@ func TestLoadSettingsKeepsNewDefaults(t *testing.T) {
 	some := filepath.Join(dir, "some.json")
 	os.WriteFile(some, []byte(`{"Chart":{"Type":"line","Up":"#ff0000","TextSize":99,"Volume":false}}`), 0o644)
 	s := loadSettings(some)
-	if s.Chart.Type != "line" || s.Chart.Up.or(mygostyle.Color{}) != mygostyle.Hex("#ff0000") || s.Chart.Volume || !s.Chart.Body || s.Chart.TextSize != defaultStyle().TextSize {
+	if s.Charts[0].Type != "line" || s.Chart.Up.or(mygostyle.Color{}) != mygostyle.Hex("#ff0000") || s.Chart.Volume || !s.Chart.Body || s.Chart.TextSize != defaultStyle().TextSize {
 		t.Fatalf("partial file: %+v", s.Chart)
 	}
 	if s.AutoTrade.SignalMessage != defaultSignalMessage {
 		t.Fatalf("old file missing signal message default: %q", s.AutoTrade.SignalMessage)
 	}
+}
+
+// A settings file from when the chart type was shared carries it to every
+// chart of every tab, window and saved workspace, not just the shown screens.
+// Fields a chart already has of its own are kept.
+func TestLegacyChartTypeCarriedToEveryChart(t *testing.T) {
+	data := []byte(`{
+		"Chart":{"Type":"renko","RenkoBox":25,"RenkoWicks":true},
+		"Charts":[{"Symbol":"BTCUSDT"},{"Symbol":"ETHUSDT"}],
+		"Tabs":[
+			{"ID":1,"Charts":[{"Symbol":"BTCUSDT"},{"Symbol":"ETHUSDT"}]},
+			{"ID":2,"Layout":"2v","Charts":[{"Symbol":"BNBUSDT"},{"Symbol":"XRPUSDT"}]}
+		],
+		"Windows":[{"Key":"w1","Charts":[{"Symbol":"SOLUSDT"}]}],
+		"Workspaces":[{"Name":"two panes","Layout":"2v","Charts":[
+			{"Symbol":"BTCUSDT"},
+			{"Symbol":"ETHUSDT","RenkoBox":9}
+		]}]
+	}`)
+	s := parseSettings(data)
+	check := func(where string, charts []chartSettings, boxes ...float64) {
+		for i, c := range charts {
+			box := 25.0
+			if i < len(boxes) {
+				box = boxes[i]
+			}
+			if c.Type != "renko" || c.RenkoBox != box || !c.RenkoWicks {
+				t.Fatalf("%s chart %s: type %q box %v wicks %v, want box %v", where, c.Symbol, c.Type, c.RenkoBox, c.RenkoWicks, box)
+			}
+		}
+	}
+	check("shown", s.Charts)
+	if len(s.Tabs) != 2 {
+		t.Fatalf("tabs: %d", len(s.Tabs))
+	}
+	check("tab 1", s.Tabs[0].Charts)
+	check("tab 2", s.Tabs[1].Charts)
+	if len(s.Windows) != 1 {
+		t.Fatalf("windows: %d", len(s.Windows))
+	}
+	check("window", s.Windows[0].Charts)
+	if len(s.Workspaces) != 1 {
+		t.Fatalf("workspaces: %d", len(s.Workspaces))
+	}
+	check("workspace", s.Workspaces[0].Charts, 25, 9)
 }
 
 func openSettings(t *testing.T, tt *ui.Tester, page string) {
@@ -285,7 +330,8 @@ func TestBlackTheme(t *testing.T) {
 // 恢复默认 puts every setting back but the theme.
 func TestSettingsReset(t *testing.T) {
 	a := testApp()
-	a.set.Chart.Type, a.set.Chart.Theme, a.set.Chart.Up = "bars", "light", hexColor(mygostyle.Hex("#123456"))
+	a.cell.barType = "bars"
+	a.set.Chart.Theme, a.set.Chart.Up = "light", hexColor(mygostyle.Hex("#123456"))
 	tt := newTester(a, true)
 	openSettings(t, tt, "K线")
 	click(t, tt, "恢复默认")
@@ -535,7 +581,7 @@ func TestStyleShots(t *testing.T) {
 	}
 	for _, typ := range chartTypes {
 		a := testApp()
-		a.set.Chart.Type = typ.key
+		a.cell.barType = typ.key
 		a.view.spacing = 12
 		tt := newTester(a, true)
 		shot(t, tt, "type-"+typ.label)

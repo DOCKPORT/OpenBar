@@ -253,7 +253,7 @@ func (v *view) lock(w float32, n int, right float32, start bool) {
 // drag, a reset or another chart synced, the glide ends.
 type glide struct {
 	zoom float64
-	x    float32
+	x, y float32
 	pan  float32
 	at   time.Time
 	last view

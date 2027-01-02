@@ -293,8 +293,14 @@ type application struct {
 
 	// The settings dialog: open, and the style and the language as they
 	// were, for 取消, the 快期 account's and local API's too.
-	dialog, editing  bool
-	before           style
+	dialog, editing bool
+	before          style
+	// typesBefore are each split screen's chart type and Renko settings as the
+	// dialog found them: the dialog edits the active screen, so 取消 puts every
+	// screen back, not only the style the settings share.
+	typesBefore []barStyle
+	// beforeScale is the price axis as the settings opened, for 取消.
+	beforeScale      prices
 	oandaBefore      oandaSettings // the OANDA account as the settings opened, for 取消
 	beforeTq         [2]string
 	ashareBefore     market.AShareSource
@@ -875,7 +881,8 @@ func (a *application) open(sym, iv string) {
 	a.bars, a.loading, a.older, a.atStart, a.err, a.stream, a.drag = nil, true, false, false, "", connecting, dragNone
 	a.replay, a.ruler, a.glide = replay, ruler{}, glide{}
 	// Held, the axis is fixed with no range yet: the first frame with bars gives it.
-	a.scale = prices{manual: a.set.Chart.HoldScale}
+	// 锁定价格标尺比率 holds the axis by hand too, so it keeps working after a switch.
+	a.scale = prices{manual: a.set.Chart.HoldScale || a.set.Chart.LockScaleRatio}
 	clear(a.paneViews)
 	a.sel, a.creating = 0, nil
 	a.olderFailed, a.olderFails = time.Time{}, 0
@@ -1196,8 +1203,8 @@ func (a *application) refreshPreview(f *sharedFeed, bars []market.Bar, sym, iv s
 // page has a different start, and a replay displays its own cut of the page.
 func (a *application) receiveBars(f *sharedFeed, got []market.Bar, refetch bool) {
 	var bricks map[*cell]int
-	if a.set.Chart.Type == "renko" {
-		for _, c := range f.cells {
+	for _, c := range f.cells {
+		if c.barType == "renko" {
 			if c.view.offset < 0 && !c.replay.active && (c.feedPage != nil || refetch) {
 				if bricks == nil {
 					bricks = make(map[*cell]int)
@@ -1246,7 +1253,7 @@ func (a *application) receiveBars(f *sharedFeed, got []market.Bar, refetch bool)
 					a.scrollAfterMerge(p.added, bricks[c])
 				}
 			}
-			if a.set.Chart.Type == "renko" && c.view.offset < 0 && !slices.Contains(a.windowCells(), c) {
+			if c.barType == "renko" && c.view.offset < 0 && !slices.Contains(a.windowCells(), c) {
 				c.dispCache = displayBarCache{}
 			}
 		})
@@ -1266,7 +1273,7 @@ func (a *application) addBars(got []market.Bar) {
 		a.restoreReplay()
 		return
 	}
-	renkoScrolled := a.view.offset < 0 && a.set.Chart.Type == "renko"
+	renkoScrolled := a.view.offset < 0 && a.barType == "renko"
 	beforeN := 0
 	if renkoScrolled {
 		beforeBars, _ := a.displayBars()
@@ -1279,7 +1286,7 @@ func (a *application) addBars(got []market.Bar) {
 
 func (a *application) scrollAfterMerge(added, beforeN int) {
 	if a.view.offset < 0 {
-		if a.set.Chart.Type == "renko" {
+		if a.barType == "renko" {
 			if beforeN > 0 {
 				afterBars, _ := a.displayBars()
 				added = len(afterBars) - beforeN
@@ -1374,7 +1381,7 @@ func (a *application) olderCame(got []market.Bar, err error) {
 		return
 	}
 	var edgeT int64
-	pinRenko := a.set.Chart.Type == "renko" && a.view.offset < 0 && len(a.bars) > 0
+	pinRenko := a.barType == "renko" && a.view.offset < 0 && len(a.bars) > 0
 	if pinRenko {
 		if before, _ := a.displayBars(); len(before) > 0 {
 			v := a.view

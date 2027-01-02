@@ -504,14 +504,14 @@ func (a *application) symbolSearch(t *ui.Theme, k palette) {
 		if compare {
 			panelLabel, closeLabel = lang.T("对比品种"), lang.T("关闭对比")
 		}
-		ring, shade := mygostyle.RGBA(0, 0, 0, 0.06), mygostyle.RGBA(0, 0, 0, 0.2)
+		ring, shade := mygostyle.RGBA(0, 0, 0, 0.06), float32(0.2)
 		if t.Dark {
-			ring, shade = mygostyle.RGBA(255, 255, 255, 0.07), mygostyle.RGBA(0, 0, 0, 0.55)
+			ring, shade = mygostyle.RGBA(255, 255, 255, 0.07), 0.55
 		}
 		// Large as TradingView's, and no title: the field says what it is.
 
 		a.dialogSize(panel, size, 860, 760, 18)
-		panel.Style(mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(ring), mygostyle.Shadow(mygostyle.BoxShadow{Y: 16, Blur: 48, Color: shade})).Label(panelLabel)
+		panel.Style(mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(ring), a.dropShadow(16, 48, shade)).Label(panelLabel)
 		ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(mygostyle.Fill)).Children(func() {
 			filters := modelValue(a, func() searchFilter { return a.filter("") })
 			var field ui.Element

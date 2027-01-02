@@ -87,7 +87,7 @@ type scheduleKey struct {
 // schedule is the active chart's trading-session bar schedule, cached on the
 // cell until the symbol, bar size, session hours, or chart type changes.
 func (a *application) schedule() market.Schedule {
-	renko := a.set.Chart.Type == "renko"
+	renko := a.barType == "renko"
 	key := scheduleKey{a.symbol, a.interval, a.eth(), a.rth(), renko}
 	if key == a.schedKey {
 		return a.schedCache
@@ -1047,7 +1047,7 @@ func (a *application) drawingBar(t *ui.Theme, k palette) {
 // drawingBarRow is the bar itself, items in it.
 func (a *application) drawingBarRow(k palette, items func()) {
 	chart := a.cell.chartEl
-	ui.Row().Key("drawing-bar").Style(s.MinHeight(38), s.MaxWidth(func() float32 { return max(0, chart.Size().Get().Width-axisW) }), s.Wrap(true), s.Padding(3, 6), s.Gap(4), s.Align(s.Center), s.Radius(6), s.Background(k.field), s.BorderWidth(1), s.BorderColor(k.line), s.Shadow(s.BoxShadow{X: 0, Y: 4, Blur: 14, Spread: 0, Color: s.RGBA(0, 0, 0, 0.25)})).Children(items)
+	ui.Row().Key("drawing-bar").Style(s.MinHeight(38), s.MaxWidth(func() float32 { return max(0, chart.Size().Get().Width-axisW) }), s.Wrap(true), s.Padding(3, 6), s.Gap(4), s.Align(s.Center), s.Radius(6), s.Background(k.field), s.BorderWidth(1), s.BorderColor(k.line), a.dropShadow(4, 14, 0.25)).Children(items)
 }
 
 func (a *application) drawingBarItems(t *ui.Theme, k palette, d *drawing, tool drawTool, grip func()) {
@@ -1211,7 +1211,7 @@ func (a *application) drawingWidth(t *ui.Theme, k palette, read func() float64, 
 		}).Style(s.FontSize(13), s.FontWeight(600), s.TextColor(t.Text), s.SingleLine(true))
 	})
 	choice.Popup(func(panel ui.Element) {
-		panel.Style(s.Width(104), s.Padding(4, 0), s.Radius(6), s.Background(k.field), s.BorderWidth(1), s.BorderColor(k.line), s.Shadow(s.BoxShadow{X: 0, Y: 4, Blur: 14, Color: s.RGBA(0, 0, 0, 0.25)}))
+		panel.Style(s.Width(104), s.Padding(4, 0), s.Radius(6), s.Background(k.field), s.BorderWidth(1), s.BorderColor(k.line), a.dropShadow(4, 14, 0.25))
 		for _, w := range []float64{1, 2, 3, 4} {
 			label := strconv.FormatFloat(w, 'f', -1, 64) + "px"
 			choice.Item(w).Label(label).Style(s.Width(s.Fill), s.Height(36), s.Padding(0, 14), s.Gap(12), s.Align(s.Center), s.Cursor(s.CursorPointer), s.TextColor(t.Text), s.Hover(s.Background(k.hover)), s.Focused(s.Background(k.hover)), s.Checked(s.Background(k.chosen))).Children(func() {

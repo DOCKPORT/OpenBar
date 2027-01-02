@@ -274,8 +274,8 @@ func TestChartTypeMenu(t *testing.T) {
 	for _, o := range chartTypes[1:] {
 		click(t, tt, "图表类型")
 		click(t, tt, o.label)
-		if a.set.Chart.Type != o.key || a.typeMenu {
-			t.Fatalf("picked %s: type %q, menu open %v", o.label, a.set.Chart.Type, a.typeMenu)
+		if a.cell.barType != o.key || a.typeMenu {
+			t.Fatalf("picked %s: type %q, menu open %v", o.label, a.cell.barType, a.typeMenu)
 		}
 	}
 }

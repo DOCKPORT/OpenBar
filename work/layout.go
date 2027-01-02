@@ -269,7 +269,7 @@ func (a *application) syncTime() {
 	_, to := v.span(a.plotW, n)
 	newest := to >= n-1
 	edge := timeAtSched(srcBars, v.right(n), a.intervalMs(), a.schedule())
-	renko := a.set.Chart.Type == "renko"
+	sourceRenko := src.barType == "renko"
 	for _, c := range a.cells[:a.shownCells()] {
 		if c == src || len(c.bars) == 0 || c.plotW <= 0 {
 			continue
@@ -284,6 +284,7 @@ func (a *application) syncTime() {
 			if same {
 				a.view.spacing = v.spacing
 			}
+			renko := sourceRenko || a.barType == "renko"
 			switch {
 			case same && (newest || (!renko && bars[m-1].T == srcBars[n-1].T)):
 				a.view.offset = v.offset

@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"math"
 	"os"
 	"path/filepath"
 	"slices"
@@ -291,7 +292,14 @@ type chartSettings struct {
 	Symbol string
 	// Interval is the bar size shown; it is this machine's own: see
 	// intervalPrefix.
-	Interval   string `json:",omitempty"`
+	Interval string `json:",omitempty"`
+	// Type is how the bars are drawn, each chart's own: "" candles, "hollow",
+	// "heikin", "renko", "bars", "line", "area", "baseline", "footprint";
+	// RenkoBox and RenkoWicks are the Renko bricks' size (0 for automatic
+	// ATR(14)) and how far the price went the other way, shown or not.
+	Type       string  `json:",omitempty"`
+	RenkoBox   float64 `json:",omitempty"`
+	RenkoWicks bool    `json:",omitempty"`
 	Indicators []indicator
 	Compares   []compareSpec `json:",omitempty"`
 	// IndCollapsed folds away the rows of the indicators over the candles;
@@ -460,6 +468,13 @@ func parseSettings(data []byte) settings {
 	var legacy struct {
 		Unadjusted bool
 		Adjustment *market.PriceAdjustment
+		// Chart held the type, the Renko box and its wicks for every screen
+		// before each chart had its own: see the migration below.
+		Chart struct {
+			Type       string  `json:"Type"`
+			RenkoBox   float64 `json:"RenkoBox"`
+			RenkoWicks bool    `json:"RenkoWicks"`
+		} `json:"Chart"`
 	}
 	json.Unmarshal(data, &legacy)
 	if legacy.Adjustment == nil && legacy.Unadjusted {
@@ -471,6 +486,35 @@ func parseSettings(data []byte) settings {
 		s.Charts = []chartSettings{{Symbol: saved.Symbol, Interval: saved.Interval, Indicators: saved.Indicators}}
 	}
 	s.Charts = s.Charts[:min(len(s.Charts), maxCells)]
+	// The chart type was the style's, one for every screen; it is each chart's
+	// own now. A file from before keeps the type it had on every screen that
+	// has none of its own, so a Heikin Ashi or Renko user is not back on candles.
+	if lc := legacy.Chart; lc.Type != "" || lc.RenkoBox != 0 || lc.RenkoWicks {
+		adopt := func(charts []chartSettings) {
+			for i := range charts {
+				cs := &charts[i]
+				if cs.Type == "" {
+					cs.Type = lc.Type
+				}
+				if cs.RenkoBox == 0 {
+					cs.RenkoBox = lc.RenkoBox
+				}
+				if !cs.RenkoWicks {
+					cs.RenkoWicks = lc.RenkoWicks
+				}
+			}
+		}
+		adopt(s.Charts)
+		for i := range s.Tabs {
+			adopt(s.Tabs[i].Charts)
+		}
+		for i := range s.Windows {
+			adopt(s.Windows[i].Charts)
+		}
+		for i := range s.Workspaces {
+			adopt(s.Workspaces[i].Charts)
+		}
+	}
 	for i := range s.Charts {
 		s.Charts[i].fix()
 	}
@@ -555,6 +599,14 @@ func (cs *chartSettings) fix() {
 	}
 	if cs.Offset != nil && *cs.Offset < 0 {
 		cs.Offset = nil // a view of the past opens at the newest bar
+	}
+	switch cs.Type {
+	case "", "hollow", "heikin", "renko", "bars", "line", "area", "baseline", "footprint":
+	default:
+		cs.Type = ""
+	}
+	if cs.RenkoBox < 0 || math.IsNaN(cs.RenkoBox) || math.IsInf(cs.RenkoBox, 0) {
+		cs.RenkoBox = 0
 	}
 }
 

@@ -64,6 +64,7 @@ func (a *application) resetStyle() {
 	theme := a.set.Chart.Theme
 	a.set.Chart = defaultStyle()
 	a.set.Chart.Theme = theme
+	a.activeCell().putBarStyle(barStyle{})
 }
 
 // choice is the field handle retained by the position model.
@@ -73,6 +74,11 @@ func (a *application) openSettings() {
 	a.refreshKlineCache()
 	defer a.publishUI()
 	a.before, a.editing, a.dialog = a.set.Chart, true, true
+	a.beforeScale = a.scale
+	a.typesBefore = a.typesBefore[:0]
+	for _, c := range a.cells {
+		a.typesBefore = append(a.typesBefore, c.barStyle())
+	}
 	a.oandaBefore = a.set.Oanda
 	a.proxyBefore, a.proxyTest = a.set.Proxy, proxyTest{gen: a.proxyTest.gen + 1}
 	a.mailBefore, a.mailTest = a.set.Mail, mailTest{gen: a.mailTest.gen + 1}
@@ -158,6 +164,7 @@ func (a *application) closeSettings(keep bool) {
 			applyTheme(a.before.Theme)
 		}
 		a.set.Chart = a.before
+		a.scale = a.beforeScale
 		a.set.Oanda = a.oandaBefore
 		a.set.Proxy, a.set.Mail = a.proxyBefore, a.mailBefore
 		a.set.TqUser, a.set.TqPass = a.beforeTq[0], a.beforeTq[1]
@@ -170,6 +177,13 @@ func (a *application) closeSettings(keep bool) {
 			a.lang.choose(a.langBefore)
 		}
 		a.set.Keys = a.keysBefore
+		for i, c := range a.cells {
+			if i < len(a.typesBefore) {
+				c.putBarStyle(a.typesBefore[i])
+				c.repaintData()
+			}
+		}
+		a.typesBefore = a.typesBefore[:0]
 	}
 }
 
@@ -248,7 +262,7 @@ func (a *application) settingsDialog(t *ui.Theme, k palette) {
 		if a.phone {
 			a.dialogSize(panel, c.Size(), 720, 680, 10)
 		}
-		panel.Style(s.Background(k.bg), s.BorderWidth(1), s.BorderColor(k.line), s.Shadow(s.BoxShadow{Y: 12, Blur: 40, Color: s.RGBA(0, 0, 0, 0.35)})).Label(lang.T("图表设置"))
+		panel.Style(s.Background(k.bg), s.BorderWidth(1), s.BorderColor(k.line), a.dropShadow(12, 40, 0.35)).Label(lang.T("图表设置"))
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			dialogHeader(t, k, "设置", "关闭设置", func() { a.closeSettings(false) })
 			// A phone has the pages over what they set, not beside it.
@@ -456,18 +470,21 @@ func (a *application) lookPage(t *ui.Theme, k palette) {
 func (a *application) candlesPage(t *ui.Theme, k palette) {
 	st := &a.set.Chart
 	section(t, "类型")
-	row("图表类型", func() { a.dropdown("图表类型", chartTypes, st.Type, func(v string) { st.Type = v }) })
-	ui.Show(modelValue(a, func() bool { return st.Type == "renko" }), func() {
+	// The chart type is the active chart's own, not the style the dialog
+	// shares: each split screen has its own.
+	c := a.activeCell()
+	row("图表类型", func() { a.dropdown("图表类型", chartTypes, c.barType, func(v string) { c.barType = v }) })
+	ui.Show(modelValue(a, func() bool { return c.barType == "renko" }), func() {
 		step := 0.01
 		if len(a.bars) > 0 {
 			step = max(math.Pow(10, -float64(a.chartDecimals(a.bars[len(a.bars)-1].C))), 1e-8)
 		}
 		row("砖块大小", func() {
-			renkoBoxValue := ui.NewSignal(st.RenkoBox)
-			ui.NumberInput(renkoBoxValue, 0, 1e12, step, preciseInput).OnChange(func() { st.RenkoBox = renkoBoxValue.Peek() }).Key("renko-box").Style(s.NoShrink(true)).Label(lang.T("砖块大小"))
+			renkoBoxValue := ui.NewSignal(c.renkoBox)
+			ui.NumberInput(renkoBoxValue, 0, 1e12, step, preciseInput).OnChange(func() { c.renkoBox = renkoBoxValue.Peek(); a.publishUI(); c.repaintData() }).Key("renko-box").Style(s.NoShrink(true)).Label(lang.T("砖块大小"))
 			ui.Text(lang.T("0 为自动 (ATR)")).Style(s.FontSize(12), s.TextColor(t.TextMuted), s.Grow(1), s.MinWidth(0))
 		})
-		a.checkRow(&st.RenkoWicks, "显示影线", func() {
+		a.checkRow(&c.renkoWicks, "显示影线", func() {
 			ui.Text(lang.T("最高价和最低价会含影线，指标、策略回测和正在跑的自动交易都跟着变")).Style(s.FontSize(12), s.TextColor(t.TextMuted), s.Grow(1), s.MinWidth(0))
 		})
 	})
@@ -599,6 +616,11 @@ func (a *application) chartPage(t *ui.Theme, k palette) {
 	margin("底部", &st.BottomMargin, 60, "%")
 	margin("右侧", &st.RightBars, 200, "根 K 线")
 	a.checkRow(&st.LockEdges, "拖动和缩放不越过首尾 K 线", nil)
+
+	section(t, "性能")
+	a.checkRow(&st.PerfMode, "低配模式", func() {
+		ui.Text(lang.T("关掉弹窗和工具栏的阴影，图标缓存减半，显存和绘制都省一些")).Style(s.FontSize(12), s.TextColor(t.TextMuted), s.Grow(1), s.MinWidth(0))
+	})
 }
 
 // separatorsPage is the lines where each hour, day, week… begins.
@@ -628,6 +650,15 @@ func (a *application) scalesPage(t *ui.Theme, k palette) {
 
 		priceOnlyValue := ui.NewSignal(st.PriceOnly)
 		ui.Checkbox(priceOnlyValue, lang.T("仅缩放 K 线")).OnChange(func() { st.PriceOnly = priceOnlyValue.Peek(); a.publishUI(); a.cell.repaintData() }).Key("check-仅缩放 K 线").Style(s.Margin(s.Pad(0, 0, 0, 12).Logical()))
+	})
+	// The inverse of 自动缩放价格: a locked ratio keeps the two axes' proportions,
+	// an automatic axis refits itself, so turning one on turns the other off.
+	a.checkRow(&st.LockScaleRatio, "锁定价格标尺比率", func() {
+		ui.Text(lang.T("缩放时间轴时，价格轴按同一比例缩放，保持两个坐标的比率不变")).Style(s.FontSize(12), s.TextColor(t.TextMuted), s.Grow(1), s.MinWidth(0))
+	}, func() {
+		if st.LockScaleRatio && !a.manualScale() { // 自动缩放价格 off: the axis is held by hand
+			a.scale.manual = true // before the first frame has shown prices
+		}
 	})
 	row("自动和对数按钮", func() {
 		a.dropdown("自动和对数按钮", buttonModes, st.Buttons, func(v string) { st.Buttons = v })
@@ -917,7 +948,7 @@ func (a *application) syncPickDialog(t *ui.Theme, k palette) {
 	c := ui.Current()
 	dialogBase(&a.syncer.asks, func(backdrop, panel ui.Element) {
 		backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.45)))
-		panel.Style(s.Width(func() float32 { return min(440, c.Size().Get().Width-32) }), s.Radius(10), s.Background(k.bg), s.BorderWidth(1), s.BorderColor(k.line), s.Shadow(s.BoxShadow{Y: 12, Blur: 40, Color: s.RGBA(0, 0, 0, 0.35)})).Label(lang.T("用哪一份配置？"))
+		panel.Style(s.Width(func() float32 { return min(440, c.Size().Get().Width-32) }), s.Radius(10), s.Background(k.bg), s.BorderWidth(1), s.BorderColor(k.line), a.dropShadow(12, 40, 0.35)).Label(lang.T("用哪一份配置？"))
 		ui.Column().Style(s.Width(s.Fill)).Children(func() {
 			dialogHeader(t, k, "用哪一份配置？", "先不同步", a.stopSync)
 			ui.Column().Style(s.Width(s.Fill), s.Padding(0, 24, 24, 24)).Children(func() {

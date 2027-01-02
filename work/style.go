@@ -17,9 +17,7 @@ import (
 // string is the default of each choice, and an unset color follows the theme.
 type style struct {
 	// 商品
-	Type                                   string  // "" candles, "hollow", "heikin", "renko", "bars", "line", "area", "baseline", "footprint"
-	RenkoBox                               float64 `json:",omitempty"` // Renko brick size; 0 for automatic ATR(14)
-	RenkoWicks                             bool    `json:",omitempty"` // Renko bricks show how far the price went the other way
+	// Type, RenkoBox and RenkoWicks are each chart's own: see chartSettings.
 	Up, Down                               hexColor
 	Body, Borders, Wick                    bool
 	BorderUp, BorderDown, WickUp, WickDown hexColor // unset, the body's
@@ -104,6 +102,22 @@ type style struct {
 	Zoom float64
 	// TabWidth is how wide a tab is while the strip has room: 0 is tabWidth.
 	TabWidth float64 `json:",omitempty"`
+	// PerfMode is 低配模式: on low-spec devices it drops the drop shadows
+	// (the blur costs GPU) and halves the coin-icon cache, so the charts and
+	// indicators cost less to draw and keep.
+	PerfMode bool `json:",omitempty"`
+	// LockScaleRatio scales the price axis by the same factor as the time
+	// axis when the chart is zoomed, keeping the ratio between the two.
+	LockScaleRatio bool `json:",omitempty"`
+}
+
+// dropShadow is a box's shadow: transparent in 低配模式, where the blur costs
+// GPU the machine may not have.
+func (a *application) dropShadow(y, blur, alpha float32) mygostyle.Attr {
+	if a.set.Chart.PerfMode {
+		return mygostyle.Shadow(mygostyle.BoxShadow{Color: mygostyle.RGBA(0, 0, 0, 0)})
+	}
+	return mygostyle.Shadow(mygostyle.BoxShadow{X: 0, Y: y, Blur: blur, Color: mygostyle.RGBA(0, 0, 0, alpha)})
 }
 
 // breakLine is the separators of a period other than the day, whose own are
@@ -163,14 +177,6 @@ func defaultStyle() style {
 // fix puts back what a damaged file leaves out of range.
 func (st *style) fix() {
 	d := defaultStyle()
-	switch st.Type {
-	case "", "hollow", "heikin", "renko", "bars", "line", "area", "baseline", "footprint":
-	default:
-		st.Type = ""
-	}
-	if st.RenkoBox < 0 || math.IsNaN(st.RenkoBox) || math.IsInf(st.RenkoBox, 0) {
-		st.RenkoBox = 0
-	}
 	if st.TextSize < 9 || st.TextSize > 16 {
 		st.TextSize = d.TextSize
 	}
