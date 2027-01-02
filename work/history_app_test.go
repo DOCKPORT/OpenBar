@@ -102,16 +102,17 @@ func TestHistoryMetadataSearchDiagnostic(t *testing.T) {
 		}
 	}
 	bad := "HIST:HISTTESTBAD"
-	_, err := a.history().Instrument(bad)
-	if err == nil {
-		t.Fatal("fixture must have invalid metadata")
-	}
-	warning := lang.F("读不了 %s：%s", bad, err)
-	_, otherErr := a.history().Instrument("HIST:OTHERBAD")
-	otherWarning := lang.F("读不了 %s：%s", "HIST:OTHERBAD", otherErr)
+	a.set.Watch = []string{bad}
+	badPath := filepath.Join(a.history().Dir, "HISTTESTBAD", "instrument.json")
+	otherPath := filepath.Join(a.history().Dir, "OTHERBAD", "instrument.json")
+	warning := "Cannot read HIST:HISTTESTBAD: " + badPath + ": incomplete JSON"
+	otherWarning := "Cannot read HIST:OTHERBAD: " + otherPath + ": incomplete JSON"
 	tt := newTester(a, true)
 	t.Cleanup(tt.Close)
 	click(t, tt, "Change symbol")
+	if !tt.HasText(warning) || a.firstFinding() == bad {
+		t.Error("broken watchlist entry was not replaced by a warning")
+	}
 	a.setSearchQuery("HISTTEST")
 	tt.Frame()
 	tt.Frame()
@@ -141,6 +142,9 @@ func TestHistoryMetadataSearchDiagnostic(t *testing.T) {
 	if !tt.HasText(warning) {
 		t.Fatal("history warning not shown in Futures category")
 	}
+	if err := os.WriteFile(badPath, []byte(valid), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	a.setSearchQuery("OTHERBAD")
 	tt.Frame()
 	tt.Frame()
@@ -151,17 +155,22 @@ func TestHistoryMetadataSearchDiagnostic(t *testing.T) {
 	tt.Frame()
 	tt.Frame()
 	if !tt.HasText(warning) {
-		t.Fatal("expected warning before repair")
+		t.Error("typing reloaded metadata before reopening search")
 	}
 	click(t, tt, "Close the search")
-	if err := os.WriteFile(filepath.Join(a.history().Dir, "HISTTESTBAD", "instrument.json"), []byte(valid), 0o600); err != nil {
-		t.Fatal(err)
-	}
 	a.openSymSearch("HISTTESTBAD")
 	tt.Frame()
 	tt.Frame()
 	if tt.HasText(warning) || a.firstFinding() != bad {
 		t.Fatalf("repaired metadata still hidden: %v", tt.Texts())
+	}
+	click(t, tt, "Close the search")
+	lang.Set("zh")
+	a.openSymSearch("OTHERBAD")
+	tt.Frame()
+	tt.Frame()
+	if !tt.HasText("读不了 HIST:OTHERBAD：" + otherPath + ": JSON 内容不完整") {
+		t.Error("missing Chinese metadata diagnostic")
 	}
 }
 
