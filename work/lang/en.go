@@ -897,6 +897,7 @@ var en = map[string]string{
 	"能运行 · %s":     "Runs · %s",
 	"%d 个参数":       "%d inputs",
 	"再点一次删除":       "Click again to delete",
+	"删除脚本 %s":      "Delete script %s",
 	"查找和替换":        "Find and replace",
 	"没删掉：%s":       "Not deleted: %s",
 	"在文件夹中显示":      "Show in folder",
