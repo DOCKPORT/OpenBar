@@ -139,6 +139,8 @@ func (a *application) publishUI() {
 func (a *application) render() {
 	c := ui.Current()
 	a.chartContext = c
+	a.watchFullScreenBarTheme(c)
+	a.watchWindowFullScreen(a.mainWindow())
 	sk := a.skin(c)
 	paletteState := sk.palette
 	a.foldSignal = ui.NewSignal(a.bar.fold)
@@ -300,6 +302,10 @@ func (a *application) skin(c *ui.Context) skin {
 
 // shortcuts are a window's keys.
 func (a *application) shortcuts() {
+	// Registered first: MyGo runs the last matching shortcut of a key, so
+	// the drawing, replay and dialog Esc handlers all get Esc before the
+	// leave-full-screen one does.
+	a.windowShortcuts()
 	w := a.chartWindow
 	replayKeys := modelValue(a, func() [3]bool { return [3]bool{a.replay.active, a.replay.picking, a.modalOpen() || a.typing()} })
 	ui.DynamicOn(replayKeys.Get, func([3]bool) { a.in(w, a.replayShortcuts) })
@@ -405,6 +411,9 @@ func (a *application) toolbar(t *ui.Theme, k palette) {
 			ui.DynamicOn(modelValue(a, func() string { return a.set.Chart.Watchlist }).Get, func(string) { a.watchButton(t, k) })
 			if a.bar.fold < foldTheme {
 				a.themeButton(t, k)
+			}
+			if a.mobile || a.bar.fold < foldMore {
+				a.fullscreenButton(t, k)
 			}
 			a.gearButton(t, k)
 			type streamStatus struct {
@@ -1421,6 +1430,7 @@ func (a *application) chartMenu(m *ui.Menu, price float64, x, y float32) {
 			a.maximize(slices.Index(a.cells, a.cell))
 		})
 	}
+	m.Item(lang.T("全屏")).ID("fullscreen").Checked(a.chartWindow.fullScreen).OnClick(a.toggleFullScreen)
 	m.Separator()
 	m.Item(lang.T("自动缩放价格")).ID("autoscale").Checked(!a.scale.manual).OnClick(func() {
 		if a.scale.manual {

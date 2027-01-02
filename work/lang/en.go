@@ -132,6 +132,9 @@ var en = map[string]string{
 	"退出 OpenBar": "Quit OpenBar",
 	"显示":         "View",
 	"进入全屏幕":      "Enter Full Screen",
+	"退出全屏幕":      "Exit Full Screen",
+	"全屏":         "Full Screen",
+	"退出全屏":       "Exit Full Screen",
 	"窗口":         "Window",
 	"最小化":        "Minimize",
 	"缩放":         "Zoom",
@@ -2900,9 +2903,10 @@ var en = map[string]string{
 	"%s位置":          "%s location",
 
 	// The 快捷键 page (keys.go).
-	"快捷键":     "Shortcuts",
-	"%s（%s）":  "%s (%s)",
-	"可修改的快捷键": "Commands",
+	"快捷键":           "Shortcuts",
+	"已进入全屏，按 %s 退出": "In full screen; press %s to exit",
+	"%s（%s）":        "%s (%s)",
+	"可修改的快捷键":       "Commands",
 	"点一下快捷键再按新的组合键；Esc 取消，Delete 清除，已占用的键不接受。": "Click a shortcut, then press the new keys; Esc cancels, Delete clears. Keys already in use are not taken.",
 	"重置":           "Reset",
 	"恢复「%s」的默认快捷键": "Reset the shortcut of “%s”",

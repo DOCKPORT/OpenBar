@@ -33,6 +33,8 @@ type chartWindow struct {
 	splitHeld string // the line between charts being dragged
 
 	bar          barFit  // how much the top bar folds to fit
+	fullScreen   bool    // the OS window is full screen, as its callbacks last told
+	osWatch      bool    // full-screen callbacks are bound on os
 	area         ui.Rect // the charts' area in the window, as the last frame had it
 	onCharts     bool    // the pointer is over the charts, no dialog on top of them
 	chartContext *ui.Context
@@ -54,6 +56,11 @@ type osWindow interface {
 	Focus()
 	Destroy()
 	SetTitle(string)
+	SetFullScreen(bool)
+	ToggleFullScreen()
+	IsFullScreen() bool
+	OnEnterFullScreen(func()) func()
+	OnLeaveFullScreen(func()) func()
 }
 
 // osWindowOptions are a window to open: its content, and what to do as it
@@ -354,6 +361,7 @@ func (a *application) linkWindows() {
 func (a *application) renderWindow(w *chartWindow) {
 	a.in(w, func() {
 		c := ui.Current()
+		a.watchWindowFullScreen(w)
 		a.chartContext, a.legendLayout = c, ui.NewSignal(0)
 		sk := a.skin(c)
 		ui.Watch(modelValue(a, func() string { return a.windowTitle(w) }).Get, func(title, _ string) {
