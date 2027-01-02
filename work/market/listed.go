@@ -326,6 +326,9 @@ func listedOf(id string) (Instrument, bool) {
 		}
 		return dseStock(code), true
 	}
+	if in, ok := canadaOf(id); ok {
+		return in, true
+	}
 	return euOf(id)
 }
 

@@ -694,6 +694,8 @@ func (a *application) feedTip(sym string) string {
 	switch {
 	case market.IsHistory(sym):
 		return lang.T("来自本机 history 文件夹里的分钟线，不是实时行情")
+	case market.IsCanada(sym):
+		return lang.T("Yahoo Finance 行情，数据可能延迟")
 	case m.Delay > 0 && market.TwelveServes(sym):
 		return lang.F("行情来自 %s，延迟 %d 分钟：%s的免费行情都晚到，价格是交易所的真实成交。在「设置 › 数据源」填上 Twelve Data API Key 可以换成实时行情", src, mins, lateWhat(sym))
 	case m.Delay > 0:
@@ -713,6 +715,8 @@ func (a *application) streamState(t *ui.Theme, k palette) (string, mygostyle.Col
 	switch {
 	case a.err != "" && len(a.bars) == 0:
 		text, col = lang.T("加载失败"), k.down
+	case a.stream == live && market.IsCanada(a.symbol):
+		text, col = "Yahoo Finance", k.amber
 	case a.stream == live && market.IsHistory(a.symbol):
 		text, col = lang.T("本地历史"), k.amber
 	case a.stream == live && a.feedMeta(a.symbol).Days:

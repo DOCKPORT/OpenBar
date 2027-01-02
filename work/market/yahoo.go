@@ -199,7 +199,7 @@ func IsYahoo(id string) bool {
 			return true
 		}
 	}
-	return IsEurope(id)
+	return IsEurope(id) || IsCanada(id)
 }
 
 // InstrumentOf is the market OpenBar names id.
@@ -519,6 +519,11 @@ func (y Yahoo) Klines(ctx context.Context, symbol, interval string, end int64, l
 		return y.backup().Klines(ctx, symbol, interval, end, limit)
 	}
 	got, err := y.klines(ctx, symbol, interval, end, limit)
+	if err == nil && IsCanada(symbol) {
+		if err := checkCanadaBars(symbol, got); err != nil {
+			return nil, err
+		}
+	}
 	if y.failedOver(ctx, err) && y.Backup.Has(symbol) {
 		y.failed()
 		return y.backup().Klines(ctx, symbol, interval, end, limit)
@@ -689,6 +694,15 @@ func (y Yahoo) chart(ctx context.Context, in Instrument, yi yahooInterval, from,
 		}
 		return nil, fmt.Errorf("yahoo %s: %w", in.Code, err)
 	}
+	if IsCanada(in.ID) {
+		m, err := parseMeta(body)
+		if err != nil {
+			return nil, err
+		}
+		if err := checkCanadaMeta(in, m); err != nil {
+			return nil, err
+		}
+	}
 	c, err := parseChart(body, yi.name)
 	if err != nil {
 		return nil, fmt.Errorf("yahoo %s: %w", in.Code, err)
@@ -773,6 +787,11 @@ func (y Yahoo) stream(ctx context.Context, symbol, interval string, fn func(bar 
 		}
 		if n := len(got); n > 0 {
 			got = got[max(n-2, 0):]
+			if IsCanada(symbol) {
+				if err := checkCanadaBars(symbol, got); err != nil {
+					return err
+				}
+			}
 			last = got[len(got)-1].T
 			for _, b := range got {
 				fn(b, false, now.UnixMilli())
@@ -839,6 +858,12 @@ func (y Yahoo) symbols(ctx context.Context, names ...string) ([]Symbol, error) {
 			if err != nil {
 				return nil, fmt.Errorf("yahoo %s: %w", in.Code, err)
 			}
+			if IsCanada(n) {
+				if err := checkCanadaMeta(in, m); err != nil {
+					return nil, err
+				}
+				s.Quote = cmp.Or(m.Currency, in.Currency)
+			}
 			s.Desc = cmp.Or(in.Name, m.Long, m.Short) // the VIX keeps its Chinese name
 			s.Tick = math.Pow(10, -float64(cmp.Or(m.PriceHint, 2)))
 			if (in.Loc == seoul || in.Loc == tokyo) && !in.Index { // won and yen, which Yahoo gives two decimals
@@ -854,6 +879,9 @@ type yahooMeta struct {
 	Short     string `json:"shortName"`
 	Long      string `json:"longName"`
 	PriceHint int    `json:"priceHint"`
+	Currency  string `json:"currency"`
+	Symbol    string `json:"symbol"`
+	Exchange  string `json:"exchangeName"`
 }
 
 func parseMeta(body []byte) (yahooMeta, error) {
@@ -1110,6 +1138,11 @@ func parseSearch(body []byte) ([]Instrument, error) {
 			continue
 		}
 		name := strings.TrimSpace(cmp.Or(q.Long, q.Short))
+		if in, ok := canadaSearch(q.Symbol, q.Exchange); ok {
+			in.Name = cmp.Or(in.Name, name)
+			out = append(out, in)
+			continue
+		}
 		if in, ok := euOfTicker(q.Symbol); ok { // a European share or UCITS ETF: SAP.DE is XETR:SAP
 			if in.Name == "" {
 				in.Name = name
