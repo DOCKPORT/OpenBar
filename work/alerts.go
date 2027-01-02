@@ -530,7 +530,38 @@ func (a *application) seedIndicatorAlerts(sym, iv string, bars []market.Bar) {
 	}
 }
 
+// streamAlertState remembers only bars seen on this stream connection.
+// Loading or refetching history must not fire alerts on past bars.
+type streamAlertState struct {
+	t      int64
+	closed bool
+}
+
+// Some feeds (including Bitget) never mark a bar closed. On rollover,
+// evaluate the last observed bar as confirmed before checking the new one.
+func (a *application) checkStreamIndicatorAlerts(sym, iv string, bars []market.Bar, t int64, closed bool, state *streamAlertState) {
+	n := len(bars)
+	if n == 0 || bars[n-1].T != t {
+		return // a late update must not confirm the newer bar
+	}
+	if t != state.t {
+		if n > 1 && state.t != 0 && !state.closed && bars[n-2].T == state.t {
+			a.checkIndicatorAlertsAt(sym, iv, bars[:n-1], true, true)
+		}
+		*state = streamAlertState{t: t}
+	}
+	if state.closed && !closed {
+		return // an already confirmed bar cannot become open again
+	}
+	state.closed = state.closed || closed
+	a.checkIndicatorAlerts(sym, iv, bars, closed)
+}
+
 func (a *application) checkIndicatorAlerts(sym, iv string, bars []market.Bar, closed bool) {
+	a.checkIndicatorAlertsAt(sym, iv, bars, closed, false)
+}
+
+func (a *application) checkIndicatorAlertsAt(sym, iv string, bars []market.Bar, closed, inferred bool) {
 	if len(bars) == 0 {
 		return
 	}
@@ -547,6 +578,12 @@ func (a *application) checkIndicatorAlerts(sym, iv string, bars []market.Bar, cl
 	for i := range a.set.Alerts {
 		al := &a.set.Alerts[i]
 		if !al.Active || !al.onChart() || al.Symbol != sym || !a.checkedOn(al, iv) {
+			continue
+		}
+		if inferred && (al.Drawing != 0 || !slices.ContainsFunc(al.parts(), func(p alertPart) bool {
+			kind, ok := kindOf(p.IndKind)
+			return ok && kind.script != nil
+		})) {
 			continue
 		}
 		triggered, extraMsg := false, ""

@@ -1102,6 +1102,7 @@ func (a *application) feed(ctx context.Context, f *sharedFeed, feed market.Feed,
 	pause := time.Second
 	for {
 		heard := false
+		var alertStream streamAlertState
 		feed.Stream(ctx, sym, iv, func(bar market.Bar, closed bool, _ int64) {
 			heard = true
 			a.postStream(sym, nil, func() {
@@ -1124,9 +1125,7 @@ func (a *application) feed(ctx context.Context, f *sharedFeed, feed market.Feed,
 				if a.barPricesAreQuotes(sym, iv) {
 					a.onPrice(sym, bar.C)
 				}
-				if len(liveBars) > 0 {
-					a.checkIndicatorAlerts(sym, iv, liveBars, closed)
-				}
+				a.checkStreamIndicatorAlerts(sym, iv, liveBars, bar.T, closed, &alertStream)
 			})
 		})
 		if ctx.Err() != nil {
