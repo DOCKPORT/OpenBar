@@ -519,11 +519,7 @@ func (y Yahoo) Klines(ctx context.Context, symbol, interval string, end int64, l
 		return y.backup().Klines(ctx, symbol, interval, end, limit)
 	}
 	got, err := y.klines(ctx, symbol, interval, end, limit)
-	if err == nil && IsCanada(symbol) {
-		if err := checkCanadaBars(symbol, got); err != nil {
-			return nil, err
-		}
-	}
+
 	if y.failedOver(ctx, err) && y.Backup.Has(symbol) {
 		y.failed()
 		return y.backup().Klines(ctx, symbol, interval, end, limit)
@@ -694,16 +690,7 @@ func (y Yahoo) chart(ctx context.Context, in Instrument, yi yahooInterval, from,
 		}
 		return nil, fmt.Errorf("yahoo %s: %w", in.Code, err)
 	}
-	if IsCanada(in.ID) {
-		m, err := parseMeta(body)
-		if err != nil {
-			return nil, err
-		}
-		if err := checkCanadaMeta(in, m); err != nil {
-			return nil, err
-		}
-	}
-	c, err := parseChart(body, yi.name)
+	c, err := parseChartFor(body, yi.name, in)
 	if err != nil {
 		return nil, fmt.Errorf("yahoo %s: %w", in.Code, err)
 	}
@@ -787,11 +774,7 @@ func (y Yahoo) stream(ctx context.Context, symbol, interval string, fn func(bar 
 		}
 		if n := len(got); n > 0 {
 			got = got[max(n-2, 0):]
-			if IsCanada(symbol) {
-				if err := checkCanadaBars(symbol, got); err != nil {
-					return err
-				}
-			}
+
 			last = got[len(got)-1].T
 			for _, b := range got {
 				fn(b, false, now.UnixMilli())
@@ -1194,6 +1177,7 @@ type chartResponse struct {
 // A chartResult is a symbol's bars in Yahoo's chart, and in its v7 spark.
 type chartResult struct {
 	Meta struct {
+		yahooMeta
 		Timezone    string  `json:"exchangeTimezoneName"`
 		Type        string  `json:"instrumentType"` // FUTURE for the CME's
 		Granularity string  `json:"dataGranularity"`
@@ -1254,6 +1238,10 @@ func granularity(name string) int64 {
 }
 
 func parseChart(body []byte, interval string) (Chart, error) {
+	return parseChartFor(body, interval, Instrument{})
+}
+
+func parseChartFor(body []byte, interval string, in Instrument) (Chart, error) {
 	var r chartResponse
 	if err := json.Unmarshal(body, &r); err != nil {
 		return Chart{}, err
@@ -1265,6 +1253,12 @@ func parseChart(body []byte, interval string) (Chart, error) {
 		return Chart{}, fmt.Errorf("unexpected chart shape: %.200s", body)
 	}
 	res := r.Chart.Result[0]
+	canadian := IsCanada(in.ID)
+	if canadian {
+		if err := checkCanadaMeta(in, res.Meta.yahooMeta); err != nil {
+			return Chart{}, err
+		}
+	}
 	if len(res.Timestamp) == 0 { // nothing traded in the range
 		return Chart{Timezone: res.Meta.Timezone}, nil
 	}
@@ -1291,7 +1285,8 @@ func parseChart(body []byte, interval string) (Chart, error) {
 	j := 0
 	for i, ts := range res.Timestamp {
 		o, h, l, cl := at(q.Open, i), at(q.High, i), at(q.Low, i), at(q.Close, i)
-		if o == nil || h == nil || l == nil || cl == nil {
+		if o == nil || h == nil || l == nil || cl == nil ||
+			canadian && (*l <= 0 || *l > min(*o, *cl) || *h < max(*o, *cl)) {
 			c.Skipped++
 			continue
 		}

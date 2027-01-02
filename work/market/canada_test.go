@@ -165,11 +165,11 @@ func TestCanadaRejectsWrongListingOrCurrency(t *testing.T) {
 
 func TestCanadaRejectsImpossibleCandle(t *testing.T) {
 	client := backupClient(t, func(r *http.Request) (*http.Response, error) {
-		return backupReply(200, []byte(`{"chart":{"result":[{"meta":{"dataGranularity":"1d","symbol":"IBIT.NE","exchangeName":"NEO","currency":"CAD"},"timestamp":[8640000],"indicators":{"quote":[{"open":[10],"high":[12],"low":[8],"close":[13],"volume":[100]}]}}],"error":null}}`)), nil
+		return backupReply(200, []byte(`{"chart":{"result":[{"meta":{"dataGranularity":"1d","symbol":"IBIT.NE","exchangeName":"NEO","currency":"CAD"},"timestamp":[8553600,8640000],"indicators":{"quote":[{"open":[10,10],"high":[12,12],"low":[8,8],"close":[13,11],"volume":[100,100]}]}}],"error":null}}`)), nil
 	})
 	y := Yahoo{HTTP: client, Base: "https://yahoo.test"}
-	bars, err := y.Klines(context.Background(), "NEO:IBIT", "1d", 8640000000, 1)
-	if err == nil || !strings.Contains(err.Error(), "invalid OHLC") || len(bars) > 0 {
+	bars, err := y.Klines(context.Background(), "NEO:IBIT", "1d", 8640000000, 2)
+	if err != nil || len(bars) != 1 || bars[0].C != 11 {
 		t.Fatalf("invalid candle accepted: %v, %v", bars, err)
 	}
 }

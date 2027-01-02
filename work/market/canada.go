@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"time"
 )
 
 // Canadian listings use their TradingView IDs and Yahoo's venue suffixes.
@@ -122,16 +121,6 @@ func checkCanadaMeta(in Instrument, m yahooMeta) error {
 			len(m.Currency) != 3 || strings.IndexFunc(m.Currency, func(r rune) bool { return r < 'A' || r > 'Z' }) >= 0 ||
 			in.Currency != "" && m.Currency != in.Currency {
 			return fmt.Errorf("yahoo %s: unexpected listing or currency (%s, %s, %s)", in.ID, m.Symbol, m.Exchange, m.Currency)
-		}
-	}
-	return nil
-}
-
-// Do not plot impossible candles; check only bars returned to the chart.
-func checkCanadaBars(id string, bars []Bar) error {
-	for _, b := range bars {
-		if b.L > b.H || b.O < b.L || b.O > b.H || b.C < b.L || b.C > b.H {
-			return fmt.Errorf("yahoo %s: invalid OHLC at %s", id, time.UnixMilli(b.T).UTC().Format(time.RFC3339))
 		}
 	}
 	return nil
