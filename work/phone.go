@@ -139,7 +139,7 @@ func (a *application) phoneHeader(t *ui.Theme, k palette, wide bool) {
 			if wide {
 				a.intervalBar(t, k)
 			}
-			ui.DynamicOn(modelValue(a, a.chartType).Get, func(string) { a.chartTypeButton(t, k) })
+			ui.DynamicOn(modelValue(a, func() string { return a.chartType() }).Get, func(string) { a.chartTypeButton(t, k) })
 			a.indicatorsButton(t, k)
 			more := ui.ButtonBase().Key("phone-more").Style(mygostyle.Width(36), mygostyle.Height(36), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6)).Label(lang.T("更多功能"))
 			more.Children(func() {

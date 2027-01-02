@@ -20,6 +20,7 @@ func TestTreasuryYield(t *testing.T) {
 			t.Errorf("%s: missing %s", q, id)
 		}
 	}
+	a.barType = "renko"
 	a.importWatch(id)
 	a.open(id, "1h")
 	if a.interval != "1d" || !a.watched(id) || len(byFeed([]string{id})) != 1 {
@@ -48,7 +49,7 @@ func TestTreasuryYield(t *testing.T) {
 	tt := newTester(a, true)
 	shot(t, tt, "treasury")
 	_, spans := a.legendSpans(a.pal, -1)
-	if !tt.HasText("4.08%") || a.chartType() != "line" || len(spans) != 2 || strings.TrimSpace(spans[0].Text) != "4.08%" || spans[1].Text != "+3 bp" {
+	if !tt.HasText("4.08%") || a.shareSnapshot().Type != "line" || a.chartType() != "line" || len(spans) != 2 || strings.TrimSpace(spans[0].Text) != "4.08%" || spans[1].Text != "+3 bp" {
 		t.Fatalf("%s: %v", a.chartType(), spans)
 	}
 }

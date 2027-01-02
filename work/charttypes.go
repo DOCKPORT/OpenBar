@@ -413,11 +413,11 @@ type displayBarCache struct {
 	brickSize   float64
 }
 
-func (a *cell) chartType() string {
-	if market.IsTreasury(a.symbol) {
+func (c *cell) chartType() string {
+	if market.IsTreasury(c.symbol) {
 		return "line"
 	}
-	return a.barType
+	return c.barType
 }
 
 // displayBars returns the bar series rendered for the current chart type,

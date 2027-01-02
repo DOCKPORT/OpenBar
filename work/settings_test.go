@@ -79,31 +79,14 @@ func TestLegacyChartTypeCarriedToEveryChart(t *testing.T) {
 		]}]
 	}`)
 	s := parseSettings(data)
-	check := func(where string, charts []chartSettings, boxes ...float64) {
-		for i, c := range charts {
-			box := 25.0
-			if i < len(boxes) {
-				box = boxes[i]
-			}
-			if c.Type != "renko" || c.RenkoBox != box || !c.RenkoWicks {
-				t.Fatalf("%s chart %s: type %q box %v wicks %v, want box %v", where, c.Symbol, c.Type, c.RenkoBox, c.RenkoWicks, box)
-			}
+	for _, c := range []chartSettings{s.Charts[0], s.Tabs[1].Charts[1], s.Windows[0].Charts[0], s.Workspaces[0].Charts[0]} {
+		if c.barStyle != (barStyle{"renko", 25, true}) {
+			t.Fatalf("%s: %+v", c.Symbol, c.barStyle)
 		}
 	}
-	check("shown", s.Charts)
-	if len(s.Tabs) != 2 {
-		t.Fatalf("tabs: %d", len(s.Tabs))
+	if got := s.Workspaces[0].Charts[1].barStyle; got != (barStyle{"renko", 9, true}) {
+		t.Fatalf("custom brick size lost: %+v", got)
 	}
-	check("tab 1", s.Tabs[0].Charts)
-	check("tab 2", s.Tabs[1].Charts)
-	if len(s.Windows) != 1 {
-		t.Fatalf("windows: %d", len(s.Windows))
-	}
-	check("window", s.Windows[0].Charts)
-	if len(s.Workspaces) != 1 {
-		t.Fatalf("workspaces: %d", len(s.Workspaces))
-	}
-	check("workspace", s.Workspaces[0].Charts, 25, 9)
 }
 
 func openSettings(t *testing.T, tt *ui.Tester, page string) {

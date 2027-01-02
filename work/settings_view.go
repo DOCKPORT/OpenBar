@@ -74,9 +74,8 @@ func (a *application) openSettings() {
 	a.refreshKlineCache()
 	defer a.publishUI()
 	a.before, a.editing, a.dialog = a.set.Chart, true, true
-	a.typesBefore = a.typesBefore[:0]
 	for _, c := range a.cells {
-		a.typesBefore = append(a.typesBefore, c.barStyle())
+		c.beforeBars = new(c.barStyle())
 	}
 	a.oandaBefore = a.set.Oanda
 	a.proxyBefore, a.proxyTest = a.set.Proxy, proxyTest{gen: a.proxyTest.gen + 1}
@@ -111,6 +110,13 @@ func (a *application) openSettingsPage(label string) {
 func (a *application) closeSettings(keep bool) {
 	defer a.publishUI()
 	a.editing, a.dialog = false, false
+	for _, c := range a.cells {
+		if !keep {
+			c.putBarStyle(*c.beforeBars)
+			c.repaintData()
+		}
+		c.beforeBars = nil
+	}
 	if keep {
 		if limit, ok := validateKlineCacheInput(a.klineCacheInput); ok {
 			a.set.KlineCacheMB = limit
@@ -175,13 +181,6 @@ func (a *application) closeSettings(keep bool) {
 			a.lang.choose(a.langBefore)
 		}
 		a.set.Keys = a.keysBefore
-		for i, c := range a.cells {
-			if i < len(a.typesBefore) {
-				c.putBarStyle(a.typesBefore[i])
-				c.repaintData()
-			}
-		}
-		a.typesBefore = a.typesBefore[:0]
 	}
 }
 
@@ -468,11 +467,15 @@ func (a *application) lookPage(t *ui.Theme, k palette) {
 func (a *application) candlesPage(t *ui.Theme, k palette) {
 	st := &a.set.Chart
 	section(t, "类型")
-	// The chart type is the active chart's own, not the style the dialog
-	// shares: each split screen has its own.
 	c := a.activeCell()
-	row("图表类型", func() { a.dropdown("图表类型", chartTypes, c.barType, func(v string) { c.barType = v }) })
-	ui.Show(modelValue(a, func() bool { return c.barType == "renko" }), func() {
+	row("图表类型", func() {
+		if market.IsTreasury(c.symbol) {
+			ui.Text(lang.T("折线"))
+			return
+		}
+		a.dropdown("图表类型", chartTypes, c.chartType(), func(v string) { c.barType = v })
+	})
+	ui.Show(modelValue(a, func() bool { return c.chartType() == "renko" }), func() {
 		step := 0.01
 		if len(a.bars) > 0 {
 			step = max(math.Pow(10, -float64(a.chartDecimals(a.bars[len(a.bars)-1].C))), 1e-8)

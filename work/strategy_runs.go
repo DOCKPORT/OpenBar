@@ -824,9 +824,7 @@ func (a *application) autoRunCell(run *autoTradeRuntime) *cell {
 // strategy from synthetic candles to raw candles.
 func (a *application) autoRunBars(cl *cell) []market.Bar {
 	bars := cl.live()
-	// The run's own chart, not the active one: a run on a hidden tab keeps
-	// the type it was armed on.
-	switch cl.barType {
+	switch cl.chartType() {
 	case "heikin":
 		return heikinAshiBars(bars)
 	case "renko":

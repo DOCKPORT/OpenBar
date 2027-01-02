@@ -87,7 +87,7 @@ type scheduleKey struct {
 // schedule is the active chart's trading-session bar schedule, cached on the
 // cell until the symbol, bar size, session hours, or chart type changes.
 func (a *application) schedule() market.Schedule {
-	renko := a.barType == "renko"
+	renko := a.chartType() == "renko"
 	key := scheduleKey{a.symbol, a.interval, a.eth(), a.rth(), renko}
 	if key == a.schedKey {
 		return a.schedCache

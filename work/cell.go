@@ -30,44 +30,43 @@ type cell struct {
 	// The chart. gen counts the symbol and interval switches: an answer for
 	// an earlier one arrives with an older gen and is dropped.
 	symbol, interval string
-	// barType is how this chart's bars are drawn, and the Renko bricks' own;
-	// each chart has its own, unlike the style the settings share.
-	barType      string
-	renkoBox     float64
-	renkoWicks   bool
-	schedKey     scheduleKey
-	schedCache   market.Schedule
-	bars         []market.Bar
-	feedPage     *feedPage // shared live history; replay cuts and older pages are private
-	view         view
-	awayZoom     float32 // the chart's own zoom while on 分时: see ownZoom
-	glide        glide   // the mouse wheel's zoom or pan easing in
-	plotW, plotH float32 // the candles' pane
-	boxH         float32 // the whole chart, the time axis too
-	dpi          float32 // the device pixels a DIP is, as the last frame drew it
-	bounds       ui.Rect // the chart in the window, as the last frame had it
-	gen          int
-	ctx          context.Context
-	stop         context.CancelFunc
-	share        *sharedFeed // the feed bringing its bars
-	loading      bool        // the first page is on its way
-	older        bool        // a page further back is on its way
-	atStart      bool        // the market's first bar is loaded
-	olderFailed  time.Time
-	olderFails   int // how many pages in a row did not come
-	err          string
-	stream       int
-	drag         int // dragNone, dragChart…
-	dragX, dragY float32
-	dragPane     int64  // the indicator whose pane, or its price axis, is dragged
-	sep          int    // the pane whose top line is dragged
-	scale        prices // the price axis as set: automatic unless scaled by hand
-	shown        prices // the prices the last frame showed
-	axis         axis   // how the last frame laid them out
-	scaleMode    string // the scale the prices were set by hand on
-	homeShown    float32
-	funding      market.Funding // the perpetual on the chart's, once in
-	fundingOf    string         // whose funding is in funding
+	barType          string
+	renkoBox         float64
+	renkoWicks       bool
+	beforeBars       *barStyle // saves during settings preview keep the original chart
+	schedKey         scheduleKey
+	schedCache       market.Schedule
+	bars             []market.Bar
+	feedPage         *feedPage // shared live history; replay cuts and older pages are private
+	view             view
+	awayZoom         float32 // the chart's own zoom while on 分时: see ownZoom
+	glide            glide   // the mouse wheel's zoom or pan easing in
+	plotW, plotH     float32 // the candles' pane
+	boxH             float32 // the whole chart, the time axis too
+	dpi              float32 // the device pixels a DIP is, as the last frame drew it
+	bounds           ui.Rect // the chart in the window, as the last frame had it
+	gen              int
+	ctx              context.Context
+	stop             context.CancelFunc
+	share            *sharedFeed // the feed bringing its bars
+	loading          bool        // the first page is on its way
+	older            bool        // a page further back is on its way
+	atStart          bool        // the market's first bar is loaded
+	olderFailed      time.Time
+	olderFails       int // how many pages in a row did not come
+	err              string
+	stream           int
+	drag             int // dragNone, dragChart…
+	dragX, dragY     float32
+	dragPane         int64  // the indicator whose pane, or its price axis, is dragged
+	sep              int    // the pane whose top line is dragged
+	scale            prices // the price axis as set: automatic unless scaled by hand
+	shown            prices // the prices the last frame showed
+	axis             axis   // how the last frame laid them out
+	scaleMode        string // the scale the prices were set by hand on
+	homeShown        float32
+	funding          market.Funding // the perpetual on the chart's, once in
+	fundingOf        string         // whose funding is in funding
 
 	pineHistoryFrom    int64
 	pineHistoryPages   int
@@ -205,27 +204,21 @@ func (c *cell) saved() chartSettings {
 		o := c.view.offset
 		offset = &o
 	}
+	bars := c.barStyle()
+	if c.beforeBars != nil {
+		bars = *c.beforeBars
+	}
 	return chartSettings{Symbol: c.symbol, Interval: c.interval, Indicators: c.indicators, Compares: compares,
-		Type: c.barType, RenkoBox: c.renkoBox, RenkoWicks: c.renkoWicks,
+		barStyle:     bars,
 		IndCollapsed: c.indCollapsed, BarsHidden: c.barsHidden, CompareAutoPct: c.compareAutoPct, Spacing: spacing, Offset: offset}
 }
 
-// barStyle is a chart's type and Renko settings, kept as they were while the
-// settings dialog is open, for 取消.
-type barStyle struct {
-	barType    string
-	renkoBox   float64
-	renkoWicks bool
-}
-
-// barStyle is how the chart draws its bars, for the settings dialog's 取消.
 func (c *cell) barStyle() barStyle {
 	return barStyle{c.barType, c.renkoBox, c.renkoWicks}
 }
 
-// putBarStyle puts back the type and Renko settings barStyle found.
 func (c *cell) putBarStyle(s barStyle) {
-	c.barType, c.renkoBox, c.renkoWicks = s.barType, s.renkoBox, s.renkoWicks
+	c.barType, c.renkoBox, c.renkoWicks = s.Type, s.RenkoBox, s.RenkoWicks
 }
 
 // on runs fn with c as the cell, as for building, drawing or handling it.

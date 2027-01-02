@@ -187,7 +187,26 @@ func intervalsOf(t tabSettings) (out []string) {
 }
 
 func ofTabs(key string) bool {
-	return strings.HasPrefix(key, tabPrefix) || strings.HasPrefix(key, intervalPrefix) || key == orderKey+"tab" || key == shownKey
+	return strings.HasPrefix(key, tabPrefix) || strings.HasPrefix(key, "bars/"+tabPrefix) || strings.HasPrefix(key, intervalPrefix) || key == orderKey+"tab" || key == shownKey
+}
+
+// Older clients rewrite whole tabs and layouts when changing a symbol.
+// They leave separate items they do not know in the sync document.
+func readBarStyles(items map[string]syncItem, key string, charts []chartSettings) {
+	var styles []barStyle
+	if json.Unmarshal(items["bars/"+key].V, &styles) != nil {
+		var old barStyle
+		json.Unmarshal(items["look/Type"].V, &old.Type)
+		json.Unmarshal(items["look/RenkoBox"].V, &old.RenkoBox)
+		json.Unmarshal(items["look/RenkoWicks"].V, &old.RenkoWicks)
+		for i := range charts {
+			charts[i].barStyle = old
+		}
+		return
+	}
+	for i, b := range styles[:min(len(styles), len(charts))] {
+		charts[i].barStyle = b
+	}
 }
 
 // tabsIn are the tabs items hold, in their order.
@@ -202,6 +221,7 @@ func tabsIn(items map[string]syncItem) (out []tabSettings) {
 			continue
 		}
 		t.ID = id
+		readBarStyles(items, key, t.Charts)
 		var ivs []string
 		json.Unmarshal(items[intervalPrefix+name].V, &ivs)
 		for i := range t.Charts[:min(len(t.Charts), len(ivs))] {
@@ -287,16 +307,29 @@ func syncItems(s settings) (map[string]json.RawMessage, error) {
 		put(syncKey("template", t.Name), t)
 	}
 	order("template", names)
+	putBars := func(key string, charts []chartSettings) {
+		styles := make([]barStyle, len(charts))
+		for i := range charts {
+			styles[i], charts[i].barStyle = charts[i].barStyle, barStyle{}
+		}
+		put("bars/"+key, styles)
+	}
 	names = nil
 	for _, w := range s.Workspaces {
 		names = append(names, w.Name)
-		put(syncKey("workspace", w.Name), w)
+		key := syncKey("workspace", w.Name)
+		w.Charts = slices.Clone(w.Charts)
+		putBars(key, w.Charts)
+		put(key, w)
 	}
 	order("workspace", names)
 	names = nil
 	for i, t := range tabsOf(s) {
 		names = append(names, idName(t.ID))
-		put(tabPrefix+idName(t.ID), tabItem(t))
+		key := tabPrefix + idName(t.ID)
+		tab := tabItem(t)
+		putBars(key, tab.Charts)
+		put(key, tab)
 		put(intervalPrefix+idName(t.ID), intervalsOf(t))
 		if i == s.Tab {
 			put(shownKey, shownChart{t.ID, s.Active})
@@ -459,6 +492,12 @@ func withSynced(s settings, items map[string]syncItem) (settings, error) {
 		return own, err
 	}
 	fixed, out := parseSettings(data), own
+	for _, w := range fixed.Workspaces {
+		readBarStyles(items, syncKey("workspace", w.Name), w.Charts)
+		for i := range w.Charts {
+			w.Charts[i].barStyle.fix()
+		}
+	}
 	from, to := reflect.ValueOf(fixed), reflect.ValueOf(&out).Elem()
 	for _, f := range append([]string{"Watch", "Flags", "WatchDecks", "Drawings", "Alerts", "Notes", "Templates", "Workspaces", "Chart"}, syncedPrefs...) {
 		to.FieldByName(f).Set(from.FieldByName(f))
@@ -1238,6 +1277,7 @@ func (a *application) applyTabs(items map[string]syncItem) (wait bool) {
 			}
 			a.on(c, func() {
 				a.stopCompares()
+				c.putBarStyle(cs.barStyle)
 				c.indicators, c.compares = fresh.indicators, fresh.compares
 				c.indCollapsed, c.barsHidden, c.compareAutoPct = fresh.indCollapsed, fresh.barsHidden, fresh.compareAutoPct
 				clear(a.series)

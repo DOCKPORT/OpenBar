@@ -293,9 +293,8 @@ type application struct {
 
 	// The settings dialog: open, and the style and the language as they
 	// were, for 取消, the 快期 account's and local API's too.
-	dialog, editing bool
-	before          style
-	typesBefore []barStyle
+	dialog, editing  bool
+	before           style
 	oandaBefore      oandaSettings // the OANDA account as the settings opened, for 取消
 	beforeTq         [2]string
 	ashareBefore     market.AShareSource
@@ -1198,7 +1197,7 @@ func (a *application) refreshPreview(f *sharedFeed, bars []market.Bar, sym, iv s
 func (a *application) receiveBars(f *sharedFeed, got []market.Bar, refetch bool) {
 	var bricks map[*cell]int
 	for _, c := range f.cells {
-		if c.barType == "renko" {
+		if c.chartType() == "renko" {
 			if c.view.offset < 0 && !c.replay.active && (c.feedPage != nil || refetch) {
 				if bricks == nil {
 					bricks = make(map[*cell]int)
@@ -1247,7 +1246,7 @@ func (a *application) receiveBars(f *sharedFeed, got []market.Bar, refetch bool)
 					a.scrollAfterMerge(p.added, bricks[c])
 				}
 			}
-			if c.barType == "renko" && c.view.offset < 0 && !slices.Contains(a.windowCells(), c) {
+			if c.chartType() == "renko" && c.view.offset < 0 && !slices.Contains(a.windowCells(), c) {
 				c.dispCache = displayBarCache{}
 			}
 		})
@@ -1267,7 +1266,7 @@ func (a *application) addBars(got []market.Bar) {
 		a.restoreReplay()
 		return
 	}
-	renkoScrolled := a.view.offset < 0 && a.barType == "renko"
+	renkoScrolled := a.view.offset < 0 && a.chartType() == "renko"
 	beforeN := 0
 	if renkoScrolled {
 		beforeBars, _ := a.displayBars()
@@ -1280,7 +1279,7 @@ func (a *application) addBars(got []market.Bar) {
 
 func (a *application) scrollAfterMerge(added, beforeN int) {
 	if a.view.offset < 0 {
-		if a.barType == "renko" {
+		if a.chartType() == "renko" {
 			if beforeN > 0 {
 				afterBars, _ := a.displayBars()
 				added = len(afterBars) - beforeN
@@ -1375,7 +1374,7 @@ func (a *application) olderCame(got []market.Bar, err error) {
 		return
 	}
 	var edgeT int64
-	pinRenko := a.barType == "renko" && a.view.offset < 0 && len(a.bars) > 0
+	pinRenko := a.chartType() == "renko" && a.view.offset < 0 && len(a.bars) > 0
 	if pinRenko {
 		if before, _ := a.displayBars(); len(before) > 0 {
 			v := a.view

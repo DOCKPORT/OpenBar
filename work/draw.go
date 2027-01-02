@@ -445,7 +445,7 @@ func pctText(v float64, d int) string {
 // defined by their own body).
 func (a *application) barRising(bars []market.Bar, i int) bool {
 	b := bars[i]
-	if a.set.Chart.PrevClose && a.barType != "heikin" && a.barType != "renko" && i > 0 {
+	if a.set.Chart.PrevClose && a.chartType() != "heikin" && a.chartType() != "renko" && i > 0 {
 		return b.C >= bars[i-1].C
 	}
 	return b.C >= b.O
@@ -913,7 +913,7 @@ func (a *application) drawChartBase(p *ui.Painter, r ui.Rect, k palette, hx, hy 
 		iv, _ := intervalOf(a.interval)
 		closeAt := barClose(last.T, iv)
 		// No countdown in a replay or Renko: bricks do not close on a fixed clock.
-		running := showValue && st.Countdown && a.barType != "renko" && now >= last.T && now < closeAt && a.countsDown(ivMs) && !a.replay.active
+		running := showValue && st.Countdown && a.chartType() != "renko" && now >= last.T && now < closeAt && a.countsDown(ivMs) && !a.replay.active
 		lh := float32(20)
 		if running {
 			lh = 34
@@ -1311,6 +1311,7 @@ func covered(y float32, taken [][2]float32) bool {
 func (a *application) drawBars(p *ui.Painter, plot ui.Rect, k palette, bars []market.Bar, v view, from, to int, y func(float64) float32, basePrice float64, bw, px float32, mid, snap func(float32) float32) {
 	st := &a.set.Chart
 	n := len(bars)
+	typ := a.chartType()
 	barCol := a.scriptBarColors()
 	// bw is odd, centered on a pixel's middle; an even wick takes a body one
 	// pixel narrower, so the wick still runs down its middle.
@@ -1331,11 +1332,11 @@ func (a *application) drawBars(p *ui.Painter, plot ui.Rect, k palette, bars []ma
 				}
 			}
 			up := b.C >= b.O
-			if a.set.Chart.PrevClose && a.barType != "heikin" && a.barType != "renko" && i > 0 {
+			if a.set.Chart.PrevClose && typ != "heikin" && typ != "renko" && i > 0 {
 				up = b.C >= bars[i-1].C
 			}
 			filled, edged := st.Body, st.Borders
-			if a.barType == "hollow" { // colored by the last close, hollow when it closed higher than it opened
+			if typ == "hollow" { // colored by the last close, hollow when it closed higher than it opened
 				up = i == 0 || b.C >= bars[i-1].C
 				filled, edged = b.C < b.O, true
 			}
@@ -1364,13 +1365,13 @@ func (a *application) drawBars(p *ui.Painter, plot ui.Rect, k palette, bars []ma
 			i = j + 1
 		}
 	}
-	switch a.chartType() {
+	switch typ {
 	case "line", "area":
 		col := st.Line.or(k.accent)
 		// One bar past each edge, so the line runs off the plot.
 		i0, i1 := max(from-1, 0), min(to+1, n-1)
 		x := func(i int) float32 { return plot.X + v.x(i, plot.W, n) }
-		if a.barType == "area" && i0 <= i1 {
+		if typ == "area" && i0 <= i1 {
 			points := make([][2]float32, i1-i0+1)
 			for i := i0; i <= i1; i++ {
 				points[i-i0] = [2]float32{x(i), y(bars[i].C)}
@@ -1478,7 +1479,7 @@ func (a *application) legendSpans(k palette, i int) (title, spans []ui.Span) {
 					a.priceText(a.symbol, f.Mark), f.Rate*100, left/3600, left/60%60, left%60) + fundingText(f), Style: mygostyle.Of(mygostyle.FontSize(12), mygostyle.TextColor(k.muted))})
 			}
 		}
-		if a.barType == "renko" && brickSize > 0 {
+		if a.chartType() == "renko" && brickSize > 0 {
 			title = append(title, ui.Span{Text: "  ·  " + lang.T("砖形图") + " " + formatPrice(brickSize, d), Style: mygostyle.Of(mygostyle.FontSize(12), mygostyle.TextColor(k.muted))})
 		}
 		if a.chartType() == "footprint" {
