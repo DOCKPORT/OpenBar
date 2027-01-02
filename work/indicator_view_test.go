@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"image/color"
 	"math"
 	"os"
 	"path/filepath"
@@ -1015,7 +1016,7 @@ plot(close, "Dots", color=#ff0000, style=plot.style_circles)
 	click(t, tt, lang.T("虚线"))
 	click(t, tt, lang.T("确认"))
 	ind = findInd(a, "pine:flat")
-	if !slices.Equal(ind.Styles, []int{lineDashed, lineSolid}) {
+	if !slices.Equal(ind.Styles, []int{lineDashed, lineAsScript}) {
 		t.Fatalf("styles %v", ind.Styles)
 	}
 	dashed := gaps()
@@ -1028,10 +1029,56 @@ plot(close, "Dots", color=#ff0000, style=plot.style_circles)
 	if dotted := gaps(); dotted <= dashed {
 		t.Fatalf("dotted %d gaps, dashed %d", dotted, dashed)
 	}
-	ind.Styles = []int{lineSolid, 7}
+	ind.Styles = []int{lineAsScript, 7}
 	ind.fix()
 	if ind.Styles != nil {
-		t.Fatalf("solid or unknown styles kept: %v", ind.Styles)
+		t.Fatalf("unset or unknown styles kept: %v", ind.Styles)
+	}
+}
+
+// A script's linestyle, picked by its input, is drawn and shown in the
+// settings, until a style is set there: solid too, which is kept.
+func TestScriptLineStyle(t *testing.T) {
+	a, dir := customApp(t)
+	write(t, filepath.Join(dir, "dashes.pine"), `//@version=6
+indicator("Dashes")
+pick = input.string("DASH", "Pick", options = ["SOLID", "DASH"])
+plot(1, "Flat", color=#00ff00, linewidth=2, linestyle = pick == "SOLID" ? plot.linestyle_solid : plot.linestyle_dashed)
+`)
+	files, _ := readScripts(dir, nil)
+	a.takeScripts(files, true)
+	k, _ := kindOf("pine:dashes")
+	a.addIndicator(k)
+	tt := newTester(a, true)
+	defer tt.Close()
+	tt.MoveTo(testPoint(1319, 819))
+	green := func() int {
+		t.Helper()
+		a.cell.repaintData()
+		tt.Frame()
+		tt.Frame()
+		_, panes := a.layout(a.boxH - timeH)
+		r := ui.Rect{X: chartLeft(a) + a.plotW*0.2, Y: chartTop(a) + panes[0].y, W: a.plotW * 0.6, H: panes[0].h}
+		return countPixels(tt.Image(), r, func(c color.RGBA) bool { return c.G > 150 && c.R < 80 && c.B < 80 })
+	}
+	dashed := green()
+	a.openIndicator(findInd(a, "pine:dashes").ID)
+	tt.Frame()
+	tt.Frame()
+	click(t, tt, "样式")
+	click(t, tt, lang.F("%s线型", "Flat"))
+	click(t, tt, lang.T("实线"))
+	click(t, tt, lang.T("确认"))
+	ind := findInd(a, "pine:dashes")
+	ind.fix()
+	solid := green()
+	if dashed == 0 || dashed > solid*3/4 {
+		t.Fatalf("the script's dashes cover %d pixels, the solid line set over them %d", dashed, solid)
+	}
+	ind.Styles = nil
+	ind.Params[0] = 0
+	if n := green(); n != solid {
+		t.Fatalf("the input's solid line covers %d pixels, want %d", n, solid)
 	}
 }
 

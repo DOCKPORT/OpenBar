@@ -49,6 +49,8 @@ const (
 	lineSolid = iota
 	lineDashed
 	lineDotted
+
+	lineAsScript = -1 // an indicator's plot: as its script has it
 )
 
 var lineStyles = []option{{"0", "实线"}, {"1", "虚线"}, {"2", "点线"}}
