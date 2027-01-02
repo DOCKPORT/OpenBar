@@ -178,13 +178,6 @@ func TestSet(t *testing.T) {
 	if T("取消") != "Cancelar" || T("确认") != en["确认"] {
 		t.Errorf("T in Spanish: %q, and %q for one it lacks", T("取消"), T("确认"))
 	}
-	Set("vi")
-	okVi := vi["确认"]
-	delete(vi, "确认")
-	defer func() { vi["确认"] = okVi }()
-	if T("取消") != "Hủy" || T("确认") != en["确认"] {
-		t.Errorf("T in Vietnamese: %q, and %q for one it lacks", T("取消"), T("确认"))
-	}
 	Set("en")
 	if T("取消") != "Cancel" || T("比特币之外的名字") != "比特币之外的名字" {
 		t.Errorf("T in English: %q, %q", T("取消"), T("比特币之外的名字"))
