@@ -212,6 +212,8 @@ var en = map[string]string{
 	"常规时段：纽约时间 9:30–16:15（你这里 %s），和 TradingView 的 RTH 一样":                        "RTH: 9:30–16:15 New York time (%s here), as TradingView's RTH",
 	"延长时段：加上纽约时间 4:00–9:30 的盘前和 16:00–20:00 的盘后，盘前盘后底色不同（雅虎没有 20:00 到 4:00 的夜盘）": "ETH: with the pre-market, 4:00–9:30, and the after-hours, 16:00–20:00 New York time, each shaded (Yahoo has no overnight session from 20:00 to 4:00)",
 	"常规时段：纽约时间 9:30–16:00（你这里 %s）":                                               "RTH: 9:30–16:00 New York time (%s here)",
+	"显示盘前盘后":     "Pre-market and after-hours",
+	"显示夜盘":       "Overnight session",
 	"盘前":         "Pre-market",
 	"盘后":         "After-hours",
 	"交易中":        "Market open",

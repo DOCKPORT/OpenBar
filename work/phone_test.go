@@ -272,6 +272,34 @@ func TestPhoneMoreMenuReachesTheTools(t *testing.T) {
 	}
 }
 
+// The menu has what the desktop's ETH and RTH do, for a market with the two.
+func TestPhoneMoreMenuSwitchesSessions(t *testing.T) {
+	a, tt := phoneApp(393, 759)
+	for _, c := range []struct {
+		symbol, label string
+		on            func() bool
+	}{
+		{"US:AAPL", "显示盘前盘后", func() bool { return a.set.StocksETH }},
+		{"CME:NQ", "显示夜盘", func() bool { return !a.set.FuturesRTH }},
+	} {
+		a.open(c.symbol, "5m")
+		a.publishUI()
+		tt.Frame()
+		was := c.on()
+		if err := tt.Click("更多功能"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		shot(t, tt, "phone-session-"+c.symbol[:2])
+		if err := tt.Click(c.label); err != nil {
+			t.Fatalf("%s: %v", c.symbol, err)
+		}
+		if c.on() == was || !a.loading {
+			t.Errorf("%s: the hours did not switch", c.symbol)
+		}
+	}
+}
+
 // Drawing with a finger: a tool from the row under the chart, a drag for its
 // two points, however long the finger rested first, and 完成 to leave.
 func TestPhoneDrawsWithAFinger(t *testing.T) {

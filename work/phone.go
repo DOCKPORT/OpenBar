@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"candle/lang"
+	"candle/market"
 )
 
 // A phone has no room for the desktop's columns: the chart and the watchlist
@@ -206,6 +207,13 @@ var phoneMoreIcon = svg("<circle cx='3' cy='8' r='1.3' fill='currentColor'/><cir
 // bar's other tools.
 func (a *application) phoneMoreMenu(m *ui.Menu) {
 	m.Item(lang.T("画图")).OnClick(a.startPhoneDraw)
+	if hasSessions(a.symbol) {
+		name, on := lang.T("显示盘前盘后"), a.set.StocksETH
+		if !market.IsUSStock(a.symbol) {
+			name, on = lang.T("显示夜盘"), !a.set.FuturesRTH
+		}
+		m.Item(name).Checked(on).Disabled(a.intervalMs() >= 86_400_000).OnClick(a.switchSession)
+	}
 	m.Item(lang.T("价格警报")).OnClick(func() { a.openAlerts(0) })
 	r := &a.replay
 	replay := "回放"

@@ -1045,6 +1045,8 @@ var es = map[string]string{
 	"状态：%s":          "Estado: %s",
 	"现货领先":           "Spot lidera",
 	"盈亏金额":           "Importe del PnL",
+	"显示盘前盘后":         "Premercado y postmercado",
+	"显示夜盘":           "Sesión nocturna",
 	"盘前":             "Premercado",
 	"真实交易 %s %s":     "Real %s %s",
 	"策略":             "Estrategias",

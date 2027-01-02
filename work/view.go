@@ -604,15 +604,19 @@ func (a *application) sessionButtons(t *ui.Theme, k palette) {
 		rthTip = lang.F("常规时段：纽约时间 9:30–16:00（你这里 %s）", local(6*time.Hour+30*time.Minute))
 	}
 	opts := [2]pairOption{{"ETH", ethTip, false}, {"RTH", rthTip, true}}
-	a.pairButtons(t, k, *rth, opts, daily, lang.T("日线和周线不分时段，两种都一样"), func() {
-		if stock {
-			a.set.StocksETH = !a.set.StocksETH
-		} else {
-			a.set.FuturesRTH = !a.set.FuturesRTH
-		}
-		a.save()
-		a.reopen(hasSessions)
-	})
+	a.pairButtons(t, k, *rth, opts, daily, lang.T("日线和周线不分时段，两种都一样"), a.switchSession)
+}
+
+// switchSession switches the market's kind between its whole session and the
+// regular hours.
+func (a *application) switchSession() {
+	if market.IsUSStock(a.symbol) {
+		a.set.StocksETH = !a.set.StocksETH
+	} else {
+		a.set.FuturesRTH = !a.set.FuturesRTH
+	}
+	a.save()
+	a.reopen(hasSessions)
 }
 
 // pairOption is one of the two values pairButtons switches a setting
