@@ -192,8 +192,13 @@ func ofTabs(key string) bool {
 
 // Older clients rewrite whole tabs and layouts when changing a symbol.
 // They leave separate items they do not know in the sync document.
+type syncedBars struct {
+	barStyle
+	SyncGroup string `json:",omitempty"`
+}
+
 func readBarStyles(items map[string]syncItem, key string, charts []chartSettings) {
-	var styles []barStyle
+	var styles []syncedBars
 	if json.Unmarshal(items["bars/"+key].V, &styles) != nil {
 		var old barStyle
 		json.Unmarshal(items["look/Type"].V, &old.Type)
@@ -205,7 +210,7 @@ func readBarStyles(items map[string]syncItem, key string, charts []chartSettings
 		return
 	}
 	for i, b := range styles[:min(len(styles), len(charts))] {
-		charts[i].barStyle = b
+		charts[i].barStyle, charts[i].SyncGroup = b.barStyle, b.SyncGroup
 	}
 }
 
@@ -308,9 +313,10 @@ func syncItems(s settings) (map[string]json.RawMessage, error) {
 	}
 	order("template", names)
 	putBars := func(key string, charts []chartSettings) {
-		styles := make([]barStyle, len(charts))
+		styles := make([]syncedBars, len(charts))
 		for i := range charts {
-			styles[i], charts[i].barStyle = charts[i].barStyle, barStyle{}
+			styles[i] = syncedBars{charts[i].barStyle, charts[i].SyncGroup}
+			charts[i].barStyle, charts[i].SyncGroup = barStyle{}, ""
 		}
 		put("bars/"+key, styles)
 	}
@@ -495,7 +501,7 @@ func withSynced(s settings, items map[string]syncItem) (settings, error) {
 	for _, w := range fixed.Workspaces {
 		readBarStyles(items, syncKey("workspace", w.Name), w.Charts)
 		for i := range w.Charts {
-			w.Charts[i].barStyle.fix()
+			w.Charts[i].fix()
 		}
 	}
 	from, to := reflect.ValueOf(fixed), reflect.ValueOf(&out).Elem()
@@ -1278,6 +1284,7 @@ func (a *application) applyTabs(items map[string]syncItem) (wait bool) {
 			a.on(c, func() {
 				a.stopCompares()
 				c.putBarStyle(cs.barStyle)
+				c.syncGroup = cs.SyncGroup
 				c.indicators, c.compares = fresh.indicators, fresh.compares
 				c.indCollapsed, c.barsHidden, c.compareAutoPct = fresh.indCollapsed, fresh.barsHidden, fresh.compareAutoPct
 				clear(a.series)

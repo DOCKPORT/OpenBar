@@ -306,6 +306,8 @@ type chartSettings struct {
 	// intervalPrefix.
 	Interval string `json:",omitempty"`
 	barStyle
+	// SyncGroup is the key of the chart's group in chartGroups: see syncSettings.
+	SyncGroup  string `json:",omitempty"`
 	Indicators []indicator
 	Compares   []compareSpec `json:",omitempty"`
 	// IndCollapsed folds away the rows of the indicators over the candles;
@@ -596,6 +598,9 @@ func (cs *chartSettings) fix() {
 		cs.Offset = nil // a view of the past opens at the newest bar
 	}
 	cs.barStyle.fix()
+	if !slices.ContainsFunc(chartGroups, func(g flagColor) bool { return g.key == cs.SyncGroup }) {
+		cs.SyncGroup = ""
+	}
 }
 
 var settingsJSON = sync.Pool{New: func() any { return new(bytes.Buffer) }}

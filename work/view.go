@@ -833,7 +833,7 @@ func (a *application) cellBox(t *ui.Theme, k palette, i int, box ui.Element) {
 
 		box.Style(mygostyle.Overflow(mygostyle.Clip)).Children(func() {
 			a.chart(t, k)
-			a.cellFrame(k, i, hovered)
+			a.cellFrame(t, k, i, hovered)
 		})
 
 		a.syncChart()
@@ -946,7 +946,7 @@ func (a *application) chart(t *ui.Theme, k palette) {
 			}
 			a.findCross(cl, hx, hy, over)
 			for _, other := range a.cells[:min(layoutCells(a.set.Layout), len(a.cells))] {
-				if other != cl && !a.set.Sync.Crosshair || !other.chartEl.Valid() {
+				if other != cl && (!a.set.Sync.Crosshair || other.syncGroup != cl.syncGroup) || !other.chartEl.Valid() {
 					continue
 				}
 				a.on(other, func() { other.hoveredBar.Set(a.legendBar(hx, hy, over && other == cl)) })
