@@ -31,10 +31,17 @@ const (
 // syncSettings are what the layout's charts follow of the active one, as
 // TradingView's Sync in layout: its market, its bars, where the pointer is
 // (the crosshair) and the time in sight. OwnReplay has charts of other
-// markets keep out of a replay, which they go along with otherwise.
+// markets keep out of a replay, which they go along with otherwise. All but
+// the replay stay among the charts of one group (chartGroups).
 type syncSettings struct {
 	Symbol, Interval, Crosshair, Time bool
 	OwnReplay                         bool `json:",omitempty"`
+}
+
+// chartGroups are the groups a layout's charts sync in, by color. Those in
+// none sync with each other.
+var chartGroups = []flagColor{
+	{key: "", label: "不分组"}, {"red", "红色", flagColors[0].color}, {"blue", "蓝色", flagColors[1].color}, {"green", "绿色", flagColors[2].color},
 }
 
 // crossPoint is where the crosshair is: on which chart, at what bar's time
@@ -184,7 +191,7 @@ func (a *application) findCross(c *cell, hx, hy float32, over bool) {
 // another, when the layout syncs the crosshair: the bar holding that time,
 // or before the first bar or after the newest the slot it falls in.
 func (a *application) syncedSlot() (int, bool) {
-	if !a.set.Sync.Crosshair || a.cross.from == nil || a.cross.from == a.cell {
+	if !a.set.Sync.Crosshair || a.cross.from == nil || a.cross.from == a.cell || a.cross.from.syncGroup != a.syncGroup {
 		return 0, false
 	}
 	bars, _ := a.displayBars()
@@ -271,7 +278,7 @@ func (a *application) syncTime() {
 	edge := timeAtSched(srcBars, v.right(n), a.intervalMs(), a.schedule())
 	sourceRenko := src.chartType() == "renko"
 	for _, c := range a.cells[:a.shownCells()] {
-		if c == src || len(c.bars) == 0 || c.plotW <= 0 {
+		if c == src || c.syncGroup != src.syncGroup || len(c.bars) == 0 || c.plotW <= 0 {
 			continue
 		}
 		a.on(c, func() {
@@ -488,6 +495,9 @@ func (a *application) openSynced(sym, iv string) {
 func (a *application) syncCharts(sym, iv bool) {
 	act := a.activeCell()
 	for _, c := range a.cells[:a.shownCells()] {
+		if c.syncGroup != act.syncGroup {
+			continue
+		}
 		s, v := c.symbol, c.interval
 		if sym && a.set.Sync.Symbol {
 			s = act.symbol
@@ -524,8 +534,9 @@ var (
 
 // cellFrame is, over chart i of a layout with more than one, the line
 // around the active one and, while the pointer is on the chart, the button
-// maximizing it, or with it maximized, bringing back the layout.
-func (a *application) cellFrame(k palette, i int, hovered *ui.Signal[bool]) {
+// maximizing it, or with it maximized, bringing back the layout. Beside it,
+// over the price axis, is the dot of the chart's group.
+func (a *application) cellFrame(t *ui.Theme, k palette, i int, hovered *ui.Signal[bool]) {
 	if a.shownCells() < 2 {
 		return
 	}
@@ -540,21 +551,76 @@ func (a *application) cellFrame(k palette, i int, hovered *ui.Signal[bool]) {
 	cl := a.cells[i]
 	chart := cl.chartEl
 	favorites := modelValue(a, a.favRect)
-	top := func() float32 {
-		chart.Size().Get()
-		r := chart.Bounds()
-		at := ui.Rect{X: r.X + r.W - cl.axisWidth() - 30, Y: r.Y + 6, W: 24, H: 24}
-		if f := favorites.Get(); meets(at, f) {
-			return f.Y + f.H + 6 - r.Y
+	// top is where a button 24 wide, right from the chart's edge, stands clear
+	// of the floating toolbar.
+	top := func(right func() float32) func() float32 {
+		return func() float32 {
+			chart.Size().Get()
+			r := chart.Bounds()
+			at := ui.Rect{X: r.X + r.W - right() - 24, Y: r.Y + 6, W: 24, H: 24}
+			if f := favorites.Get(); meets(at, f) {
+				return f.Y + f.H + 6 - r.Y
+			}
+			return 6
 		}
-		return 6
 	}
-	b := ui.ButtonBase().Hidden(func() bool { return a.maxed < 0 && !a.mobile && !hovered.Get() }).Key("maximize").Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Top(top), mygostyle.Right(func() float32 { return cl.axisWidth() + 6 }), mygostyle.Width(24), mygostyle.Height(24), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(label).Tooltip(label)
+	if !a.phone {
+		right := func() float32 { return cl.axisWidth()/2 - 12 }
+		a.syncGroupButton(t, k, cl, top(right), right, hovered)
+	}
+	right := func() float32 { return cl.axisWidth() + 6 }
+	b := ui.ButtonBase().Hidden(func() bool { return a.maxed < 0 && !a.mobile && !hovered.Get() }).Key("maximize").Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Top(top(right)), mygostyle.Right(right), mygostyle.Width(24), mygostyle.Height(24), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(label).Tooltip(label)
 	b.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
 	b.Children(func() {
 		ui.Icon(icon).Style(mygostyle.Width(14), mygostyle.Height(14), mygostyle.TextColor(k.muted))
 	}).OnClick(func() {
 		a.maximize(i)
+	})
+}
+
+// syncGroupButton is a dot in the color of cl's group, or while the pointer
+// is on the chart a ring for none, and opens the menu to pick it.
+func (a *application) syncGroupButton(t *ui.Theme, k palette, cl *cell, top, right func() float32, hovered *ui.Signal[bool]) {
+	dot := func(key func() string) {
+		col := func(none mygostyle.Color) func() mygostyle.Color {
+			return func() mygostyle.Color {
+				if f, ok := flagColorOf(key()); ok {
+					return f.color
+				}
+				return none
+			}
+		}
+		ui.Box().Style(mygostyle.Width(12), mygostyle.Height(12), mygostyle.NoShrink(true), mygostyle.Radius(6), mygostyle.BorderWidth(1.5), mygostyle.BorderColor(col(k.muted)), mygostyle.Background(col(k.bg.Alpha(0)))).PassThrough(true)
+	}
+	tip := lang.T("同步分组：同色的图表一起同步布局菜单里勾选的项")
+	open := ui.NewSignal(false)
+	group := modelValue(a, func() string { return cl.syncGroup })
+	b := ui.ButtonBase().Hidden(func() bool { return group.Get() == "" && !a.mobile && !hovered.Get() && !open.Get() }).Key("sync-group").Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Top(top), mygostyle.Right(right), mygostyle.Width(24), mygostyle.Height(24), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("同步分组")).Tooltip(tip)
+	b.Style(mygostyle.Background(a.set.Chart.Background.or(k.bg)), mygostyle.Hover(mygostyle.Background(k.hover)))
+	b.Children(func() { dot(group.Get) })
+	b.OnClick(func() { open.Set(!open.Peek()) })
+	a.popover(b, open, func(_ ui.Element, m *menuKeys) {
+		ui.Column().Style(mygostyle.Width(200), mygostyle.Padding(4), mygostyle.Gap(2)).Children(func() {
+			ui.Text(tip).Style(mygostyle.FontSize(12), mygostyle.TextColor(t.TextMuted), mygostyle.Padding(4, 8))
+			for _, g := range chartGroups {
+				name := lang.T(g.label)
+				row := m.row(ui.Row().Key("group-"+g.key).Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(30), mygostyle.Padding(0, 8), mygostyle.Gap(10), mygostyle.Align(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(name))
+				if g.key == cl.syncGroup {
+					row.Style(mygostyle.Background(k.chosen))
+				} else {
+					row.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
+				}
+				row.Children(func() {
+					dot(func() string { return g.key })
+					ui.Text(name).Style(mygostyle.FontSize(13), mygostyle.TextColor(k.text), mygostyle.SingleLine(true))
+				})
+				row.OnClick(func() {
+					open.Set(false)
+					cl.syncGroup = g.key
+					a.save()
+				})
+			}
+		})
 	})
 }
 

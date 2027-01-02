@@ -3177,4 +3177,9 @@ var es = map[string]string{
 	"加拿大股":                    "Acciones canadienses",
 	"多伦多证券交易所":                "Bolsa de Toronto",
 	"Yahoo Finance 行情，数据可能延迟": "Cotizaciones de Yahoo Finance; los datos pueden tener retraso",
+
+	"取消选点":               "Dejar de elegir puntos",
+	"重新选点…":              "Restablecer puntos…",
+	"点击图表选点 %d/%d：%s":    "Haz clic en el gráfico para fijar el punto %d/%d: %s",
+	"点击指标的副图选点 %d/%d：%s": "Haz clic en su panel para fijar el punto %d/%d: %s",
 }

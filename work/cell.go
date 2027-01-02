@@ -30,6 +30,7 @@ type cell struct {
 	// The chart. gen counts the symbol and interval switches: an answer for
 	// an earlier one arrives with an older gen and is dropped.
 	symbol, interval string
+	syncGroup        string // its key in chartGroups
 	barType          string
 	renkoBox         float64
 	renkoWicks       bool
@@ -110,6 +111,10 @@ type cell struct {
 	// which of them is dragged.
 	indSel   int64
 	timeGrab int
+	// The indicator whose points are being picked on the chart, and how many
+	// of them are done: see pointsLeft.
+	pointInd int64
+	pointN   int
 
 	// What waits for the bars: a range of the bottom bar's to fit, by
 	// key, and a time to go to (Unix ms, 0 for none).
@@ -169,7 +174,7 @@ func newCell(cs chartSettings, st style) *cell {
 		offset = *cs.Offset
 	}
 	return &cell{
-		symbol: cs.Symbol, interval: cs.Interval, indicators: cs.Indicators, compares: compares,
+		symbol: cs.Symbol, interval: cs.Interval, syncGroup: cs.SyncGroup, indicators: cs.Indicators, compares: compares,
 		barType: cs.Type, renkoBox: cs.RenkoBox, renkoWicks: cs.RenkoWicks,
 		indCollapsed: cs.IndCollapsed, barsHidden: cs.BarsHidden, compareAutoPct: cs.CompareAutoPct,
 		view: view{spacing: zoom, offset: offset}, awayZoom: zoom,
@@ -211,6 +216,7 @@ func (c *cell) saved() chartSettings {
 	}
 	return chartSettings{Symbol: c.symbol, Interval: c.interval, Indicators: c.indicators, Compares: compares,
 		barStyle:     bars,
+		SyncGroup:    c.syncGroup,
 		IndCollapsed: c.indCollapsed, BarsHidden: c.barsHidden, CompareAutoPct: c.compareAutoPct, Spacing: spacing, Offset: offset}
 }
 

@@ -89,6 +89,7 @@ type Input struct {
 	// Group heads the inputs it is given to in the settings; those of one
 	// Inline share a line there.
 	Group, Inline string
+	Confirm       bool // an input.time or input.price to be picked on the chart
 }
 
 // fixedInput is an input.time, input.session, input.symbol or

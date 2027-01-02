@@ -1183,7 +1183,7 @@ func init() {
 		}}
 	}
 	for name, kind := range map[string]string{"input.int": "int", "input.float": "float", "input.bool": "bool",
-		"input.source": "source", "input.string": "string", "input.enum": "enum", "input.color": "color", "input": "", "input.price": "float",
+		"input.source": "source", "input.string": "string", "input.enum": "enum", "input.color": "color", "input": "", "input.price": "price",
 		"input.timeframe": "timeframe", "input.session": "fixed", "input.symbol": "fixed", "input.text_area": "fixed", "input.time": "time"} {
 		builtinFuncs[name] = inputFn(kind)
 	}

@@ -134,7 +134,7 @@ func (a *application) newID() int64 {
 // pickTool takes up a tool, or puts it down when it is the one in hand.
 func (a *application) pickTool(kind string) {
 	defer a.publishUI()
-	a.creating, a.sel, a.indSel = nil, 0, 0
+	a.creating, a.sel, a.indSel, a.pointInd = nil, 0, 0, 0
 	if a.tool == kind {
 		kind = ""
 	}
@@ -1245,7 +1245,9 @@ func (a *application) drawingShortcuts() {
 	if a.modalOpen() || a.typing() {
 		return
 	}
-	if (a.creating != nil || a.tool != "" || a.sel != 0 || a.indSel != 0 || a.ruler.state != rulerOff || a.stratPick != nil) && !a.replay.picking {
+	if a.picksPoints() {
+		keyPointsEnd.on(a.endPoints)
+	} else if (a.creating != nil || a.tool != "" || a.sel != 0 || a.indSel != 0 || a.ruler.state != rulerOff || a.stratPick != nil) && !a.replay.picking {
 		keyDrawEsc.on(func() {
 			a.pickStrategyTrade(nil)
 			a.putDown()

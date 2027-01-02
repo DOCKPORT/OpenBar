@@ -406,7 +406,7 @@ func (a *application) importClipboard() {
 		return
 	}
 	k, _ := kindOf(key)
-	a.addIndicator(k)
+	a.addByHand(k)
 	a.notify(lang.F("已从剪贴板导入「%s」，加到了图上", k.name), "")
 }
 

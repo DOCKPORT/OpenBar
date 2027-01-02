@@ -72,6 +72,7 @@ type paramDef struct {
 	quiet             bool   // a script's input whose display leaves it out of the legend
 	group, inline     string // a script's input's group, and the line it shares with others of its inline
 	before            int    // a paramTime's: how many of the kind's params come before it
+	confirm           bool   // a script's input.time or input.price to be picked on the chart
 }
 
 // What a parameter is.

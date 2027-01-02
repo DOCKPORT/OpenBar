@@ -111,7 +111,9 @@ func compileIndicator(c *compiler, a []cx, x *callX) (cx, error) {
 func inputFn(kind string) *bfn {
 	params := []string{"defval", "title", "minval", "maxval", "step", "options", "tooltip", "type", "display", "group", "inline"}
 	switch kind {
-	case "bool", "color", "source", "fixed", "time":
+	case "time", "price":
+		params = []string{"defval", "title", "tooltip", "inline", "group", "confirm", "display"}
+	case "bool", "color", "source", "fixed":
 		params = []string{"defval", "title", "tooltip", "display", "group", "inline"}
 	case "string", "timeframe", "enum":
 		params = []string{"defval", "title", "options", "tooltip", "display", "group", "inline"}
@@ -138,6 +140,9 @@ func inputWith(kind string, params []string) *bfn {
 			return cx{}, errAt(x.t, "%s 少了默认值", x.fn)
 		}
 		k := kind
+		if k == "price" {
+			k = "float"
+		}
 		if t := get("type"); given(t) && t.k == kStr { // version 4's input(…, type = input.integer)
 			k = map[string]string{"integer": "int", "float": "float", "bool": "bool", "source": "source", "string": "string", "color": "color", "resolution": "timeframe"}[t.ks]
 		}
@@ -162,6 +167,10 @@ func inputWith(kind string, params []string) *bfn {
 		}
 		in.Group, _ = konstStr(get("group"), "")
 		in.Inline, _ = konstStr(get("inline"), "")
+		if kind == "time" || kind == "price" {
+			confirm, _ := konstNum(get("confirm"), 0)
+			in.Confirm = truth(confirm)
+		}
 		if title == "" && in.Inline == "" { // one on a line of others goes by theirs
 			title = lang.F("参数 %d", len(c.s.Inputs)+1)
 		}
